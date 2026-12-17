@@ -18,6 +18,7 @@ import {
   nextMonth,
   monthDelta,
   monthSpendBySlice,
+  deriveSemaphore,
   fmtMonthLabel,
 } from '../../lib/calc.js';
 import { FLOOR_MIN_CRC } from '../../lib/config.js';
@@ -65,15 +66,23 @@ export function render(root, state, ctx) {
     ${deltaBadge(spent, spentPrev)}
   </div></div>`);
 
-  // Consumo mensual: one single-row gauge per category against the sobre
-  // budgets. Works for any month — past months use the same sobre amounts.
-  html.push('<section class="card"><h3>Consumo mensual</h3>');
-  for (const id of ['recibos', 'super', 'extras', 'comida', 'viajes']) {
-    const env = scheme[id];
-    const spentEnv = monthSpend(raw, month, env.categories);
-    html.push(gaugeRow(env.label, spentEnv, env.amount));
+  // Consumo mensual: gastado vs the sheet's Tope (calculos column L), per
+  // category. Tope is the standing monthly budget, so this works for any
+  // month — the sheet-specific Ahorros and Queda rows are skipped.
+  const topes = {};
+  for (const r of data.calculos?.semaforo || []) {
+    if (r.tope && !['Ahorros', 'Queda'].includes(r.categoria)) topes[r.categoria] = r.tope;
   }
-  html.push('<p class="note">Left of the bar: gastado · right: total (×1,000). Green up to 50% spent, yellow to 75%, red as you approach the budget.</p>');
+  const consumo = deriveSemaphore(raw, month, topes);
+  html.push('<section class="card"><h3>Consumo mensual</h3>');
+  if (consumo.length) {
+    for (const r of consumo) {
+      html.push(gaugeRow(r.categoria, r.suma, r.tope));
+    }
+    html.push('<p class="note">Gastado · restante · bar · total (Tope del sheet, ×1,000). Green up to 50% spent, yellow to 75%, red as you approach the budget.</p>');
+  } else {
+    html.push('<p class="empty">The calculos sheet has no Tope values (column L).</p>');
+  }
   html.push(`<p class="note">Keep at least ${fmtK(FLOOR_MIN_CRC)} (×1,000) in the main BCR account — that floor is never touched or moved into sobres.</p>`);
   html.push('</section>');
 

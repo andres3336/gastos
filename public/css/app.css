@@ -581,6 +581,7 @@ body {
 }
 
 .gauge-spent,
+.gauge-restante,
 .gauge-total {
   font-size: 12px;
   font-weight: 600;
@@ -588,9 +589,18 @@ body {
   white-space: nowrap;
 }
 
-.gauge-spent {
-  min-width: 40px;
+.gauge-spent,
+.gauge-restante {
+  min-width: 34px;
   text-align: right;
+}
+
+.gauge-restante {
+  color: var(--muted);
+}
+
+.gauge-restante.over {
+  color: var(--red);
 }
 
 .gauge-total {

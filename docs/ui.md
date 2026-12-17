@@ -28,10 +28,10 @@ before first paint to avoid a flash).
 - KPI: **Spent in \<month\>** (thousands scale, e.g. `520`) with a delta
   badge vs the previous month (`+12% vs last month`, red = up, green = down).
 - **Consumo mensual card**: one single-row gauge per category against the
-  sobre budgets — label, gastado, bar and total all on one line (thousands
-  scale), filled in the spent-based zone color (green up to 50% spent,
-  yellow to 75%, red approaching the budget) — plus the floor note. The same
-  card works for any month: past months use the same sobre budgets.
+  sheet's Tope (column L) — label, gastado, restante, bar and total all on
+  one line (thousands scale), filled in the spent-based zone color (green up
+  to 50% spent, yellow to 75%, red approaching the budget) — plus the floor
+  note. Tope is a standing budget, so the card works for any month.
 - **Super slices card** (current month only): the four day-of-month slices
   (1–7, 8–14, 15–21, 22–end) as single-row gauges vs the slice rule, current
   slice marked "now".
@@ -87,8 +87,8 @@ before first paint to avoid a flash).
 
 - **Card**: `#171a21` background, 1px `#262b36` border, 14px radius.
 - **KPI tile**: label (uppercase, muted) + value (bold 18px).
-- **Gauge**: single row — label · gastado · colored progress bar · total —
-  the unified component for Consumo mensual, sobres and slices.
+- **Gauge**: single row — label · gastado · restante · colored progress bar
+  · total — the unified component for Consumo mensual, sobres and slices.
 - **Chip**: small bordered tag for categories and dates.
 - **Month nav**: `‹ Month ›` header with disabled states at data bounds.
 - **Delta badge**: `+12% vs last month` (red up / green down).

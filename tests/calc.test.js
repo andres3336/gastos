@@ -33,6 +33,7 @@ import {
   monthCategoryBreakdown,
   topMerchants,
   frequentMerchants,
+  deriveSemaphore,
 } from '../lib/calc.js';
 
 const row = (categoria, fecha, monto, extra = {}) => ({
@@ -329,5 +330,11 @@ describe('comparisons and breakdowns', () => {
   test('topMerchants by total and frequentMerchants by count', () => {
     expect(topMerchants(rows, '2026-06', 5)[0]).toMatchObject({ comercio: 'Pali', total: 15000, count: 2 });
     expect(frequentMerchants(rows, '2026-06', 5)[0]).toMatchObject({ comercio: 'Pali', count: 2 });
+  });
+
+  test('deriveSemaphore applies the sheet Tope budgets to raw spend', () => {
+    const s = deriveSemaphore(rows, '2026-06', { Super: 230000, Extras: 100000 });
+    expect(s[0]).toMatchObject({ categoria: 'Super', tope: 230000, suma: 15000, restante: 215000 });
+    expect(s[1]).toMatchObject({ categoria: 'Extras', suma: 0 });
   });
 });

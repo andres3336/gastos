@@ -49,15 +49,21 @@ All rules below are implemented as pure functions in `lib/calc.js`
 ## 5. Consumo mensual (spending gauge)
 
 One card on Today with a **single gauge per category**, compared against the
-sobre budgets (Recibos 70, Super 240, Extras 70, Comida 56, Viajes 101 —
-×1,000 CRC). Each row is a single line — label, gastado, colored bar, total:
+**sheet's Tope column (calculos, column L)** — the expected monthly
+consumption budget: Recibos 124, Extras 100, Comida 120, Super 230, Viajes
+110 (×1,000 CRC; the Ahorros and Queda rows are skipped). Tope is a standing
+budget, so the card works identically for any month: gastado comes from the
+raw log of the selected month, restante = Tope − gastado.
+
+Each row is a single line — label, gastado, restante (next to the gastado,
+negative and red when over), colored bar, total:
 
 ```
-Recibos   10   [ ▓▓▓░░░░░ ]   70
+Recibos   10   60   [ ▓▓▓░░░░░ ]   124
 ```
 
 The fill color comes from how much of the budget has been spent
-(`Gastado / Presupuesto`):
+(`Gastado / Tope`):
 
 | Spent | Color |
 |-------|-------|
@@ -66,10 +72,9 @@ The fill color comes from how much of the budget has been spent
 | >75% | red |
 
 Approaching 100% of the budget turns red to catch attention; overspent stays
-red. Zero/unknown budget is gray ("na"). The same single-row gauge is used in
-the Sobres tab and for the Super slices. Because the budgets are the sobres
-(not the sheet), the card works identically for past months — the sheet's
-semaphore block is no longer used by the UI.
+red. Zero/unknown budget is gray ("na"). The same single-row gauge is used
+in the Sobres tab (right number = sobre amount) and for the Super slices
+(right number = slice rule).
 
 ## 6. Sobres (BCR envelope scheme)
 
