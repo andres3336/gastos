@@ -1,6 +1,7 @@
 /**
- * Envelopes: the proposed BCR envelope scheme with month progress, the 25k
- * floor, and the envelope rows from the calculos sheet for comparison.
+ * Sobres: the BCR envelope scheme — one sobre per category — with month
+ * progress and over/under badges, the 25k floor, and the sheet's envelope
+ * rows for comparison.
  */
 
 import { fmtCRC, esc } from '../format.js';
@@ -15,32 +16,34 @@ export function render(root, state) {
     return;
   }
 
-  const month = currentMonthKey();
+  const month = state.month || currentMonthKey();
   const scheme = envelopeScheme(state.settings?.envelopes);
   const html = [];
-  html.push('<h2 class="page-title">Envelopes</h2>');
-  html.push('<p class="note">Proposed BCR scheme (amounts editable in Settings). Envelopes are frozen virtual stashes tied to the main account.</p>');
+  html.push('<h2 class="page-title">Sobres</h2>');
+  html.push('<p class="note">One sobre per category (amounts editable in Settings). Sobres are frozen virtual stashes tied to the main BCR account.</p>');
 
   for (const id of ENVELOPE_ORDER) {
     const env = scheme[id];
-    let row = '<p class="note">No monthly amount — funds live outside the main account.</p>';
     if (env.amount) {
       const spent = monthSpend(data.raw, month, env.categories);
       const status = semaforoStatus(env.amount - spent, env.amount);
       const pct = Math.min(100, Math.round((spent / env.amount) * 100));
-      row = `<div class="row status-${status.key}">
-        <div class="row-main"><span class="row-label">Spent this month</span><span class="row-value">${fmtCRC(spent)} <span class="muted">/ ${fmtCRC(env.amount)}</span></span></div>
-        <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
-      </div>`;
+      const badge = spent > env.amount
+        ? `<span class="badge badge-over">${fmtCRC(spent - env.amount)} over</span>`
+        : `<span class="badge badge-under">${fmtCRC(env.amount - spent)} left</span>`;
+      html.push(`<section class="card"><h3>${esc(env.label)}</h3>
+        <div class="row status-${status.key}">
+          <div class="row-main"><span class="row-label">Spent this month</span><span class="row-value">${fmtCRC(spent)} <span class="muted">/ ${fmtCRC(env.amount)}</span> ${badge}</span></div>
+          <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
+        </div>
+        <p class="note">${esc(env.note)}</p>
+      </section>`);
+    } else {
+      html.push(`<section class="card"><h3>${esc(env.label)}</h3><p class="note">${esc(env.note)}</p></section>`);
     }
-    let split = '';
-    if (env.split) {
-      split = `<p class="note">Suggested split: extras ${fmtCRC(env.split.extras)} · food ${fmtCRC(env.split.food)} · travel ${fmtCRC(env.split.travel)}</p>`;
-    }
-    html.push(`<section class="card"><h3>${esc(env.label)} <span class="muted">${esc(env.esLabel)}</span></h3>${row}${split}<p class="note">${esc(env.note)}</p></section>`);
   }
 
-  html.push(`<section class="card"><h3>Floor</h3><p class="note">Keep ${fmtCRC(FLOOR_MIN_CRC)} in the main BCR account — never touched, never moved into envelopes.</p></section>`);
+  html.push(`<section class="card"><h3>Floor</h3><p class="note">Keep ${fmtCRC(FLOOR_MIN_CRC)} in the main BCR account — never touched, never moved into sobres.</p></section>`);
 
   // Sheet envelopes (calculos block A-E) for comparison.
   const sobres = data.calculos?.sobres || [];
@@ -50,13 +53,13 @@ export function render(root, state) {
       if (!bySobre.has(s.sobre)) bySobre.set(s.sobre, []);
       bySobre.get(s.sobre).push(s);
     }
-    html.push('<section class="card"><h3>Sheet envelopes <span class="muted">(calculos sheet)</span></h3>');
+    html.push('<section class="card"><h3>Sheet sobres <span class="muted">(calculos sheet)</span></h3>');
     for (const [sobre, rows] of bySobre) {
       const total = rows.reduce((s, r) => s + (r.mensual || 0), 0);
       html.push(`<h4>${esc(sobre)} <span class="muted">${fmtCRC(total)}/mo</span></h4>`);
       html.push(rows.map((r) => `<div class="row-main"><span class="muted">${esc(r.descripcion || r.persona)}</span><span class="row-value">${fmtCRC(r.mensual)}</span></div>`).join(''));
     }
-    html.push('<p class="note">The sheet budgets Bills at ~124k (incl. AYA 30k + SINPE 20k) while the proposed envelope above is 70k. Both are shown on purpose — adjust the scheme in Settings.</p>');
+    html.push('<p class="note">The sheet budgets Recibos at ~124k (incl. AYA 30k + SINPE 20k) while the sobre above is 70k. Both are shown on purpose — adjust the sobre amounts in Settings.</p>');
     html.push('</section>');
   }
 

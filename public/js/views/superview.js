@@ -1,7 +1,7 @@
 /**
- * Groceries (Super): item-level Pali data for the current month.
- * Splits real groceries vs household vs treats vs "not groceries", shows the
- * weekly rule, product-group breakdown and per-receipt detail.
+ * Super: item-level Pali data for the selected month.
+ * Fixed day-of-month slices (1-7, 8-14, 15-21, 22-end) vs the 60k rule,
+ * real-vs-treats split, product-group breakdown and per-receipt detail.
  */
 
 import { fmtCRC, esc } from '../format.js';
@@ -11,9 +11,8 @@ import {
   currentMonthKey,
   classifyPali,
   paliClassTotals,
-  spendSince,
-  weekStartKey,
   semaforoStatus,
+  monthSpendBySlice,
   fmtMonthLabel,
   fmtDateLabel,
   fmtTimeLabel,
@@ -31,7 +30,8 @@ export function render(root, state) {
   }
 
   const pali = data.pali || [];
-  const month = currentMonthKey();
+  const month = state.month || currentMonthKey();
+  const isCurrent = month === currentMonthKey();
   const monthItems = pali
     .filter((p) => p.fecha.startsWith(`${month}-`))
     .map((p) => ({ ...p, cls: classifyPali(p) }));
@@ -40,16 +40,25 @@ export function render(root, state) {
   const monthTotal = Object.values(totals).reduce((s, v) => s + v, 0);
 
   const html = [];
-  html.push(`<h2 class="page-title">Groceries · ${esc(fmtMonthLabel(month))}</h2>`);
+  html.push(`<h2 class="page-title">Super · ${esc(fmtMonthLabel(month))}</h2>`);
 
-  // Weekly rule.
-  const weekly = spendSince(data.raw, weekStartKey(), ['Super']);
+  // Slices vs the rule.
   const rule = state.settings?.envelopes?.weekly ?? 60000;
-  html.push(`<section class="card"><h3>Weekly rule</h3>
-    <div class="row status-${semaforoStatus(rule - weekly, rule).key}">
-      <div class="row-main"><span class="row-label">This week</span><span class="row-value">${fmtCRC(weekly)} <span class="muted">/ ${fmtCRC(rule)}</span></span></div>
-      <div class="bar"><div class="bar-fill" style="width:${rule ? Math.min(100, Math.round((weekly / rule) * 100)) : 0}%"></div></div>
-    </div></section>`);
+  const slices = monthSpendBySlice(data.raw, month, ['Super']);
+  const today = new Date().getDate();
+  html.push('<section class="card"><h3>Slices</h3>');
+  for (const s of slices) {
+    const isNow = isCurrent && today >= s.slice.start && today <= s.slice.end;
+    const status = semaforoStatus(rule - s.total, rule);
+    const pct = rule ? Math.min(100, Math.round((s.total / rule) * 100)) : 0;
+    html.push(`<div class="row status-${status.key}">
+      <div class="row-main"><span class="row-label">${esc(s.slice.label)}${isNow ? ' · now' : ''}</span>
+      <span class="row-value">${fmtCRC(s.total)} <span class="muted">/ ${fmtCRC(rule)}</span></span></div>
+      <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
+    </div>`);
+  }
+  html.push('<p class="note">Slices are fixed day-of-month weeks: 1–7, 8–14, 15–21, 22–end of month — a Saturday 31st and Sunday 1st never split a slice.</p>');
+  html.push('</section>');
 
   // Class totals + donut.
   html.push(`<section class="card"><h3>Month total: ${fmtCRC(monthTotal)}</h3><div class="kpi">`);
@@ -65,15 +74,15 @@ export function render(root, state) {
   // Flagged non-grocery items (all time).
   const other = allItems.filter((p) => p.cls === 'other');
   if (other.length) {
-    html.push('<section class="card"><h3>Not groceries (all time)</h3><ul class="entry-list">');
+    html.push('<section class="card"><h3>No es super (all time)</h3><ul class="entry-list">');
     for (const p of other) {
       html.push(`<li><span class="chip">${esc(fmtDateLabel(p.fecha))}</span><div class="entry-main">${esc(p.descripcion)}</div><strong>${fmtCRC(p.monto)}</strong></li>`);
     }
-    html.push('</ul><p class="note">These inflate the grocery total (toys, electronics, etc. on a supermarket receipt).</p></section>');
+    html.push('</ul><p class="note">These inflate the Super total (toys, electronics, etc. on a supermarket receipt).</p></section>');
   }
 
-  // Receipts this month.
-  html.push('<section class="card"><h3>Receipts this month</h3>');
+  // Receipts of the selected month.
+  html.push('<section class="card"><h3>Receipts</h3>');
   const byReceipt = new Map();
   for (const p of monthItems) {
     if (!byReceipt.has(p.fechaRaw)) byReceipt.set(p.fechaRaw, []);

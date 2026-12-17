@@ -48,36 +48,40 @@ All rules below are implemented as pure functions in `lib/calc.js`
 
 ## 5. Semaphore (corrected color scale)
 
-Per-row traffic light on `ratio = Restante / Tope`:
+Per-row traffic light on `ratio = Sobrante / Presupuesto` (sheet: Restante / Tope):
 
 | Ratio | Color |
 |-------|-------|
 | ≤ 25% | red |
 | > 25% and < 75% | yellow |
 | ≥ 75% | green |
-| Restante negative (overspent) | red |
-| Tope ≤ 0 or missing | "na" (no color) |
+| Sobrante negative (overspent) | red |
+| Presupuesto ≤ 0 or missing | "na" (no color) |
 
 This replaces the confusing whole-column scale in the original sheet
-(N2:N8) with a per-row rule.
+(N2:N8) with a per-row rule. UI column headers: Presupuesto / Gastado /
+Sobrante.
 
-## 6. Envelopes (proposed BCR scheme)
+## 6. Sobres (BCR envelope scheme)
 
-| Envelope | Amount | Counted categories | Notes |
-|----------|--------|--------------------|-------|
-| Bills | 70,000/mo | Recibos | Real base ~67k: Telecable 27.7k + Kolbi 10.6k + CNFL ~24.5k + IPTV 4k |
-| Groceries | 240,000/mo | Super | Plus weekly rule of 60,000/week |
-| Daily spending | 230,000/mo | Extras + Comida + Viajes | Suggested split: extras 70k, food 56k, travel 101k |
-| Locked / Lawyer / Savings | — | — | No monthly amount; funds live outside the main account |
+One sobre per category; amounts are editable in Settings.
+
+| Sobre | Amount | Counted categories | Notes |
+|-------|--------|--------------------|-------|
+| Recibos | 70,000/mo | Recibos | Real base ~67k: Telecable 27.7k + Kolbi 10.6k + CNFL ~24.5k + IPTV 4k |
+| Super | 240,000/mo | Super | Plus the slice rule of 60,000/slice |
+| Extras | 70,000/mo | Extras | Gifts are seasonal |
+| Comida | 56,000/mo | Comida | Eating out and delivery |
+| Viajes | 101,000/mo | Viajes | Uber/Didi trips |
+| Bloqueado / Abogado / Ahorros | — | — | No monthly amount; funds live outside the main account |
 
 - **Floor**: at least 25,000 CRC stays in the main BCR account; never moved
-  into envelopes.
-- Amounts are editable in Settings (stored per device in localStorage) and
-  override the defaults above.
-- Known discrepancy: the sheet's semaphore budgets Bills at 124k (incl. AYA
+  into sobres.
+- Every sobre shows an over/under badge against its monthly amount.
+- Known discrepancy: the sheet's semaphore budgets Recibos at 124k (incl. AYA
   30k + SINPE 20k). The app shows both and does not decide — the user does.
 
-## 7. Bills: leak detection and cushions
+## 7. Recibos: leak detection and cushions
 
 - A month is a **leak month** when any Recibos/AYA row's description contains
   "fuga". Extra months can be excluded manually (Settings).
@@ -87,17 +91,17 @@ This replaces the confusing whole-column scale in the original sheet
   - Average of the last 6 monthly contributions, excluding leak months
     (method from gastos.md: average of the last 3–6 months as a cushion).
 
-## 8. Pali classification (Groceries tab)
+## 8. Pali classification (Super tab)
 
 Each Pali item is classified into one of five classes:
 
 | Class | Meaning | Color |
 |-------|---------|-------|
-| `grocery` | Real supermarket food | green |
-| `household` | Cleaning/hygiene | blue |
-| `treat` | Sweets, snacks, sodas ("antojos") | orange |
-| `other` | Not groceries (toys, electronics…) | red |
-| `unknown` | Could not be classified | gray |
+| `grocery` | Super real (food) | green |
+| `household` | Hogar (cleaning/hygiene) | blue |
+| `treat` | Antojos (sweets, snacks, sodas) | orange |
+| `other` | No es super (toys, electronics…) | red |
+| `unknown` | Sin clasificar | gray |
 
 Precedence:
 
@@ -129,9 +133,33 @@ keyboard is **not** groceries — the `other` class flags exactly that.
   time `2026-06-01T14:35` → `2:35 PM`.
 - Percentages are clamped to 100 for progress bars.
 
-## 11. Weekly rule
+## 11. Super slice rule (fixed day-of-month weeks)
 
-- Week starts Monday (local device time).
-- "Groceries this week" = sum of `Super` rows with `fecha >= week start`,
-  compared against the weekly rule (default 60,000) with the same
-  red/yellow/green logic as the semaphore.
+- The month is divided into fixed slices: **1–7, 8–14, 15–21, 22–end of
+  month**. The last slice absorbs months with 28/29/30/31 days.
+- Calendar-week boundaries can never split a slice: a Saturday the 31st and
+  a Sunday the 1st belong to different months' slices, so no slice is
+  artificially "masked".
+- Each slice is compared against the slice rule (default 60,000) with the
+  same red/yellow/green logic as the semaphore.
+
+## 12. Month navigation, comparison and breakdown
+
+- **Month navigation**: Today has ‹ › arrows with a shared selected-month
+  state (Today, Sobres and Super are month-aware). Bounds: first month with
+  data to the current month.
+- **Month-over-month**: `delta = (current − previous) / previous`, rounded to
+  a whole percent; shown on the total and per category. Red when spending
+  went up, green when down. Null when the previous month has no data.
+- **Breakdown** ("spent on what?"): category totals with share %, top
+  merchants by total (top 5) and most frequent merchants by transaction
+  count (top 5).
+
+## 13. Derived semaphore for past months
+
+The sheet's semaphore only carries the current month's accumulation. For
+past months the app derives the same table from the raw log: per category,
+`Gastado` = that month's raw spend, `Presupuesto` = the sheet's standing
+Tope value, `Sobrante = Presupuesto − Gastado`. The sheet-specific rows
+(Ahorros, Queda/Sobrante) are not derived. The UI marks the table as
+"derived".

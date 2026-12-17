@@ -21,12 +21,14 @@ screen with Chrome.
 
 ## Language convention
 
-- **English** everywhere technical: docs, code, comments, commit messages,
-  tests, and the **UI labels**.
-- **Verbatim** for data: category names (`Extras`, `Comida`, `Recibos`,
-  `Super`, `Viajes`), personas, merchants, product names and descriptions are
-  displayed exactly as entered in the sheets. The docs include an EN↔ES
-  glossary (below) instead of translating data.
+- **English** for the UI shell (tabs Today/Categories/Events/Settings,
+  buttons, notes), docs, code, comments, commit messages and tests.
+- **Spanish for money concepts**, matching the user's vocabulary and the
+  sheet data: sobres and categories are labeled Recibos, Super, Extras,
+  Comida, Viajes, Ahorros, Bloqueado, Abogado; the semaphore columns are
+  Presupuesto / Gastado / Sobrante.
+- **Verbatim** for data: personas, merchants, product names and descriptions
+  are displayed exactly as entered in the sheets.
 
 ## Functional requirements
 
@@ -36,12 +38,12 @@ screen with Chrome.
 | FR-2 | Re-fetch sources at most every 15 minutes; keep the last successful copy on disk and serve it when the network/Google is unreachable (`stale` flag). |
 | FR-3 | Clean `raw.csv`: skip the header, blank rows, junk rows (`,,,,,,Dec`) and rows with missing date/category/amount. Parse `MM/DD/YY hh:mm AM/PM` timestamps and integer CRC amounts (quoted or unquoted). |
 | FR-4 | Parse the `calculos` sheet's four blocks (sobres, December-by-person, semaphore, summary) applying the `num*1000` scale to blocks 1–3 and keeping block 4 as display values. |
-| FR-5 | **Today**: current month total; the semaphore table (Cap / Spent / Left) with the *corrected* per-row color scale; envelope progress (Bills / Groceries / Daily spending); the weekly groceries rule; the 25,000 CRC account floor reminder. |
-| FR-6 | **Categories**: 6-month stacked trend chart plus per-category stats: monthly total, 6-month average, bill cushions with leak-month exclusion, food/travel splits by person, largest Extras purchases. |
+| FR-5 | **Today**: month navigation (‹ ›, shared selected-month state, bounded by data); monthly total with a month-over-month delta; a breakdown of the month (categories with share, top merchants, most frequent); the semaphore table (Presupuesto / Gastado / Sobrante) with the *corrected* per-row color scale — sheet values for the current month, derived from raw + sheet budgets for past months; sobre progress with over/under badges; the Super slice rule; the 25,000 CRC account floor reminder. |
+| FR-6 | **Categories**: 6-month stacked trend chart plus per-category stats for the selected month: monthly total with a vs-last-month delta, 6-month average, bill cushions with leak-month exclusion, food/travel splits by person, largest Extras purchases, Super slice totals. |
 | FR-7 | **Events**: group the log by day and split each day into outings (trip leaving home → … → trip back home), shown as timelines with category chips. |
-| FR-8 | **Groceries (Super)**: monthly split of Pali items into Groceries / Household / Treats / Not groceries / Unclassified, with a donut, product-group breakdown, flagged non-grocery items, and per-receipt detail lists. |
-| FR-9 | **Envelopes**: the proposed BCR scheme (Bills 70k, Groceries 240k + 60k weekly rule, Daily spending 230k with the 70/56/101 split, Locked, Lawyer, Savings) with month progress, plus the sheet's own envelope rows for comparison, and the floor note. |
-| FR-10 | **Settings**: refresh now; override envelope amounts and leak-exclusion months (persisted in localStorage); show source URLs and privacy notes. |
+| FR-8 | **Super**: for the selected month, the four fixed day-of-month slices (1–7, 8–14, 15–21, 22–end) vs the 60k rule; the item split (Super real / Hogar / Antojos / No es super / Sin clasificar) with a donut, product-group breakdown, flagged non-grocery items, and per-receipt detail lists. |
+| FR-9 | **Sobres**: one sobre per category — Recibos 70k, Super 240k, Extras 70k, Comida 56k, Viajes 101k — each with month progress and over/under badges, plus Bloqueado/Abogado/Ahorros info cards, the sheet's own sobre rows for comparison, and the floor note. |
+| FR-10 | **Settings**: refresh now; override the five sobre amounts and the slice rule; leak-month exclusions (persisted in localStorage); theme toggle (dark/light); show source URLs and privacy notes. |
 | FR-11 | **PWA**: installable on Android Chrome (manifest, icons 192/512 + maskable), service worker with app-shell precache and stale-while-revalidate data so the pinned app works offline with the last cached data. |
 | FR-12 | Show sync status: last update time, offline state, stale-cache and error banners. |
 
@@ -69,7 +71,7 @@ screen with Chrome.
 
 ## Glossary (EN ↔ ES)
 
-| English (UI) | Spanish (data/sheet) | Notes |
+| English (UI shell) | Spanish (money concepts / data) | Notes |
 |---|---|---|
 | Bills | Recibos | Utilities & subscriptions |
 | Groceries | Super | Supermarket (Pali) |
@@ -77,9 +79,10 @@ screen with Chrome.
 | Travel | Viajes | Uber / Didi trips |
 | Extras | Extras | Discretionary purchases |
 | Envelope | Sobre | BCR virtual stash ("chanchito") |
-| Cap | Tope | Expected monthly consumption budget |
-| Spent | Suma | Accumulated amount |
-| Left / Remaining | Restante | Cap minus spent |
+| Cap / Budget | Presupuesto | Expected monthly consumption budget (sheet: Tope) |
+| Spent | Gastado | Accumulated amount (sheet: Suma) |
+| Left / Remaining | Sobrante | Presupuesto minus gastado (sheet: Restante) |
+| Slice | Tramo | Fixed day-of-month period: 1–7, 8–14, 15–21, 22–end |
 | Savings | Ahorros | Car fund |
 | Floor | Piso | Minimum main-account balance (25k) |
 | Locked | Bloqueado | Fraud-safe stash |

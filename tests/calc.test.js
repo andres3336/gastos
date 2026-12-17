@@ -23,6 +23,17 @@ import {
   fmtMonthLabel,
   fmtDayLabel,
   fmtTimeLabel,
+  prevMonth,
+  nextMonth,
+  monthsInData,
+  monthSlices,
+  sliceOf,
+  monthSpendBySlice,
+  monthDelta,
+  monthCategoryBreakdown,
+  topMerchants,
+  frequentMerchants,
+  deriveSemaphore,
 } from '../lib/calc.js';
 
 const row = (categoria, fecha, monto, extra = {}) => ({
@@ -230,10 +241,14 @@ describe('aggregations', () => {
 });
 
 test('envelopeScheme applies overrides', () => {
-  const s = envelopeScheme({ bills: 80000 });
-  expect(s.bills.amount).toBe(80000);
-  expect(s.groceries.amount).toBe(240000);
-  expect(s.daily.amount).toBe(230000);
+  const s = envelopeScheme({ recibos: 80000, weekly: 50000 });
+  expect(s.recibos.amount).toBe(80000);
+  expect(s.super.amount).toBe(240000);
+  expect(s.super.weeklyRule).toBe(50000);
+  expect(s.extras.amount).toBe(70000);
+  expect(s.comida.amount).toBe(56000);
+  expect(s.viajes.amount).toBe(101000);
+  expect(s.bloqueado.amount).toBeNull();
 });
 
 describe('formatting helpers', () => {
@@ -241,5 +256,84 @@ describe('formatting helpers', () => {
     expect(fmtMonthLabel('2026-06')).toBe('Jun 2026');
     expect(fmtDayLabel('2026-12-17')).toBe('Thu, Dec 17');
     expect(fmtTimeLabel('2026-06-01T14:35')).toBe('2:35 PM');
+  });
+});
+
+describe('month navigation', () => {
+  test('prev/next across year boundaries', () => {
+    expect(prevMonth('2026-01')).toBe('2025-12');
+    expect(nextMonth('2026-12')).toBe('2027-01');
+    expect(prevMonth('2026-06')).toBe('2026-05');
+  });
+
+  test('monthsInData', () => {
+    const rows = [row('Super', '2026-06-01T12:00', 100), row('Super', '2026-12-01T12:00', 200)];
+    expect(monthsInData(rows)).toEqual({ first: '2026-06', last: '2026-12' });
+  });
+});
+
+describe('month slices (fixed day-of-month weeks)', () => {
+  test('31-day month: 1-7, 8-14, 15-21, 22-31', () => {
+    const slices = monthSlices('2026-12');
+    expect(slices.map((s) => [s.start, s.end])).toEqual([[1, 7], [8, 14], [15, 21], [22, 31]]);
+    expect(slices[0].label).toBe('Dec 1–7');
+  });
+
+  test('February: last slice ends at 28', () => {
+    expect(monthSlices('2026-02')[3].end).toBe(28);
+  });
+
+  test('sliceOf lands each day in its slice', () => {
+    expect(sliceOf('2026-12-07T12:00').key).toBe('2026-12-s1');
+    expect(sliceOf('2026-12-08T12:00').key).toBe('2026-12-s2');
+    expect(sliceOf('2026-12-21T12:00').key).toBe('2026-12-s3');
+    expect(sliceOf('2026-12-31T12:00').key).toBe('2026-12-s4');
+  });
+
+  test('a Saturday 31st and Sunday 1st land in different month slices', () => {
+    expect(sliceOf('2026-01-31T23:59').key).toBe('2026-01-s4');
+    expect(sliceOf('2026-02-01T00:01').key).toBe('2026-02-s1');
+  });
+
+  test('monthSpendBySlice sums per slice', () => {
+    const rows = [
+      row('Super', '2026-12-02T12:00', 10000),
+      row('Super', '2026-12-10T12:00', 5000),
+      row('Super', '2026-12-30T12:00', 7000),
+    ];
+    const totals = monthSpendBySlice(rows, '2026-12', ['Super']);
+    expect(totals.map((t) => t.total)).toEqual([10000, 5000, 0, 7000]);
+  });
+});
+
+describe('comparisons and breakdowns', () => {
+  const rows = [
+    row('Super', '2026-06-01T12:00', 10000, { comercio: 'Pali' }),
+    row('Super', '2026-06-05T12:00', 5000, { comercio: 'Pali' }),
+    row('Viajes', '2026-06-02T12:00', 3000, { comercio: 'Uber' }),
+    row('Viajes', '2026-07-01T12:00', 4000, { comercio: 'Uber' }),
+  ];
+
+  test('monthDelta', () => {
+    expect(monthDelta(120, 100)).toBe(20);
+    expect(monthDelta(75, 100)).toBe(-25);
+    expect(monthDelta(50, 0)).toBeNull();
+  });
+
+  test('monthCategoryBreakdown with shares', () => {
+    const b = monthCategoryBreakdown(rows, '2026-06');
+    expect(b[0]).toMatchObject({ categoria: 'Super', total: 15000 });
+    expect(b[0].share).toBeCloseTo(15 / 18);
+  });
+
+  test('topMerchants by total and frequentMerchants by count', () => {
+    expect(topMerchants(rows, '2026-06', 5)[0]).toMatchObject({ comercio: 'Pali', total: 15000, count: 2 });
+    expect(frequentMerchants(rows, '2026-06', 5)[0]).toMatchObject({ comercio: 'Pali', count: 2 });
+  });
+
+  test('deriveSemaphore applies budgets to raw spend', () => {
+    const s = deriveSemaphore(rows, '2026-06', { Super: 230000, Extras: 100000 });
+    expect(s[0]).toMatchObject({ categoria: 'Super', tope: 230000, suma: 15000, restante: 215000 });
+    expect(s[1]).toMatchObject({ categoria: 'Extras', suma: 0 });
   });
 });

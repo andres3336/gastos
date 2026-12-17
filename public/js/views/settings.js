@@ -24,12 +24,14 @@ export function render(root, state, ctx) {
   </section>`);
 
   // Envelope overrides.
-  html.push(`<section class="card"><h3>Envelope amounts (CRC)</h3>
+  html.push(`<section class="card"><h3>Sobre amounts (CRC)</h3>
     <form id="envelope-form">
-      <div class="field"><label for="f-bills">Bills / month</label><input id="f-bills" type="number" inputmode="numeric" min="0" step="1000" value="${env.bills}"></div>
-      <div class="field"><label for="f-groceries">Groceries / month</label><input id="f-groceries" type="number" inputmode="numeric" min="0" step="1000" value="${env.groceries}"></div>
-      <div class="field"><label for="f-weekly">Groceries weekly rule</label><input id="f-weekly" type="number" inputmode="numeric" min="0" step="1000" value="${env.weekly}"></div>
-      <div class="field"><label for="f-daily">Daily spending / month</label><input id="f-daily" type="number" inputmode="numeric" min="0" step="1000" value="${env.daily}"></div>
+      <div class="field"><label for="f-recibos">Recibos / month</label><input id="f-recibos" type="number" inputmode="numeric" min="0" step="1000" value="${env.recibos}"></div>
+      <div class="field"><label for="f-super">Super / month</label><input id="f-super" type="number" inputmode="numeric" min="0" step="1000" value="${env.super}"></div>
+      <div class="field"><label for="f-weekly">Super slice rule (1–7, 8–14, 15–21, 22–end)</label><input id="f-weekly" type="number" inputmode="numeric" min="0" step="1000" value="${env.weekly}"></div>
+      <div class="field"><label for="f-extras">Extras / month</label><input id="f-extras" type="number" inputmode="numeric" min="0" step="1000" value="${env.extras}"></div>
+      <div class="field"><label for="f-comida">Comida / month</label><input id="f-comida" type="number" inputmode="numeric" min="0" step="1000" value="${env.comida}"></div>
+      <div class="field"><label for="f-viajes">Viajes / month</label><input id="f-viajes" type="number" inputmode="numeric" min="0" step="1000" value="${env.viajes}"></div>
       <div class="field"><label for="f-leak">Water-leak months to exclude (e.g. 2026-08, 2026-09)</label><input id="f-leak" type="text" value="${esc(leak)}"></div>
       <button class="btn" type="submit">Save</button>
     </form>
@@ -54,7 +56,7 @@ export function render(root, state, ctx) {
 
   // About / privacy.
   html.push(`<section class="card"><h3>About</h3>
-    <p class="note">Viewer-only reference wallet: no payments, no write-back to the sheets, no cloud services, no analytics. Data stays on your local network and on this device. The UI is English; raw data values (categories, merchants, items) are shown exactly as entered in the sheets.</p>
+    <p class="note">Viewer-only reference wallet: no payments, no write-back to the sheets, no cloud services, no analytics. Data stays on your local network and on this device. The UI shell is English; money concepts use Spanish (Recibos, Super, Sobres, Presupuesto…) and raw data values (merchants, items) are shown exactly as entered in the sheets.</p>
     <p class="note">Out of scope by design: car-vs-travel comparison, bank APIs, multi-user sync.</p>
   </section>`);
 
@@ -80,10 +82,12 @@ export function render(root, state, ctx) {
     ctx.saveSettings({
       ...state.settings,
       envelopes: {
-        bills: num('f-bills') ?? state.settings.envelopes.bills,
-        groceries: num('f-groceries') ?? state.settings.envelopes.groceries,
+        recibos: num('f-recibos') ?? state.settings.envelopes.recibos,
+        super: num('f-super') ?? state.settings.envelopes.super,
         weekly: num('f-weekly') ?? state.settings.envelopes.weekly,
-        daily: num('f-daily') ?? state.settings.envelopes.daily,
+        extras: num('f-extras') ?? state.settings.envelopes.extras,
+        comida: num('f-comida') ?? state.settings.envelopes.comida,
+        viajes: num('f-viajes') ?? state.settings.envelopes.viajes,
       },
       leakExclude,
     });

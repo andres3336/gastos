@@ -8,10 +8,12 @@ function defaults() {
   return {
     theme: 'dark',
     envelopes: {
-      bills: ENVELOPES.bills.amount,
-      groceries: ENVELOPES.groceries.amount,
-      weekly: ENVELOPES.groceries.weeklyRule,
-      daily: ENVELOPES.daily.amount,
+      recibos: ENVELOPES.recibos.amount,
+      super: ENVELOPES.super.amount,
+      weekly: ENVELOPES.super.weeklyRule,
+      extras: ENVELOPES.extras.amount,
+      comida: ENVELOPES.comida.amount,
+      viajes: ENVELOPES.viajes.amount,
     },
     leakExclude: [],
     maxDays: 45,

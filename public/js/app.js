@@ -5,7 +5,7 @@
 import { fetchData, refreshData } from './api.js';
 import { loadSettings, saveSettings } from './settings-store.js';
 import { relativeTime } from './format.js';
-import { fmtMonthLabel, currentMonthKey } from '../lib/calc.js';
+import { currentMonthKey } from '../lib/calc.js';
 import * as todayView from './views/today.js';
 import * as categoriesView from './views/categories.js';
 import * as eventsView from './views/events.js';
@@ -35,8 +35,8 @@ const TABS = [
   { id: 'today', label: 'Today', icon: ICONS.home },
   { id: 'categories', label: 'Categories', icon: ICONS.chart },
   { id: 'events', label: 'Events', icon: ICONS.list },
-  { id: 'super', label: 'Groceries', icon: ICONS.cart },
-  { id: 'envelopes', label: 'Envelopes', icon: ICONS.wallet },
+  { id: 'super', label: 'Super', icon: ICONS.cart },
+  { id: 'envelopes', label: 'Sobres', icon: ICONS.wallet },
   { id: 'settings', label: 'Settings', icon: ICONS.gear },
 ];
 
@@ -46,6 +46,7 @@ const state = {
   lastError: null,
   loading: false,
   view: 'today',
+  month: currentMonthKey(),
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -77,7 +78,7 @@ function renderStatus() {
   if (state.loading) {
     line.textContent = 'Loading…';
   } else if (state.data) {
-    const parts = [`${fmtMonthLabel(currentMonthKey())} · updated ${relativeTime(state.data.fetchedAt)}`];
+    const parts = [`Updated ${relativeTime(state.data.fetchedAt)}`];
     if (!navigator.onLine) parts.push('offline');
     else if (state.data.stale) parts.push('stale cache');
     line.textContent = parts.join(' · ');
@@ -123,6 +124,10 @@ function renderView() {
 function context() {
   return {
     reload: (force = true) => load(force),
+    setMonth: (next) => {
+      state.month = next;
+      renderView();
+    },
     saveSettings: (next) => {
       state.settings = next;
       saveSettings(next);

@@ -68,6 +68,6 @@ Constraints that shaped the design, and known limitations to keep in mind.
   `calculos` parser — the parser is header-driven, but the blocks' column
   offsets are fixed.
 - Classification lists in `lib/config.js` are heuristics; new products may
-  need new keywords (check "Unclassified" in the Groceries tab periodically).
+  need new keywords (check "Sin clasificar" in the Super tab periodically).
 - Service worker cache: bump `VERSION` in `public/sw.js` whenever the app
   shell files change, or the phone may keep serving the old shell.

@@ -15,8 +15,9 @@ import {
   monthTotalsByCategory,
   findLeakMonths,
   billsMonthlyAverage,
-  spendSince,
-  weekStartKey,
+  monthSpendBySlice,
+  prevMonth,
+  monthDelta,
   fmtMonthLabel,
   fmtDateLabel,
 } from '../../lib/calc.js';
@@ -31,7 +32,7 @@ export function render(root, state) {
     return;
   }
   const raw = data.raw;
-  const month = currentMonthKey();
+  const month = state.month || currentMonthKey();
   const html = [];
 
   html.push('<h2 class="page-title">Categories</h2>');
@@ -41,9 +42,14 @@ export function render(root, state) {
     const meta = CATEGORIES[cat];
     const series = groupByMonth(raw, cat);
     const spent = monthSpend(raw, month, [cat]);
+    const spentPrev = monthSpend(raw, prevMonth(month), [cat]);
     const avg = averageLastMonths(series, 6);
+    const delta = monthDelta(spent, spentPrev);
+    const deltaHtml = delta !== null && spentPrev > 0
+      ? `<span class="delta ${delta > 0 ? 'delta-up' : 'delta-down'}">${delta > 0 ? '+' : ''}${delta}% vs ${esc(fmtMonthLabel(prevMonth(month)))}</span>`
+      : '';
     html.push(`<section class="card"><h3><span class="dot" style="background:${meta.color}"></span>${esc(meta.label)} <span class="muted">${esc(cat)}</span></h3>`);
-    html.push(`<div class="kpi"><div class="kpi-card"><span class="kpi-label">This month</span><span class="kpi-value">${fmtCRC(spent)}</span></div><div class="kpi-card"><span class="kpi-label">6-mo average</span><span class="kpi-value">${fmtCRC(avg)}</span></div></div>`);
+    html.push(`<div class="kpi"><div class="kpi-card"><span class="kpi-label">This month</span><span class="kpi-value">${fmtCRC(spent)}</span>${deltaHtml}</div><div class="kpi-card"><span class="kpi-label">6-mo average</span><span class="kpi-value">${fmtCRC(avg)}</span></div></div>`);
     html.push(categoryExtra(cat, raw, state, month));
     html.push('</section>');
   }
@@ -95,8 +101,10 @@ function categoryExtra(cat, raw, state, month) {
     case 'Extras':
       return topItemsExtra(raw, 'Extras');
     case 'Super': {
-      const weekly = spendSince(raw, weekStartKey(), ['Super']);
-      return `<p class="note">This week: ${fmtCRC(weekly)} — see the Groceries tab for the real-vs-treats split.</p>`;
+      const slices = monthSpendBySlice(raw, month, ['Super'])
+        .map((s) => `${esc(s.slice.label)}: ${fmtCRC(s.total)}`)
+        .join(' · ');
+      return `<p class="note">${slices}</p>`;
     }
     default:
       return '';

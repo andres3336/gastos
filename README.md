@@ -3,7 +3,8 @@
 Viewer-only personal expense reference wallet for Andrés (Costa Rica).
 Reads three published Google Sheets CSVs, analyzes the data and shows it as a
 phone PWA served from the home PC over the local network. No payments, no
-writes, no cloud. English UI; sheet data shown verbatim.
+writes, no cloud. English UI shell; Spanish money terms (Recibos, Super,
+Sobres, Presupuesto…); sheet data shown verbatim.
 
 - Runtime: **Bun only** (no Node.js) — `Bun.serve` + zero-dependency client.
 - Data: `raw` (expense log), `calculos` (budget/semaphore), `pali` (item-level

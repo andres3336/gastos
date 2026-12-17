@@ -15,32 +15,39 @@ before first paint to avoid a flash).
 │ view (one of 6 tabs)        │  scrollable, card list
 ├─────────────────────────────┤
 │ Today Categories Events     │  fixed bottom tabs
-│ Groceries Envelopes Settings│
+│ Super Sobres Settings       │
 └─────────────────────────────┘
 ```
 
 ## Screens
 
 ### 1. Today (`#today`)
-- Page title = current month (`Dec 2026`).
-- KPI: **Spent this month** (all categories).
-- **Semaphore card**: table from the calculos sheet — rows Savings, Bills,
-  Extras, Food, Groceries, Travel, Remaining; columns Cap / Spent / Left +
-  progress bar. Row text and bar use the corrected red/yellow/green scale.
-- **Envelopes this month card**: progress rows for Bills, Groceries, Daily
-  spending (spent vs envelope amount), plus the 25k floor note.
-- **Groceries this week card**: weekly rule progress.
+- **Month navigation**: `‹ Dec 2026 ›` arrows; one shared selected-month
+  state (also drives Super and Sobres). Bounds: first month with data to the
+  current month; past months are tagged "past".
+- KPI: **Spent in \<month\>** with a delta badge vs the previous month
+  (`+12% vs last month`, red = up, green = down).
+- **Breakdown card**: by category (with share %), top merchants by total
+  (top 5), most frequent merchants by transaction count (top 5).
+- **Semáforo card**: table — rows per category, columns Presupuesto /
+  Gastado / Sobrante + progress bar, corrected red/yellow/green scale.
+  Current month uses the sheet's values; past months are derived from the
+  raw log + the sheet's budgets (marked "derived").
+- **Sobres card**: progress rows for Recibos, Super, Extras, Comida, Viajes
+  with over/under badges, plus the 25k floor note.
+- **Super slices card** (current month only): the four day-of-month slices
+  (1–7, 8–14, 15–21, 22–end) vs the slice rule, current slice marked "now".
 
 ### 2. Categories (`#categories`)
 - **Monthly totals card**: stacked bar chart, last 6 months, one dataset per
   category (chart colors = category colors).
-- One card per category (Bills, Groceries, Food, Travel, Extras):
-  - KPIs: this month, 6-month average.
-  - Bills: cushion table per comercio + suggested total + leak-month warning.
-  - Food: split by person (Delivery / Outings / Work) this month.
-  - Travel: trip count + average trip + split by person.
+- One card per category (Recibos, Super, Comida, Viajes, Extras):
+  - KPIs: this month (with vs-last-month delta), 6-month average.
+  - Recibos: cushion table per comercio + suggested total + leak-month warning.
+  - Comida: split by person (Express / Salidas / Trabajo) this month.
+  - Viajes: trip count + average trip + split by person.
   - Extras: largest purchases of all time (top 5).
-  - Groceries: weekly figure + pointer to the Groceries tab.
+  - Super: slice totals for the selected month.
 
 ### 3. Events (`#events`)
 - Day cards (most recent first): header `Thu, Dec 17` + day total.
@@ -49,28 +56,32 @@ before first paint to avoid a flash).
   merchant (+ description), amount.
 - "At home" blocks hold delivery food and home purchases.
 
-### 4. Groceries (`#super`)
-- Weekly rule progress row.
-- Month total + 5 KPI tiles (Groceries / Household / Treats / Not
-  groceries / Unclassified) + donut chart.
+### 4. Super (`#super`)
+- Title: `Super · Dec 2026` (month-aware).
+- **Slices card**: all four day-of-month slices vs the 60k rule, current
+  slice marked "now", plus the explanation note.
+- Month total + 5 KPI tiles (Super real / Hogar / Antojos / No es super /
+  Sin clasificar) + donut chart.
 - **By product group**: horizontal bar chart (top 10 groups).
-- **Not groceries (all time)**: flagged list of `other` items.
-- **Receipts this month**: collapsible `<details>` per receipt (date, time,
-  item count, total), item lines with group + amount.
+- **No es super (all time)**: flagged list of `other` items.
+- **Receipts**: collapsible `<details>` per receipt of the selected month
+  (date, time, item count, total), item lines with group + amount.
 
-### 5. Envelopes (`#envelopes`)
-- One card per envelope: label (EN) + sheet name (ES), monthly progress bar
-  (if it has an amount), notes and the daily split.
+### 5. Sobres (`#envelopes`)
+- One card per sobre: Recibos 70k, Super 240k, Extras 70k, Comida 56k,
+  Viajes 101k — month progress bar + over/under badge
+  (`+40,000 over` / `30,000 left`) + note.
+- Bloqueado / Abogado / Ahorros info cards (no monthly amount).
 - **Floor card**: 25,000 CRC main-account rule.
-- **Sheet envelopes card**: rows from the calculos sobres block grouped by
-  sobre, with monthly totals, plus the Bills 124k-vs-70k discrepancy note.
+- **Sheet sobres card**: rows from the calculos sobres block grouped by
+  sobre, with monthly totals, plus the Recibos 124k-vs-70k discrepancy note.
 
 ### 6. Settings (`#settings`)
 - **Data sync**: last updated, status (online/offline/stale), Refresh now.
 - **Theme**: Dark / Light toggle (persisted on the device).
-- **Envelope amounts**: number inputs for Bills, Groceries, weekly rule,
-  Daily spending + leak-month exclusions text field; Save persists to
-  localStorage on the device.
+- **Sobre amounts**: number inputs for Recibos, Super, Super slice rule,
+  Extras, Comida, Viajes + leak-month exclusions text field; Save persists
+  to localStorage on the device.
 - **Data sources**: the three Google Sheets URLs (read-only).
 - **About**: privacy and out-of-scope notes.
 
@@ -81,6 +92,9 @@ before first paint to avoid a flash).
 - **Progress bar**: 6px rounded; fill color = status color.
 - **Chip**: small bordered tag for categories and dates.
 - **Table**: semaphore only; right-aligned numeric columns.
+- **Month nav**: `‹ Month ›` header with disabled states at data bounds.
+- **Delta badge**: `+12% vs last month` (red up / green down).
+- **Over/under badge**: `+40,000 over` (red) / `30,000 left` (green).
 - **Banner**: yellow warning strip for errors and stale cache.
 
 ## Status colors (semaphore)
