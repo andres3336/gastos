@@ -7,7 +7,7 @@
  * - Sobres gauges and the Super slice gauges.
  */
 
-import { fmtCRC, esc } from '../format.js';
+import { fmtK, esc } from '../format.js';
 import { emptyState, gaugeRow } from '../ui.js';
 import {
   currentMonthKey,
@@ -62,7 +62,7 @@ export function render(root, state, ctx) {
   // Total + comparison.
   html.push(`<div class="kpi"><div class="kpi-card">
     <span class="kpi-label">Spent in ${esc(monthName)}</span>
-    <span class="kpi-value">${fmtCRC(spent)}</span>
+    <span class="kpi-value">${fmtK(spent)}</span>
     ${deltaBadge(spent, spentPrev)}
   </div></div>`);
 
@@ -87,20 +87,20 @@ export function render(root, state, ctx) {
       const label = SEMAFORO_LABELS[r.categoria] || r.categoria;
       html.push(gaugeRow(label, r.suma, r.tope));
     }
-    html.push('<p class="note">Left of each bar: gastado · right: restante. Green up to 50% spent, yellow to 75%, red as you approach the budget.</p>');
+    html.push('<p class="note">Left of each bar: gastado · right: restante (thousands scale, rounded up). Green up to 50% spent, yellow to 75%, red as you approach the budget.</p>');
     html.push('</section>');
   } else {
     html.push('<section class="card"><p class="empty">The calculos sheet has no semaphore rows.</p></section>');
   }
 
-  // Sobres gauges.
+  // Sobres gauges: spent on the left, sobre total on the right.
   html.push('<section class="card"><h3>Sobres</h3>');
   for (const id of ['recibos', 'super', 'extras', 'comida', 'viajes']) {
     const env = scheme[id];
     const spentEnv = monthSpend(raw, month, env.categories);
-    html.push(gaugeRow(env.label, spentEnv, env.amount));
+    html.push(gaugeRow(env.label, spentEnv, env.amount, 'total'));
   }
-  html.push(`<p class="note">Keep at least ${fmtCRC(FLOOR_MIN_CRC)} in the main BCR account — that floor is never touched or moved into sobres.</p>`);
+  html.push(`<p class="note">Left: gastado · right: sobre total. Keep at least ${fmtK(FLOOR_MIN_CRC)} (×1,000) in the main BCR account — that floor is never touched or moved into sobres.</p>`);
   html.push('</section>');
 
   // Super slices (current month only; past months live in the Super tab).

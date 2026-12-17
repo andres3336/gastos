@@ -22,6 +22,12 @@ export function relativeTime(iso) {
   return `${Math.round(h / 24)} d ago`;
 }
 
+/** Thousands scale, rounded up, no suffix: 91,000 -> "91", 26,654 -> "27". */
+export function fmtK(n) {
+  if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
+  return String(Math.ceil(Number(n) / 1000));
+}
+
 /** Percentage of part over total, clamped to 100. */
 export function pctOf(part, total) {
   if (!total) return 0;

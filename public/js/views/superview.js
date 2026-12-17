@@ -4,7 +4,7 @@
  * real-vs-treats split, product-group breakdown and per-receipt detail.
  */
 
-import { fmtCRC, esc } from '../format.js';
+import { fmtCRC, fmtK, esc } from '../format.js';
 import { emptyState, gaugeRow } from '../ui.js';
 import { loadChart, themeColors } from '../charts.js';
 import {
@@ -54,10 +54,10 @@ export function render(root, state) {
   html.push('</section>');
 
   // Class totals + donut.
-  html.push(`<section class="card"><h3>Month total: ${fmtCRC(monthTotal)}</h3><div class="kpi">`);
+  html.push(`<section class="card"><h3>Month total: ${fmtK(monthTotal)}</h3><div class="kpi">`);
   for (const cls of ['grocery', 'household', 'treat', 'other', 'unknown']) {
     const v = totals[cls] || 0;
-    html.push(`<div class="kpi-card"><span class="kpi-label">${esc(PALI_CLASSES[cls].label)}</span><span class="kpi-value color-${cls}">${fmtCRC(v)}</span></div>`);
+    html.push(`<div class="kpi-card"><span class="kpi-label">${esc(PALI_CLASSES[cls].label)}</span><span class="kpi-value color-${cls}">${fmtK(v)}</span></div>`);
   }
   html.push('</div><div class="chart-box"><canvas id="super-donut"></canvas></div></section>');
 

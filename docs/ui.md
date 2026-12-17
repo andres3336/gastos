@@ -25,14 +25,14 @@ before first paint to avoid a flash).
 - **Month navigation**: `‹ Dec 2026 ›` arrows; one shared selected-month
   state (also drives Super and Sobres). Bounds: first month with data to the
   current month; past months are tagged "past".
-- KPI: **Spent in \<month\>** (exact CRC) with a delta badge vs the
-  previous month (`+12% vs last month`, red = up, green = down).
+- KPI: **Spent in \<month\>** (thousands scale, e.g. `520`) with a delta
+  badge vs the previous month (`+12% vs last month`, red = up, green = down).
 - **Semáforo card**: one gauge per category — game loading bar with the
-  label on top, gastado left of the bar and restante right of the bar,
-  filled in the spent-based zone color (green up to 50% spent, yellow to
-  75%, red as it approaches the budget). Current month uses the sheet's
-  values (minus the aggregate Queda row); past months are derived from the
-  raw log + the sheet's budgets (marked "derived").
+  label on top, gastado left of the bar and restante right of the bar
+  (thousands scale), filled in the spent-based zone color (green up to 50%
+  spent, yellow to 75%, red as it approaches the budget). Current month uses
+  the sheet's values (minus the aggregate Queda row); past months are
+  derived from the raw log + the sheet's budgets (marked "derived").
 - **Sobres card**: the same unified gauge rows for Recibos, Super, Extras,
   Comida, Viajes, plus the 25k floor note.
 - **Super slices card** (current month only): the four day-of-month slices
@@ -70,8 +70,8 @@ before first paint to avoid a flash).
 
 ### 5. Sobres (`#envelopes`)
 - One card per sobre: Recibos 70,000, Super 240,000, Extras 70,000,
-  Comida 56,000, Viajes 101,000 — gauge row (gastado | bar | restante)
-  + note.
+  Comida 56,000, Viajes 101,000 — gauge row with gastado on the left and the
+  sobre total on the right (thousands scale) + note.
 - Bloqueado / Abogado / Ahorros info cards (no monthly amount).
 - **Floor card**: 25,000 CRC main-account rule.
 - **Sheet sobres card**: rows from the calculos sobres block grouped by
@@ -90,8 +90,9 @@ before first paint to avoid a flash).
 
 - **Card**: `#171a21` background, 1px `#262b36` border, 14px radius.
 - **KPI tile**: label (uppercase, muted) + value (bold 18px).
-- **Gauge**: label + (gastado | colored progress bar | restante) — the
-  unified component for semaphore, sobres and slices.
+- **Gauge**: label + (gastado | colored progress bar | right value —
+  restante in the semaphore, sobre total in the sobres) — the unified
+  component for semaphore, sobres and slices.
 - **Chip**: small bordered tag for categories and dates.
 - **Month nav**: `‹ Month ›` header with disabled states at data bounds.
 - **Delta badge**: `+12% vs last month` (red up / green down).

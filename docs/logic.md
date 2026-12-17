@@ -61,10 +61,11 @@ comes from how much of the budget has been spent:
 Approaching 100% of the budget turns red to catch attention; overspent stays
 red (restante goes negative). Zero/unknown budget is gray ("na"). The same
 gauge is used for the Sobres and the Super slices, so all budget rows are
-visually unified. Layout is a game loading bar: the label on top, gastado
-left of the bar, restante right of the bar (exact CRC, no rounding).
-The sheet's aggregate "Queda" row is dropped from the gauge list — each row
-already shows its own restante.
+visually unified. Layout is a game loading bar: label on top, gastado left
+of the bar, right number after the bar — the semaphore shows restante on the
+right, the sobres show the sobre total on the right (spent left, total
+right). The sheet's aggregate "Queda" row is dropped from the gauge list —
+each semaphore row already shows its own restante.
 
 ## 6. Sobres (BCR envelope scheme)
 
@@ -81,7 +82,7 @@ One sobre per category; amounts are editable in Settings.
 
 - **Floor**: at least 25,000 CRC stays in the main BCR account; never moved
   into sobres.
-- Every sobre uses the same gauge row (gastado | bar | restante).
+- Every sobre uses the same gauge row (gastado | bar | sobre total).
 - Known discrepancy: the sheet's semaphore budgets Recibos at 124k (incl. AYA
   30k + SINPE 20k). The app shows both and does not decide — the user does.
 
@@ -132,8 +133,11 @@ keyboard is **not** groceries — the `other` class flags exactly that.
 
 ## 10. Formatting
 
-- All CRC amounts display exact, with thousands separators and 0 decimals
-  (`1,234,567`) — no rounding, no "k" scale.
+- Aggregates display on the **thousands scale, rounded up, no suffix**:
+  `91,000` → `91`, `26,654` → `27` (the value is always ×1,000 CRC, like
+  the sheet's own Tope column).
+- Transaction-level amounts (events, receipts, single purchases) stay exact
+  CRC with thousands separators and 0 decimals (`1,234,567`).
 - Month label `2026-06` → `Jun 2026`; day `2026-12-17` → `Thu, Dec 17`;
   time `2026-06-01T14:35` → `2:35 PM`.
 - Percentages are clamped to 100 for progress bars.

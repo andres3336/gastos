@@ -4,7 +4,7 @@
  * splits, big extras).
  */
 
-import { fmtCRC, esc } from '../format.js';
+import { fmtCRC, fmtK, esc } from '../format.js';
 import { emptyState } from '../ui.js';
 import { loadChart, themeColors } from '../charts.js';
 import {
@@ -49,7 +49,7 @@ export function render(root, state) {
       ? `<span class="delta ${delta > 0 ? 'delta-up' : 'delta-down'}">${delta > 0 ? '+' : ''}${delta}% vs ${esc(fmtMonthLabel(prevMonth(month)))}</span>`
       : '';
     html.push(`<section class="card"><h3><span class="dot" style="background:${meta.color}"></span>${esc(meta.label)} <span class="muted">${esc(cat)}</span></h3>`);
-    html.push(`<div class="kpi"><div class="kpi-card"><span class="kpi-label">This month</span><span class="kpi-value">${fmtCRC(spent)}</span>${deltaHtml}</div><div class="kpi-card"><span class="kpi-label">6-mo average</span><span class="kpi-value">${fmtCRC(avg)}</span></div></div>`);
+    html.push(`<div class="kpi"><div class="kpi-card"><span class="kpi-label">This month</span><span class="kpi-value">${fmtK(spent)}</span>${deltaHtml}</div><div class="kpi-card"><span class="kpi-label">6-mo average</span><span class="kpi-value">${fmtK(avg)}</span></div></div>`);
     html.push(categoryExtra(cat, raw, state, month));
     html.push('</section>');
   }
@@ -102,7 +102,7 @@ function categoryExtra(cat, raw, state, month) {
       return topItemsExtra(raw, 'Extras');
     case 'Super': {
       const slices = monthSpendBySlice(raw, month, ['Super'])
-        .map((s) => `${esc(s.slice.label)}: ${fmtCRC(s.total)}`)
+        .map((s) => `${esc(s.slice.label)}: ${fmtK(s.total)}`)
         .join(' · ');
       return `<p class="note">${slices}</p>`;
     }
@@ -115,7 +115,7 @@ function billsExtra(raw, state) {
   const { excluded, flagged } = findLeakMonths(raw, state.settings?.leakExclude || []);
   const cushions = billsMonthlyAverage(raw, { months: 6, excluded });
   const rows = cushions
-    .map((c) => `<div class="row-main"><span>${esc(c.comercio)}</span><span class="row-value">${fmtCRC(c.avg)}/mo</span></div>`)
+    .map((c) => `<div class="row-main"><span>${esc(c.comercio)}</span><span class="row-value">${fmtK(c.avg)}/mo</span></div>`)
     .join('');
   const total = cushions.reduce((s, c) => s + c.avg, 0);
   let leak = '';
@@ -123,7 +123,7 @@ function billsExtra(raw, state) {
     const list = flagged.map((f) => `${esc(fmtMonthLabel(f.month))} (${esc(f.descripcion)})`).join(', ');
     leak = `<p class="note">⚠ Water-leak months excluded from AYA: ${list}</p>`;
   }
-  return `<div class="card"><h4>Cushion per bill (last 6 mo, leaks excluded)</h4>${rows}<p class="note">Suggested monthly cushion ≈ ${fmtCRC(total)}.</p>${leak}</div>`;
+  return `<div class="card"><h4>Cushion per bill (last 6 mo, leaks excluded)</h4>${rows}<p class="note">Suggested monthly cushion ≈ ${fmtK(total)}.</p>${leak}</div>`;
 }
 
 function splitExtra(raw, month, categoria) {
@@ -135,7 +135,7 @@ function splitExtra(raw, month, categoria) {
   }
   const rows = [...map.entries()]
     .sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => `<div class="row-main"><span>${esc(PERSONA_LABELS[k] || k)}</span><span class="row-value">${fmtCRC(v)}</span></div>`)
+    .map(([k, v]) => `<div class="row-main"><span>${esc(PERSONA_LABELS[k] || k)}</span><span class="row-value">${fmtK(v)}</span></div>`)
     .join('');
   return `<div class="card"><h4>This month by person</h4>${rows}</div>`;
 }
@@ -146,7 +146,7 @@ function travelExtra(raw, month) {
   const avg = trips.length ? Math.round(total / trips.length) : 0;
   return `<div class="card"><h4>This month</h4>
     <div class="row-main"><span>Trip count</span><span class="row-value">${trips.length}</span></div>
-    <div class="row-main"><span>Average trip</span><span class="row-value">${fmtCRC(avg)}</span></div>
+    <div class="row-main"><span>Average trip</span><span class="row-value">${fmtK(avg)}</span></div>
     ${splitExtra(raw, month, 'Viajes')}</div>`;
 }
 
