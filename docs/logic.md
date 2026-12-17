@@ -56,12 +56,15 @@ mensual: Recibos 124, Extras 100, Comida 120, Super 230, Viajes 110
 fijo, así que la tarjeta funciona igual para cualquier mes: el gastado sale
 de la bitácora del mes seleccionado, restante = Tope − gastado.
 
-Cada fila es una sola línea — etiqueta, gastado, restante (junto al gastado,
-negativo y en rojo si se pasó), barra de color, total:
+Cada fila es una sola línea — etiqueta, gastado con su porcentaje del
+presupuesto entre paréntesis y barra de color:
 
 ```
-Recibos   10   60   [ ▓▓▓░░░░░ ]   124
+Recibos   70 (56%)   [ ▓▓▓▓░░░░ ]
 ```
+
+Si te pasás del presupuesto, el porcentaje supera el 100 (ej. `(105%)`) y la
+barra queda roja.
 
 El color del relleno depende de cuánto del presupuesto se ha gastado
 (`Gastado / Tope`):

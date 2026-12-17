@@ -78,7 +78,7 @@ export function render(root, state, ctx) {
     for (const r of consumo) {
       html.push(gaugeRow(r.categoria, r.suma, r.tope));
     }
-    html.push('<p class="note">Gastado · restante · barra · total (Tope del sheet, ×1,000). Verde hasta 50% gastado, amarillo hasta 75%, rojo al acercarte al presupuesto.</p>');
+    html.push('<p class="note">Gastado (porcentaje del Tope) · barra de color. Verde hasta 50% gastado, amarillo hasta 75%, rojo al acercarte al presupuesto.</p>');
   } else {
     html.push('<p class="empty">La hoja calculos no tiene valores Tope (columna L).</p>');
   }

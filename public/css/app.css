@@ -580,32 +580,18 @@ body {
   font-size: 12px;
 }
 
-.gauge-spent,
-.gauge-restante,
-.gauge-total {
+.gauge-spent {
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.gauge-spent,
-.gauge-restante {
-  min-width: 34px;
+  min-width: 72px;
   text-align: right;
 }
 
-.gauge-restante {
+.gauge-pct {
   color: var(--muted);
-}
-
-.gauge-restante.over {
-  color: var(--red);
-}
-
-.gauge-total {
-  min-width: 44px;
-  text-align: left;
+  font-weight: 400;
 }
 
 .gauge-bar {
