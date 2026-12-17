@@ -25,7 +25,7 @@ export function render(root, state) {
     const env = scheme[id];
     if (env.amount) {
       const spent = monthSpend(data.raw, month, env.categories);
-      html.push(`<section class="card"><h3>${esc(env.label)}</h3>${gaugeRow(env.label, spent, env.amount, 'total')}<p class="note">${esc(env.note)}</p></section>`);
+      html.push(`<section class="card">${gaugeRow(env.label, spent, env.amount)}<p class="note">${esc(env.note)}</p></section>`);
     } else {
       html.push(`<section class="card"><h3>${esc(env.label)}</h3><p class="note">${esc(env.note)}</p></section>`);
     }

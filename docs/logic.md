@@ -46,11 +46,18 @@ All rules below are implemented as pure functions in `lib/calc.js`
 - Blocks are parsed by header name, not hardcoded column numbers, so
   reordering columns in the sheet does not break the parser.
 
-## 5. Spending gauge (semaphore color scale)
+## 5. Consumo mensual (spending gauge)
 
-Each budget row renders as a slider gauge (track + dot). The dot position is
-the spent ratio (`Gastado / Presupuesto`, clamped to the track) and its color
-comes from how much of the budget has been spent:
+One card on Today with a **single gauge per category**, compared against the
+sobre budgets (Recibos 70, Super 240, Extras 70, Comida 56, Viajes 101 —
+×1,000 CRC). Each row is a single line — label, gastado, colored bar, total:
+
+```
+Recibos   10   [ ▓▓▓░░░░░ ]   70
+```
+
+The fill color comes from how much of the budget has been spent
+(`Gastado / Presupuesto`):
 
 | Spent | Color |
 |-------|-------|
@@ -59,13 +66,10 @@ comes from how much of the budget has been spent:
 | >75% | red |
 
 Approaching 100% of the budget turns red to catch attention; overspent stays
-red (restante goes negative). Zero/unknown budget is gray ("na"). The same
-gauge is used for the Sobres and the Super slices, so all budget rows are
-visually unified. Layout is a game loading bar: label on top, gastado left
-of the bar, right number after the bar — the semaphore shows restante on the
-right, the sobres show the sobre total on the right (spent left, total
-right). The sheet's aggregate "Queda" row is dropped from the gauge list —
-each semaphore row already shows its own restante.
+red. Zero/unknown budget is gray ("na"). The same single-row gauge is used in
+the Sobres tab and for the Super slices. Because the budgets are the sobres
+(not the sheet), the card works identically for past months — the sheet's
+semaphore block is no longer used by the UI.
 
 ## 6. Sobres (BCR envelope scheme)
 
@@ -82,9 +86,10 @@ One sobre per category; amounts are editable in Settings.
 
 - **Floor**: at least 25,000 CRC stays in the main BCR account; never moved
   into sobres.
-- Every sobre uses the same gauge row (gastado | bar | sobre total).
-- Known discrepancy: the sheet's semaphore budgets Recibos at 124k (incl. AYA
-  30k + SINPE 20k). The app shows both and does not decide — the user does.
+- Every sobre uses the same single-row gauge (gastado | bar | sobre total).
+- Known discrepancy: the sheet's sobre rows budget Recibos at ~124,000 (incl.
+  AYA 30,000 + SINPE 20,000). The app shows both and does not decide — the
+  user does.
 
 ## 7. Recibos: leak detection and cushions
 
@@ -160,12 +165,3 @@ keyboard is **not** groceries — the `other` class flags exactly that.
 - **Month-over-month**: `delta = (current − previous) / previous`, rounded to
   a whole percent; shown on the total and per category. Red when spending
   went up, green when down. Null when the previous month has no data.
-
-## 13. Derived semaphore for past months
-
-The sheet's semaphore only carries the current month's accumulation. For
-past months the app derives the same table from the raw log: per category,
-`Gastado` = that month's raw spend, `Presupuesto` = the sheet's standing
-Tope value, `Sobrante = Presupuesto − Gastado`. The sheet-specific rows
-(Ahorros, Queda/Sobrante) are not derived. The UI marks the table as
-"derived".

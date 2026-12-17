@@ -18,10 +18,9 @@ import {
   nextMonth,
   monthDelta,
   monthSpendBySlice,
-  deriveSemaphore,
   fmtMonthLabel,
 } from '../../lib/calc.js';
-import { SEMAFORO_LABELS, FLOOR_MIN_CRC } from '../../lib/config.js';
+import { FLOOR_MIN_CRC } from '../../lib/config.js';
 
 function deltaBadge(current, previous) {
   if (!previous || !Number.isFinite(previous)) return '';
@@ -66,41 +65,16 @@ export function render(root, state, ctx) {
     ${deltaBadge(spent, spentPrev)}
   </div></div>`);
 
-  // Semaphore: sheet values for the current month, derived for past months.
-  // The sheet's aggregate "Queda" row is dropped — each row shows its own
-  // restante on the right of the bar instead.
-  let semaforo;
-  let derived = false;
-  if (isCurrent) {
-    semaforo = (data.calculos?.semaforo || []).filter((r) => r.categoria !== 'Queda');
-  } else {
-    const topes = {};
-    for (const r of data.calculos?.semaforo || []) {
-      if (r.tope && !['Ahorros', 'Queda'].includes(r.categoria)) topes[r.categoria] = r.tope;
-    }
-    semaforo = deriveSemaphore(raw, month, topes);
-    derived = true;
-  }
-  if (semaforo.length) {
-    html.push(`<section class="card"><h3>Semáforo ${derived ? '<span class="muted">derived: raw spend vs sheet budgets</span>' : '<span class="muted">sheet values</span>'}</h3>`);
-    for (const r of semaforo) {
-      const label = SEMAFORO_LABELS[r.categoria] || r.categoria;
-      html.push(gaugeRow(label, r.suma, r.tope));
-    }
-    html.push('<p class="note">Left of each bar: gastado · right: restante (thousands scale, rounded up). Green up to 50% spent, yellow to 75%, red as you approach the budget.</p>');
-    html.push('</section>');
-  } else {
-    html.push('<section class="card"><p class="empty">The calculos sheet has no semaphore rows.</p></section>');
-  }
-
-  // Sobres gauges: spent on the left, sobre total on the right.
-  html.push('<section class="card"><h3>Sobres</h3>');
+  // Consumo mensual: one single-row gauge per category against the sobre
+  // budgets. Works for any month — past months use the same sobre amounts.
+  html.push('<section class="card"><h3>Consumo mensual</h3>');
   for (const id of ['recibos', 'super', 'extras', 'comida', 'viajes']) {
     const env = scheme[id];
     const spentEnv = monthSpend(raw, month, env.categories);
-    html.push(gaugeRow(env.label, spentEnv, env.amount, 'total'));
+    html.push(gaugeRow(env.label, spentEnv, env.amount));
   }
-  html.push(`<p class="note">Left: gastado · right: sobre total. Keep at least ${fmtK(FLOOR_MIN_CRC)} (×1,000) in the main BCR account — that floor is never touched or moved into sobres.</p>`);
+  html.push('<p class="note">Left of the bar: gastado · right: total (×1,000). Green up to 50% spent, yellow to 75%, red as you approach the budget.</p>');
+  html.push(`<p class="note">Keep at least ${fmtK(FLOOR_MIN_CRC)} (×1,000) in the main BCR account — that floor is never touched or moved into sobres.</p>`);
   html.push('</section>');
 
   // Super slices (current month only; past months live in the Super tab).

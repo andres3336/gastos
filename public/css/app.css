@@ -561,12 +561,12 @@ body {
   color: var(--green);
 }
 
-/* Gauge: game-loading-bar layout used by semaphore, sobres and slices.
-   Label on top; gastado left of the bar, restante right of the bar. */
+/* Gauge: single-row game-loading-bar layout used by Consumo mensual,
+   sobres and slices: label · gastado · bar · total, all on one line. */
 .gauge-row {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 10px;
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
 }
@@ -576,28 +576,25 @@ body {
 }
 
 .gauge-label {
+  flex: 0 0 62px;
   font-size: 12px;
 }
 
-.gauge-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.gauge-num {
+.gauge-spent,
+.gauge-total {
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  min-width: 62px;
 }
 
-.gauge-num:first-child {
+.gauge-spent {
+  min-width: 40px;
   text-align: right;
 }
 
-.gauge-num:last-child {
+.gauge-total {
+  min-width: 44px;
   text-align: left;
 }
 
