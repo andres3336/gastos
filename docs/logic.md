@@ -56,15 +56,17 @@ mensual: Recibos 124, Extras 100, Comida 120, Super 230, Viajes 110
 fijo, así que la tarjeta funciona igual para cualquier mes: el gastado sale
 de la bitácora del mes seleccionado, restante = Tope − gastado.
 
-Cada fila es una sola línea — etiqueta, gastado con su porcentaje del
-presupuesto entre paréntesis y barra de color:
+Cada fila es una sola línea, estilo PowerBI — etiqueta, porcentaje del
+presupuesto, barra con el valor del gastado como marcador dentro y el total
+al final:
 
 ```
-Recibos   70 (56%)   [ ▓▓▓▓░░░░ ]
+RECIBOS   56%   [ ▓▓▓▓▓▓▓▓70▓▓░░░ ]   124
 ```
 
-Si te pasás del presupuesto, el porcentaje supera el 100 (ej. `(105%)`) y la
-barra queda roja.
+El marcador lleva el color de la zona (verde/amarillo/rojo) y nunca se sale
+de la barra (se pega a los bordes). Si te pasás del presupuesto, el
+porcentaje supera el 100 (ej. `105%`) y la barra queda roja.
 
 El color del relleno depende de cuánto del presupuesto se ha gastado
 (`Gastado / Tope`):

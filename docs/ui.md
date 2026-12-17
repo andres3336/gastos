@@ -29,8 +29,9 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   delta vs el mes anterior (`+12% vs mes pasado`, rojo = subió, verde =
   bajó).
 - **Tarjeta Consumo mensual**: una barra por categoría contra el Tope del
-  sheet (columna L) — etiqueta, gastado con su porcentaje y barra en una sola
-  línea (escala de miles), relleno con el color de zona (verde hasta 50%
+  sheet (columna L), estilo PowerBI — etiqueta en mayúsculas, porcentaje,
+  barra con el gastado como marcador dentro y el total al final, todo en una
+  línea (escala de miles); relleno con el color de zona (verde hasta 50%
   gastado, amarillo hasta 75%, rojo al acercarse al presupuesto) — más la
   nota del piso. Tope es un presupuesto fijo, así que la tarjeta funciona
   para cualquier mes.
@@ -95,9 +96,9 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 
 - **Tarjeta**: fondo `#171a21`, borde 1px `#262b36`, radio 14px.
 - **Tile KPI**: etiqueta (mayúsculas, muted) + valor (bold 18px).
-- **Barra (gauge)**: una sola línea — etiqueta · gastado (con porcentaje del
-  presupuesto) · barra de progreso con color — el componente unificado de
-  Consumo mensual, Sobres y tramos.
+- **Barra (gauge, estilo PowerBI)**: una sola línea — etiqueta (mayúsculas)
+  · porcentaje · barra con el valor del gastado como marcador dentro · total
+  — el componente unificado de Consumo mensual, Sobres y tramos.
 - **Chip**: etiqueta pequeña con borde para categorías y fechas.
 - **Navegación de mes**: header `‹ Mes ›` con estados deshabilitados en los
   límites de datos.

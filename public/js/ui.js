@@ -8,24 +8,29 @@ export function emptyState(message = 'Aún no hay datos. Tocá el botón de actu
 }
 
 /**
- * Unified single-row gauge used by Consumo mensual, the sobres and the
- * Super slices:
+ * Unified single-row gauge (PowerBI style) used by Consumo mensual, the
+ * sobres and the Super slices:
  *
- *   Recibos   70 (56%)   [ ▓▓▓▓▓░░░░ ]
+ *   RECIBOS   56%   [ ▓▓▓▓▓▓▓▓70▓▓░░░ ]   124
  *
- * Label, gastado with its percentage of the budget in parentheses, and the
- * colored bar — all on one line. The bar fills in the spent-based zone
- * color (green ≤50% spent, yellow ≤75%, red approaching the budget), with
- * the marker dot at the fill tip. Over budget the percentage exceeds 100
- * (e.g. `(105%)`). Numbers are on the thousands scale (×1,000 CRC).
+ * Uppercase label, percentage of the budget before the bar, the gastado as
+ * a data-label marker INSIDE the bar (pill with the zone color, clamped so
+ * it never leaves the bar) and the total at the end — all on one line.
+ * Fill color: green ≤50% spent, yellow ≤75%, red approaching the budget.
+ * Over budget the percentage exceeds 100 (e.g. `105%`).
  */
 export function gaugeRow(label, gastado, presupuesto) {
   const status = spendStatus(gastado, presupuesto);
   const pct = presupuesto ? Math.min(100, Math.max(0, (gastado / presupuesto) * 100)) : 0;
   const pctSpent = presupuesto ? Math.round((gastado / presupuesto) * 100) : null;
+  const markerLeft = Math.min(Math.max(pct, 8), 92);
   return `<div class="gauge-row status-${status.key}">
     <span class="gauge-label">${esc(label)}</span>
-    <span class="gauge-spent">${fmtK(gastado)}${pctSpent !== null ? ` <span class="gauge-pct">(${pctSpent}%)</span>` : ''}</span>
-    <div class="gauge-bar"><div class="gauge-fill" style="width:${pct}%"></div><div class="gauge-dot" style="left:${pct}%"></div></div>
+    <span class="gauge-pct">${pctSpent !== null ? `${pctSpent}%` : '—'}</span>
+    <div class="gauge-bar">
+      <div class="gauge-fill" style="width:${pct}%"></div>
+      <span class="gauge-value" style="left:${markerLeft}%">${fmtK(gastado)}</span>
+    </div>
+    <span class="gauge-total">${presupuesto ? fmtK(presupuesto) : '—'}</span>
   </div>`;
 }
