@@ -10,7 +10,7 @@
  *
  * Bump VERSION when the shell changes to force a cache refresh.
  */
-const VERSION = 'gastos-v9';
+const VERSION = 'gastos-v10';
 const CACHE = `gastos-${VERSION}`;
 
 const SHELL = [
