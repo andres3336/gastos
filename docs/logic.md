@@ -182,3 +182,6 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - **Mes a mes**: `delta = (actual − anterior) / anterior`, redondeado a un
   porcentaje entero; se muestra en el total y por categoría. Rojo cuando el
   gasto subió, verde cuando bajó. Null cuando el mes anterior no tiene datos.
+- **KPI de Hoy**: tres columnas — gastado del mes, restante del mes
+  (`Σ Tope − gastado`, con los mismos Tope de Consumo mensual; negativo en
+  rojo si el mes se pasó) y el delta vs el mes pasado.

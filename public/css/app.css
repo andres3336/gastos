@@ -195,6 +195,24 @@ body {
   font-weight: 700;
 }
 
+/* KPI fijo de 3 columnas (Hoy: gastado · restante · vs mes pasado) */
+.kpi-3 {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.kpi-3 .kpi-card {
+  padding: 8px 10px;
+}
+
+.kpi-3 .kpi-label {
+  font-size: 10px;
+}
+
+.kpi-3 .kpi-value {
+  font-size: 16px;
+}
+
 /* Tables */
 .table {
   width: 100%;

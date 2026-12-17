@@ -22,14 +22,6 @@ import {
 } from '../../lib/calc.js';
 import { FLOOR_MIN_CRC } from '../../lib/config.js';
 
-function deltaBadge(current, previous) {
-  if (!previous || !Number.isFinite(previous)) return '';
-  const d = monthDelta(current, previous);
-  if (d === null) return '';
-  const cls = d > 0 ? 'delta-up' : 'delta-down';
-  return `<span class="delta ${cls}">${d > 0 ? '+' : ''}${d}% vs mes pasado</span>`;
-}
-
 export function render(root, state, ctx) {
   const data = state.data;
   if (!data) {
@@ -49,6 +41,17 @@ export function render(root, state, ctx) {
   const spent = monthSpend(raw, month);
   const spentPrev = monthSpend(raw, prevMonth(month));
 
+  // Topes del sheet (los mismos de Consumo mensual, columna L).
+  const topes = {};
+  for (const r of data.calculos?.semaforo || []) {
+    if (r.tope && !['Ahorros', 'Queda'].includes(r.categoria)) topes[r.categoria] = r.tope;
+  }
+  const totalTope = Object.values(topes).reduce((s, v) => s + v, 0);
+  const restanteTotal = totalTope ? totalTope - spent : null;
+  const delta = spentPrev > 0 ? monthDelta(spent, spentPrev) : null;
+  const deltaCls = delta === null ? '' : (delta > 0 ? 'delta-up' : 'delta-down');
+  const deltaText = delta === null ? '—' : `${delta > 0 ? '+' : ''}${delta}%`;
+
   const html = [];
 
   // Navegación de mes.
@@ -58,20 +61,16 @@ export function render(root, state, ctx) {
     <button class="icon-btn small" id="month-next" aria-label="Mes siguiente" ${canNext ? '' : 'disabled'}>›</button>
   </div>`);
 
-  // Total + comparación.
-  html.push(`<div class="kpi"><div class="kpi-card">
-    <span class="kpi-label">Gastado en ${esc(monthName)}</span>
-    <span class="kpi-value">${fmtK(spent)}</span>
-    ${deltaBadge(spent, spentPrev)}
-  </div></div>`);
+  // KPI de 3 columnas: gastado · restante · vs mes pasado.
+  html.push(`<div class="kpi kpi-3">
+    <div class="kpi-card"><span class="kpi-label">Gastado en ${esc(monthName)}</span><span class="kpi-value">${fmtK(spent)}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Restante en ${esc(monthName)}</span><span class="kpi-value ${restanteTotal !== null && restanteTotal < 0 ? 'delta-up' : ''}">${restanteTotal === null ? '—' : fmtK(restanteTotal)}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Vs mes pasado</span><span class="kpi-value ${deltaCls}">${deltaText}</span></div>
+  </div>`);
 
   // Consumo mensual: gastado vs el Tope del sheet (calculos, columna L),
   // por categoría. El Tope es un presupuesto fijo, así que funciona para
   // cualquier mes — se saltan las filas Ahorros y Queda del sheet.
-  const topes = {};
-  for (const r of data.calculos?.semaforo || []) {
-    if (r.tope && !['Ahorros', 'Queda'].includes(r.categoria)) topes[r.categoria] = r.tope;
-  }
   const consumo = deriveSemaphore(raw, month, topes);
   html.push('<section class="card"><h3>Consumo mensual</h3>');
   if (consumo.length) {

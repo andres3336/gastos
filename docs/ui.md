@@ -25,9 +25,9 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 - **Navegación de mes**: flechas `‹ Dic 2026 ›`; un estado de mes compartido
   (también maneja Super y Sobres). Límites: primer mes con datos hasta el mes
   actual; los meses pasados se etiquetan "pasado".
-- KPI: **Gastado en \<mes\>** (escala de miles, ej. `520`) con badge de
-  delta vs el mes anterior (`+12% vs mes pasado`, rojo = subió, verde =
-  bajó).
+- KPI de 3 columnas: **Gastado en \<mes\>** · **Restante en \<mes\>**
+  (Σ Tope − gastado, negativo en rojo si el mes se pasó) · **Vs mes pasado**
+  (`+12%` rojo si subió, `−8%` verde si bajó). Todo en escala de miles.
 - **Tarjeta Consumo mensual**: una barra por categoría contra el Tope del
   sheet (columna L), estilo PowerBI — etiqueta en mayúsculas, porcentaje,
   barra con el gastado como marcador dentro y el total al final, todo en una
