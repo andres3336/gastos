@@ -9,7 +9,7 @@ import {
   cleanRaw,
   cleanPali,
   parseCalculosSheet,
-  semaforoStatus,
+  spendStatus,
   classifyPali,
   findLeakMonths,
   billsMonthlyAverage,
@@ -131,17 +131,18 @@ describe('parseCalculosSheet', () => {
   });
 });
 
-describe('semaforoStatus (corrected scale)', () => {
-  test('boundaries: 0-25% red, 25-75% yellow, 75-100% green', () => {
-    expect(semaforoStatus(25, 100).key).toBe('red');
-    expect(semaforoStatus(26, 100).key).toBe('yellow');
-    expect(semaforoStatus(74, 100).key).toBe('yellow');
-    expect(semaforoStatus(75, 100).key).toBe('green');
-    expect(semaforoStatus(100, 100).key).toBe('green');
+describe('spendStatus (gauge zones, spent-based)', () => {
+  test('0-50% green, >50-75% yellow, >75% red', () => {
+    expect(spendStatus(0, 100).key).toBe('green');
+    expect(spendStatus(50, 100).key).toBe('green');
+    expect(spendStatus(51, 100).key).toBe('yellow');
+    expect(spendStatus(75, 100).key).toBe('yellow');
+    expect(spendStatus(76, 100).key).toBe('red');
+    expect(spendStatus(100, 100).key).toBe('red');
   });
-  test('overspent goes red; zero tope is na', () => {
-    expect(semaforoStatus(-444, 126).key).toBe('red');
-    expect(semaforoStatus(50, 0).key).toBe('na');
+  test('overspent stays red; zero budget is na', () => {
+    expect(spendStatus(150, 100).key).toBe('red');
+    expect(spendStatus(50, 0).key).toBe('na');
   });
 });
 

@@ -25,18 +25,18 @@ before first paint to avoid a flash).
 - **Month navigation**: `‹ Dec 2026 ›` arrows; one shared selected-month
   state (also drives Super and Sobres). Bounds: first month with data to the
   current month; past months are tagged "past".
-- KPI: **Spent in \<month\>** with a delta badge vs the previous month
-  (`+12% vs last month`, red = up, green = down).
-- **Breakdown card**: by category (with share %), top merchants by total
-  (top 5), most frequent merchants by transaction count (top 5).
-- **Semáforo card**: table — rows per category, columns Presupuesto /
-  Gastado / Sobrante + progress bar, corrected red/yellow/green scale.
+- KPI: **Spent in \<month\>** (rounded thousands, e.g. `520k`) with a delta
+  badge vs the previous month (`+12% vs last month`, red = up, green = down).
+- **Semáforo card**: one gauge per category — a track with a spent-based
+  colored dot (green up to 50% spent, yellow to 75%, red as it approaches
+  the budget), `Gastado / Presupuesto` in k plus a `left`/`over` badge.
   Current month uses the sheet's values; past months are derived from the
   raw log + the sheet's budgets (marked "derived").
-- **Sobres card**: progress rows for Recibos, Super, Extras, Comida, Viajes
-  with over/under badges, plus the 25k floor note.
+- **Sobres card**: the same unified gauge rows for Recibos, Super, Extras,
+  Comida, Viajes, plus the 25k floor note.
 - **Super slices card** (current month only): the four day-of-month slices
-  (1–7, 8–14, 15–21, 22–end) vs the slice rule, current slice marked "now".
+  (1–7, 8–14, 15–21, 22–end) as gauge rows vs the slice rule, current slice
+  marked "now".
 
 ### 2. Categories (`#categories`)
 - **Monthly totals card**: stacked bar chart, last 6 months, one dataset per
@@ -58,8 +58,8 @@ before first paint to avoid a flash).
 
 ### 4. Super (`#super`)
 - Title: `Super · Dec 2026` (month-aware).
-- **Slices card**: all four day-of-month slices vs the 60k rule, current
-  slice marked "now", plus the explanation note.
+- **Slices card**: all four day-of-month slices as gauge rows vs the 60k
+  rule, current slice marked "now", plus the explanation note.
 - Month total + 5 KPI tiles (Super real / Hogar / Antojos / No es super /
   Sin clasificar) + donut chart.
 - **By product group**: horizontal bar chart (top 10 groups).
@@ -69,8 +69,8 @@ before first paint to avoid a flash).
 
 ### 5. Sobres (`#envelopes`)
 - One card per sobre: Recibos 70k, Super 240k, Extras 70k, Comida 56k,
-  Viajes 101k — month progress bar + over/under badge
-  (`+40,000 over` / `30,000 left`) + note.
+  Viajes 101k — gauge row + over/under badge (`+40k over` / `30k left`)
+  + note.
 - Bloqueado / Abogado / Ahorros info cards (no monthly amount).
 - **Floor card**: 25,000 CRC main-account rule.
 - **Sheet sobres card**: rows from the calculos sobres block grouped by
@@ -89,19 +89,19 @@ before first paint to avoid a flash).
 
 - **Card**: `#171a21` background, 1px `#262b36` border, 14px radius.
 - **KPI tile**: label (uppercase, muted) + value (bold 18px).
-- **Progress bar**: 6px rounded; fill color = status color.
+- **Gauge**: track + spent-based colored dot — the unified component for
+  semaphore, sobres and slices.
 - **Chip**: small bordered tag for categories and dates.
-- **Table**: semaphore only; right-aligned numeric columns.
 - **Month nav**: `‹ Month ›` header with disabled states at data bounds.
 - **Delta badge**: `+12% vs last month` (red up / green down).
-- **Over/under badge**: `+40,000 over` (red) / `30,000 left` (green).
+- **Over/under badge**: `+40k over` (red) / `30k left` (green).
 - **Banner**: yellow warning strip for errors and stale cache.
 
-## Status colors (semaphore)
+## Gauge colors (spent-based)
 
-- Red `#e74c3c` — ≤25% left (or overspent).
-- Yellow `#f1c40f` — 25–75% left.
-- Green `#2ecc71` — ≥75% left.
+- Green `#2ecc71` — up to 50% of the budget spent.
+- Yellow `#f1c40f` — >50–75% spent.
+- Red `#e74c3c` — >75% spent (approaching/over budget).
 
 ## States
 

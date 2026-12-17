@@ -4,14 +4,13 @@
  * real-vs-treats split, product-group breakdown and per-receipt detail.
  */
 
-import { fmtCRC, esc } from '../format.js';
-import { emptyState } from '../ui.js';
+import { fmtCRC, fmtK, esc } from '../format.js';
+import { emptyState, gaugeRow } from '../ui.js';
 import { loadChart, themeColors } from '../charts.js';
 import {
   currentMonthKey,
   classifyPali,
   paliClassTotals,
-  semaforoStatus,
   monthSpendBySlice,
   fmtMonthLabel,
   fmtDateLabel,
@@ -49,22 +48,16 @@ export function render(root, state) {
   html.push('<section class="card"><h3>Slices</h3>');
   for (const s of slices) {
     const isNow = isCurrent && today >= s.slice.start && today <= s.slice.end;
-    const status = semaforoStatus(rule - s.total, rule);
-    const pct = rule ? Math.min(100, Math.round((s.total / rule) * 100)) : 0;
-    html.push(`<div class="row status-${status.key}">
-      <div class="row-main"><span class="row-label">${esc(s.slice.label)}${isNow ? ' · now' : ''}</span>
-      <span class="row-value">${fmtCRC(s.total)} <span class="muted">/ ${fmtCRC(rule)}</span></span></div>
-      <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
-    </div>`);
+    html.push(gaugeRow(`${s.slice.label}${isNow ? ' · now' : ''}`, s.total, rule));
   }
   html.push('<p class="note">Slices are fixed day-of-month weeks: 1–7, 8–14, 15–21, 22–end of month — a Saturday 31st and Sunday 1st never split a slice.</p>');
   html.push('</section>');
 
   // Class totals + donut.
-  html.push(`<section class="card"><h3>Month total: ${fmtCRC(monthTotal)}</h3><div class="kpi">`);
+  html.push(`<section class="card"><h3>Month total: ${fmtK(monthTotal)}</h3><div class="kpi">`);
   for (const cls of ['grocery', 'household', 'treat', 'other', 'unknown']) {
     const v = totals[cls] || 0;
-    html.push(`<div class="kpi-card"><span class="kpi-label">${esc(PALI_CLASSES[cls].label)}</span><span class="kpi-value color-${cls}">${fmtCRC(v)}</span></div>`);
+    html.push(`<div class="kpi-card"><span class="kpi-label">${esc(PALI_CLASSES[cls].label)}</span><span class="kpi-value color-${cls}">${fmtK(v)}</span></div>`);
   }
   html.push('</div><div class="chart-box"><canvas id="super-donut"></canvas></div></section>');
 

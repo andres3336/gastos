@@ -46,21 +46,22 @@ All rules below are implemented as pure functions in `lib/calc.js`
 - Blocks are parsed by header name, not hardcoded column numbers, so
   reordering columns in the sheet does not break the parser.
 
-## 5. Semaphore (corrected color scale)
+## 5. Spending gauge (semaphore color scale)
 
-Per-row traffic light on `ratio = Sobrante / Presupuesto` (sheet: Restante / Tope):
+Each budget row renders as a slider gauge (track + dot). The dot position is
+the spent ratio (`Gastado / Presupuesto`, clamped to the track) and its color
+comes from how much of the budget has been spent:
 
-| Ratio | Color |
+| Spent | Color |
 |-------|-------|
-| ≤ 25% | red |
-| > 25% and < 75% | yellow |
-| ≥ 75% | green |
-| Sobrante negative (overspent) | red |
-| Presupuesto ≤ 0 or missing | "na" (no color) |
+| 0–50% | green |
+| >50–75% | yellow |
+| >75% | red |
 
-This replaces the confusing whole-column scale in the original sheet
-(N2:N8) with a per-row rule. UI column headers: Presupuesto / Gastado /
-Sobrante.
+Approaching 100% of the budget turns red to catch attention; overspent stays
+red. Zero/unknown budget is gray ("na"). The same gauge is used for the
+Sobres and the Super slices, so all budget rows are visually unified — each
+also shows the rounded amounts plus a "left"/"over" badge.
 
 ## 6. Sobres (BCR envelope scheme)
 
@@ -128,7 +129,9 @@ keyboard is **not** groceries — the `other` class flags exactly that.
 
 ## 10. Formatting
 
-- CRC amounts: `Intl.NumberFormat('en-US')`, 0 decimals → `1,234,567`.
+- Aggregated CRC amounts display in thousands, rounded up
+  (`101,456` → `102k`); transaction-level amounts (events, receipts, single
+  purchases) stay exact: `Intl.NumberFormat('en-US')`, 0 decimals.
 - Month label `2026-06` → `Jun 2026`; day `2026-12-17` → `Thu, Dec 17`;
   time `2026-06-01T14:35` → `2:35 PM`.
 - Percentages are clamped to 100 for progress bars.
@@ -143,7 +146,7 @@ keyboard is **not** groceries — the `other` class flags exactly that.
 - Each slice is compared against the slice rule (default 60,000) with the
   same red/yellow/green logic as the semaphore.
 
-## 12. Month navigation, comparison and breakdown
+## 12. Month navigation and comparison
 
 - **Month navigation**: Today has ‹ › arrows with a shared selected-month
   state (Today, Sobres and Super are month-aware). Bounds: first month with
@@ -151,9 +154,6 @@ keyboard is **not** groceries — the `other` class flags exactly that.
 - **Month-over-month**: `delta = (current − previous) / previous`, rounded to
   a whole percent; shown on the total and per category. Red when spending
   went up, green when down. Null when the previous month has no data.
-- **Breakdown** ("spent on what?"): category totals with share %, top
-  merchants by total (top 5) and most frequent merchants by transaction
-  count (top 5).
 
 ## 13. Derived semaphore for past months
 

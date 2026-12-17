@@ -579,3 +579,44 @@ body {
   background: rgba(46, 204, 113, 0.14);
   color: var(--green);
 }
+
+/* Gauge: spent-based slider used by semaphore, sobres and slices */
+.gauge {
+  position: relative;
+  height: 14px;
+  margin: 2px 8px;
+}
+
+.gauge-track {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 5px;
+  transform: translateY(-50%);
+  border-radius: 3px;
+  background: var(--card-2);
+}
+
+.gauge-dot {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--muted);
+  border: 2px solid var(--card);
+}
+
+.status-green .gauge-dot {
+  background: var(--green);
+}
+
+.status-yellow .gauge-dot {
+  background: var(--yellow);
+}
+
+.status-red .gauge-dot {
+  background: var(--red);
+}

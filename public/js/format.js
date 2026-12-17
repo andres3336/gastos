@@ -22,6 +22,12 @@ export function relativeTime(iso) {
   return `${Math.round(h / 24)} d ago`;
 }
 
+/** Compact CRC in thousands, rounded up: 101456 -> "102k". */
+export function fmtK(n) {
+  if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
+  return `${Math.ceil(Number(n) / 1000)}k`;
+}
+
 /** Percentage of part over total, clamped to 100. */
 export function pctOf(part, total) {
   if (!total) return 0;
