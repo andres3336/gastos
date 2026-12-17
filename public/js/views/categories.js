@@ -6,7 +6,7 @@
 
 import { fmtCRC, esc } from '../format.js';
 import { emptyState } from '../ui.js';
-import { loadChart } from '../charts.js';
+import { loadChart, themeColors } from '../charts.js';
 import {
   currentMonthKey,
   monthSpend,
@@ -65,16 +65,17 @@ async function renderChart(raw) {
       backgroundColor: CATEGORIES[cat].color,
     }));
     if (chart) chart.destroy();
+    const tc = themeColors();
     chart = new Chart(el, {
       type: 'bar',
       data: { labels, datasets },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: '#8b93a7', boxWidth: 10, font: { size: 10 } } } },
+        plugins: { legend: { labels: { color: tc.muted, boxWidth: 10, font: { size: 10 } } } },
         scales: {
-          x: { stacked: true, ticks: { color: '#8b93a7', font: { size: 10 } }, grid: { display: false } },
-          y: { stacked: true, ticks: { color: '#8b93a7', font: { size: 10 }, callback: (v) => `${Math.round(v / 1000)}k` }, grid: { color: '#262b36' } },
+          x: { stacked: true, ticks: { color: tc.muted, font: { size: 10 } }, grid: { display: false } },
+          y: { stacked: true, ticks: { color: tc.muted, font: { size: 10 }, callback: (v) => `${Math.round(v / 1000)}k` }, grid: { color: tc.grid } },
         },
       },
     });

@@ -6,7 +6,7 @@
 
 import { fmtCRC, esc } from '../format.js';
 import { emptyState } from '../ui.js';
-import { loadChart } from '../charts.js';
+import { loadChart, themeColors } from '../charts.js';
 import {
   currentMonthKey,
   classifyPali,
@@ -55,7 +55,7 @@ export function render(root, state) {
   html.push(`<section class="card"><h3>Month total: ${fmtCRC(monthTotal)}</h3><div class="kpi">`);
   for (const cls of ['grocery', 'household', 'treat', 'other', 'unknown']) {
     const v = totals[cls] || 0;
-    html.push(`<div class="kpi-card"><span class="kpi-label">${esc(PALI_CLASSES[cls].label)}</span><span class="kpi-value" style="color:${PALI_CLASSES[cls].color}">${fmtCRC(v)}</span></div>`);
+    html.push(`<div class="kpi-card"><span class="kpi-label">${esc(PALI_CLASSES[cls].label)}</span><span class="kpi-value color-${cls}">${fmtCRC(v)}</span></div>`);
   }
   html.push('</div><div class="chart-box"><canvas id="super-donut"></canvas></div></section>');
 
@@ -98,6 +98,7 @@ export function render(root, state) {
 async function renderCharts(monthItems) {
   try {
     const Chart = await loadChart();
+    const tc = themeColors();
 
     const donutEl = document.getElementById('super-donut');
     if (donutEl) {
@@ -111,13 +112,13 @@ async function renderCharts(monthItems) {
           datasets: [{
             data: classes.map((c) => totals[c]),
             backgroundColor: classes.map((c) => PALI_CLASSES[c].color),
-            borderColor: '#171a21',
+            borderColor: tc.card,
           }],
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom', labels: { color: '#8b93a7', boxWidth: 10, font: { size: 10 } } } },
+          plugins: { legend: { position: 'bottom', labels: { color: tc.muted, boxWidth: 10, font: { size: 10 } } } },
         },
       });
     }
@@ -143,8 +144,8 @@ async function renderCharts(monthItems) {
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { ticks: { color: '#8b93a7', font: { size: 10 }, callback: (v) => `${Math.round(v / 1000)}k` }, grid: { color: '#262b36' } },
-            y: { ticks: { color: '#8b93a7', font: { size: 10 } }, grid: { display: false } },
+            x: { ticks: { color: tc.muted, font: { size: 10 }, callback: (v) => `${Math.round(v / 1000)}k` }, grid: { color: tc.grid } },
+            y: { ticks: { color: tc.muted, font: { size: 10 } }, grid: { display: false } },
           },
         },
       });

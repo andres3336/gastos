@@ -6,6 +6,7 @@ const KEY = 'gastos:settings';
 
 function defaults() {
   return {
+    theme: 'dark',
     envelopes: {
       bills: ENVELOPES.bills.amount,
       groceries: ENVELOPES.groceries.amount,

@@ -18,3 +18,14 @@ export function loadChart() {
   }
   return chartPromise;
 }
+
+/** Resolve theme-aware colors for charts from the CSS custom properties. */
+export function themeColors() {
+  const css = getComputedStyle(document.documentElement);
+  const v = (name) => (css.getPropertyValue(name) || '').trim();
+  return {
+    muted: v('--muted') || '#8b93a7',
+    grid: v('--border') || '#262b36',
+    card: v('--card') || '#171a21',
+  };
+}

@@ -12,6 +12,16 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="/css/app.css">
+  <script>
+    /* Apply the saved theme before first paint to avoid a flash. */
+    try {
+      var prefs = JSON.parse(localStorage.getItem('gastos:settings') || '{}');
+      if (prefs.theme === 'light') {
+        document.documentElement.dataset.theme = 'light';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4f5f7');
+      }
+    } catch (e) { /* ignore */ }
+  </script>
 </head>
 <body>
   <header class="app-header">

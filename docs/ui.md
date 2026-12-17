@@ -1,7 +1,8 @@
 # UI specification
 
-Mobile-first single-page app, English UI, dark theme, bottom tab bar.
-Designed for one hand on a phone in a pinned (standalone) Chrome window.
+Mobile-first single-page app, English UI, bottom tab bar. Dark theme by
+default with a light mode toggle in Settings (persisted per device, applied
+before first paint to avoid a flash).
 
 ## Layout skeleton
 
@@ -66,6 +67,7 @@ Designed for one hand on a phone in a pinned (standalone) Chrome window.
 
 ### 6. Settings (`#settings`)
 - **Data sync**: last updated, status (online/offline/stale), Refresh now.
+- **Theme**: Dark / Light toggle (persisted on the device).
 - **Envelope amounts**: number inputs for Bills, Groceries, weekly rule,
   Daily spending + leak-month exclusions text field; Save persists to
   localStorage on the device.

@@ -4,16 +4,10 @@
  */
 
 import { esc, relativeTime } from '../format.js';
-import { emptyState } from '../ui.js';
 
 const $ = (sel) => document.querySelector(sel);
 
 export function render(root, state, ctx) {
-  if (!state.data) {
-    root.innerHTML = emptyState('No data yet — settings will appear after the first sync.');
-    return;
-  }
-
   const s = state.settings;
   const env = s.envelopes;
   const leak = (s.leakExclude || []).join(', ');
@@ -23,8 +17,8 @@ export function render(root, state, ctx) {
 
   // Sync status.
   html.push(`<section class="card"><h3>Data sync</h3>
-    <div class="row-main"><span>Last updated</span><span class="row-value">${esc(relativeTime(state.data.fetchedAt))}</span></div>
-    <div class="row-main"><span>Status</span><span class="row-value">${state.data.stale ? 'stale cache' : (navigator.onLine ? 'online' : 'offline')}</span></div>
+    <div class="row-main"><span>Last updated</span><span class="row-value">${esc(state.data ? relativeTime(state.data.fetchedAt) : 'never')}</span></div>
+    <div class="row-main"><span>Status</span><span class="row-value">${state.data?.stale ? 'stale cache' : (navigator.onLine ? 'online' : 'offline')}</span></div>
     <button class="btn" id="settings-refresh">Refresh now</button>
     <p class="note">The server re-fetches the Google Sheets every 15 minutes at most and keeps the last copy on disk — the pinned app works offline with that copy.</p>
   </section>`);
@@ -41,8 +35,17 @@ export function render(root, state, ctx) {
     </form>
   </section>`);
 
+  // Theme.
+  html.push(`<section class="card"><h3>Theme</h3>
+    <div class="kpi">
+      <button class="btn btn-outline theme-btn" data-theme="dark" type="button">Dark</button>
+      <button class="btn btn-outline theme-btn" data-theme="light" type="button">Light</button>
+    </div>
+    <p class="note">Stored on this device only.</p>
+  </section>`);
+
   // Sources.
-  const sources = state.data.sources;
+  const sources = state.data?.sources || {};
   html.push('<section class="card"><h3>Data sources</h3><div class="link-list">');
   for (const key of ['raw', 'calculos', 'pali']) {
     html.push(`<div><strong>${esc(key)}</strong><br><code>${esc(sources?.[key] || 'unavailable')}</code></div>`);
@@ -58,6 +61,14 @@ export function render(root, state, ctx) {
   root.innerHTML = html.join('');
 
   $('#settings-refresh')?.addEventListener('click', () => ctx.reload(true));
+
+  root.querySelectorAll('.theme-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.theme === (state.settings.theme || 'dark'));
+    btn.addEventListener('click', () => {
+      ctx.saveSettings({ ...state.settings, theme: btn.dataset.theme });
+    });
+  });
+
   $('#envelope-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const num = (id) => {

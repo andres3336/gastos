@@ -126,9 +126,18 @@ function context() {
     saveSettings: (next) => {
       state.settings = next;
       saveSettings(next);
+      applyTheme(next.theme);
       renderView();
     },
   };
+}
+
+/** Apply the active theme to the document and the browser chrome color. */
+function applyTheme(theme) {
+  const isLight = theme === 'light';
+  document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', isLight ? '#f4f5f7' : '#0f1115');
 }
 
 function registerServiceWorker() {
@@ -149,5 +158,6 @@ $('#refresh-btn').addEventListener('click', () => load(true));
 renderTabs();
 registerServiceWorker();
 state.view = currentViewFromHash();
+applyTheme(state.settings.theme);
 renderStatus();
 load();
