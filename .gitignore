@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Local server cache (fetched Google Sheets data)
+.cache/
+
+# Environment overrides
+.env
+
+# Logs and OS cruft
+*.log
+.DS_Store
