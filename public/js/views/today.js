@@ -1,10 +1,9 @@
 /**
- * Today: one month at a glance.
- * - Month navigation (‹ ›) with a shared selected-month state.
- * - Total spend + month-over-month comparison.
- * - Semaphore as spent-based gauges: sheet values for the current month,
- *   derived from raw + sheet budgets for past months.
- * - Sobres gauges and the Super slice gauges.
+ * Hoy: un mes de un vistazo.
+ * - Navegación de mes (‹ ›) con estado de mes compartido.
+ * - Total gastado + comparación mes a mes.
+ * - Consumo mensual: barras gastado vs Tope del sheet (columna L).
+ * - Tramos de Super (solo el mes actual).
  */
 
 import { fmtK, esc } from '../format.js';
@@ -28,7 +27,7 @@ function deltaBadge(current, previous) {
   const d = monthDelta(current, previous);
   if (d === null) return '';
   const cls = d > 0 ? 'delta-up' : 'delta-down';
-  return `<span class="delta ${cls}">${d > 0 ? '+' : ''}${d}% vs last month</span>`;
+  return `<span class="delta ${cls}">${d > 0 ? '+' : ''}${d}% vs mes pasado</span>`;
 }
 
 export function render(root, state, ctx) {
@@ -52,23 +51,23 @@ export function render(root, state, ctx) {
 
   const html = [];
 
-  // Month navigation.
+  // Navegación de mes.
   html.push(`<div class="month-nav">
-    <button class="icon-btn small" id="month-prev" aria-label="Previous month" ${canPrev ? '' : 'disabled'}>‹</button>
-    <h2 class="page-title month-title">${esc(fmtMonthLabel(month))}${isCurrent ? '' : ' <span class="muted">past</span>'}</h2>
-    <button class="icon-btn small" id="month-next" aria-label="Next month" ${canNext ? '' : 'disabled'}>›</button>
+    <button class="icon-btn small" id="month-prev" aria-label="Mes anterior" ${canPrev ? '' : 'disabled'}>‹</button>
+    <h2 class="page-title month-title">${esc(fmtMonthLabel(month))}${isCurrent ? '' : ' <span class="muted">pasado</span>'}</h2>
+    <button class="icon-btn small" id="month-next" aria-label="Mes siguiente" ${canNext ? '' : 'disabled'}>›</button>
   </div>`);
 
-  // Total + comparison.
+  // Total + comparación.
   html.push(`<div class="kpi"><div class="kpi-card">
-    <span class="kpi-label">Spent in ${esc(monthName)}</span>
+    <span class="kpi-label">Gastado en ${esc(monthName)}</span>
     <span class="kpi-value">${fmtK(spent)}</span>
     ${deltaBadge(spent, spentPrev)}
   </div></div>`);
 
-  // Consumo mensual: gastado vs the sheet's Tope (calculos column L), per
-  // category. Tope is the standing monthly budget, so this works for any
-  // month — the sheet-specific Ahorros and Queda rows are skipped.
+  // Consumo mensual: gastado vs el Tope del sheet (calculos, columna L),
+  // por categoría. El Tope es un presupuesto fijo, así que funciona para
+  // cualquier mes — se saltan las filas Ahorros y Queda del sheet.
   const topes = {};
   for (const r of data.calculos?.semaforo || []) {
     if (r.tope && !['Ahorros', 'Queda'].includes(r.categoria)) topes[r.categoria] = r.tope;
@@ -79,24 +78,24 @@ export function render(root, state, ctx) {
     for (const r of consumo) {
       html.push(gaugeRow(r.categoria, r.suma, r.tope));
     }
-    html.push('<p class="note">Gastado · restante · bar · total (Tope del sheet, ×1,000). Green up to 50% spent, yellow to 75%, red as you approach the budget.</p>');
+    html.push('<p class="note">Gastado · restante · barra · total (Tope del sheet, ×1,000). Verde hasta 50% gastado, amarillo hasta 75%, rojo al acercarte al presupuesto.</p>');
   } else {
-    html.push('<p class="empty">The calculos sheet has no Tope values (column L).</p>');
+    html.push('<p class="empty">La hoja calculos no tiene valores Tope (columna L).</p>');
   }
-  html.push(`<p class="note">Keep at least ${fmtK(FLOOR_MIN_CRC)} (×1,000) in the main BCR account — that floor is never touched or moved into sobres.</p>`);
+  html.push(`<p class="note">Mantené al menos ${fmtK(FLOOR_MIN_CRC)} (×1,000) en la cuenta principal del BCR — ese piso nunca se toca ni se mueve a los sobres.</p>`);
   html.push('</section>');
 
-  // Super slices (current month only; past months live in the Super tab).
+  // Tramos de Super (solo el mes actual; meses pasados viven en la pestaña Super).
   if (isCurrent) {
     const slices = monthSpendBySlice(raw, month, ['Super']);
     const rule = scheme.super.weeklyRule;
     const today = new Date().getDate();
-    html.push('<section class="card"><h3>Super slices</h3>');
+    html.push('<section class="card"><h3>Tramos de Super</h3>');
     for (const s of slices) {
       const isNow = today >= s.slice.start && today <= s.slice.end;
-      html.push(gaugeRow(`${s.slice.label}${isNow ? ' · now' : ''}`, s.total, rule));
+      html.push(gaugeRow(`${s.slice.label}${isNow ? ' · actual' : ''}`, s.total, rule));
     }
-    html.push('<p class="note">Slices are fixed day-of-month weeks: 1–7, 8–14, 15–21, 22–end of month.</p>');
+    html.push('<p class="note">Los tramos son semanas fijas por días del mes: 1–7, 8–14, 15–21, 22–fin de mes.</p>');
     html.push('</section>');
   }
 

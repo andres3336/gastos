@@ -32,12 +32,12 @@ const ICONS = {
 };
 
 const TABS = [
-  { id: 'today', label: 'Today', icon: ICONS.home },
-  { id: 'categories', label: 'Categories', icon: ICONS.chart },
-  { id: 'events', label: 'Events', icon: ICONS.list },
+  { id: 'today', label: 'Hoy', icon: ICONS.home },
+  { id: 'categories', label: 'Categorías', icon: ICONS.chart },
+  { id: 'events', label: 'Eventos', icon: ICONS.list },
   { id: 'super', label: 'Super', icon: ICONS.cart },
   { id: 'envelopes', label: 'Sobres', icon: ICONS.wallet },
-  { id: 'settings', label: 'Settings', icon: ICONS.gear },
+  { id: 'settings', label: 'Ajustes', icon: ICONS.gear },
 ];
 
 const state = {
@@ -76,14 +76,14 @@ function renderStatus() {
   const line = $('#status-line');
   const banner = $('#banner');
   if (state.loading) {
-    line.textContent = 'Loading…';
+    line.textContent = 'Cargando…';
   } else if (state.data) {
-    const parts = [`Updated ${relativeTime(state.data.fetchedAt)}`];
-    if (!navigator.onLine) parts.push('offline');
-    else if (state.data.stale) parts.push('stale cache');
+    const parts = [`Actualizado ${relativeTime(state.data.fetchedAt)}`];
+    if (!navigator.onLine) parts.push('sin conexión');
+    else if (state.data.stale) parts.push('datos viejos');
     line.textContent = parts.join(' · ');
   } else {
-    line.textContent = 'No data';
+    line.textContent = 'Sin datos';
   }
   if (state.lastError) {
     banner.hidden = false;
@@ -117,7 +117,7 @@ function renderView() {
     view.render(root, state, context());
   } catch (err) {
     console.error(err);
-    root.innerHTML = `<section class="card"><p class="error">Failed to render: ${String(err && err.message || err)}</p></section>`;
+    root.innerHTML = `<section class="card"><p class="error">No se pudo mostrar: ${String(err && err.message || err)}</p></section>`;
   }
 }
 

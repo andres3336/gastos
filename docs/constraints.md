@@ -1,73 +1,84 @@
-# Constraints
+# Restricciones
 
-Constraints that shaped the design, and known limitations to keep in mind.
+Restricciones que moldearon el diseño y limitaciones conocidas a tener en
+cuenta.
 
-## Domain constraints
+## Restricciones de dominio
 
-- **Viewer-only.** The Google Sheets are published read-only CSVs; the app
-  cannot write back. The sheets are the single source of truth; the app is a
-  window into them. Manual entry means *manual entry in the sheets*.
-- **No payments, no bank APIs.** This is a reference wallet, not a payment
-  tool. No card, bank or wallet integrations — ever, by design.
-- **No car-vs-travel comparison.** Explicitly excluded by the user.
-- **No multi-user sync.** Settings (envelope overrides, leak exclusions)
-  live in the phone's localStorage only. Reinstalling the app or clearing
-  site data resets them to the defaults in `lib/config.js`.
-- **Privacy by construction.** No analytics, no CDNs, no cloud. The only
-  runtime dependency (Chart.js) is vendored into the repo. The app is served
-  on the LAN and data never leaves it.
-- **Public sheet URLs.** The Google URLs are already public links. The app
-  does not make them worse, but it also doesn't protect them: never expose
-  the server to the internet (no port forwarding) — use it on the trusted
-  home Wi-Fi only.
+- **Solo lectura.** Los Google Sheets están publicados como CSVs de solo
+  lectura; la app no puede escribir de vuelta. Los sheets son la única fuente
+  de verdad; la app es una ventana hacia ellos. "Datos a mano" significa
+  *ingresados a mano en los sheets*.
+- **Sin pagos, sin APIs bancarias.** Es una billetera de referencia, no una
+  herramienta de pagos. Sin integraciones de tarjetas, bancos o billeteras —
+  nunca, por diseño.
+- **Sin comparación carro-vs-viajes.** Excluida explícitamente por el
+  usuario.
+- **Sin sincronización multiusuario.** Los ajustes (montos de sobres,
+  exclusiones de fugas, tema) viven solo en el localStorage del teléfono.
+  Reinstalar la app o limpiar los datos del sitio los devuelve a los
+  defaults de `lib/config.js`.
+- **Privacidad por construcción.** Sin analíticas, sin CDNs, sin nube. La
+  única dependencia de runtime (Chart.js) está vendoreada en el repo. La app
+  se sirve en la LAN y los datos nunca salen de ella.
+- **URLs públicas de los sheets.** Los links de Google ya son públicos. La
+  app no los empeora, pero tampoco los protege: nunca expongas el servidor a
+  internet (sin port forwarding) — úsalo solo en el Wi-Fi de confianza de la
+  casa.
 
-## Technical constraints
+## Restricciones técnicas
 
-- **Bun only.** No Node.js. Runtime is the Bun binary; server uses
+- **Solo Bun.** Sin Node.js. El runtime es el binario de Bun; el servidor usa
   `Bun.serve`, `Bun.file`, `AbortSignal.timeout`.
-- **Zero build step.** The client is plain ES modules served as-is. There is
-  no bundler; keep imports as relative/absolute ES module paths.
-- **HTTP on the LAN.** Service workers and PWA install require a secure
-  context. On the phone this is enabled once via the Chrome flag
-  `chrome://flags/#unsafely-treat-insecure-origin-as-secure` with the origin
-  `http://<PC-IP>:8080`. Without the flag, the app still works in the
-  browser but cannot be installed or used offline.
-- **Static IP required in practice.** The pinned app points at the PC's LAN
-  IP. If DHCP hands the PC a different address, the phone shows "can't
-  reach". Reserve the IP in the router (or set it manually on the PC).
-- **The PC must be running for fresh data.** The phone caches the last
-  successful sync (service worker), so it still opens and shows data
-  offline/with the PC off — but it can only refresh when the server is up.
-- **Offline = last snapshot.** Offline views use the last cached `/api/data`
-  JSON; the banner shows "offline" / "stale cache".
+- **Cero build step.** El cliente son módulos ES puros servidos tal cual. No
+  hay bundler; los imports se mantienen como rutas relativas/absolutas de
+  módulos ES.
+- **HTTP en la LAN.** Los service workers y la instalación de PWA requieren
+  contexto seguro. En el teléfono se habilita una vez con el flag de Chrome
+  `chrome://flags/#unsafely-treat-insecure-origin-as-secure` con el origen
+  `http://<IP-de-la-PC>:8080`. Sin el flag, la app funciona en el navegador
+  pero no se puede instalar ni usar sin conexión.
+- **IP estática en la práctica.** La app anclada apunta a la IP LAN de la PC.
+  Si DHCP le da otra dirección, el teléfono no encuentra el servidor.
+  Reservá la IP en el router (o fijala manual en la PC).
+- **La PC debe estar encendida para datos frescos.** El teléfono cachea la
+  última sincronización exitosa (service worker), así que la app abre y
+  muestra datos sin conexión / con la PC apagada — pero solo refresca cuando
+  el servidor está arriba.
+- **Sin conexión = última copia.** Las vistas sin conexión usan el último
+  `/api/data` cacheado; el banner muestra "sin conexión" / "datos viejos".
 
-## Data quirks (known, handled defensively)
+## Quirks de los datos (conocidos, manejados a la defensiva)
 
-- **raw.csv junk rows.** ~700 trailing rows like `,,,,,,Dec` — skipped.
-- **Mixed quoting.** Amounts are sometimes quoted (`"6,000"`), sometimes not
-  (`652`) — the parser handles both.
-- **calculos block 4.** Mixed scales (full CRC amounts) — treated as
-  display-only, never multiplied.
-- **pali.csv "Casa" group.** Recent rows carry `Casa` in the Grupo column
-  (copy-paste from the other sheet). They are kept and classified via
-  keyword fallbacks; truly unknown items land in "Unclassified".
-- **AYA water leak (Aug–Oct 2026).** Distorts the water average; leak months
-  are detected from the description ("fuga") and excluded from cushions.
-  The house also had an eviction process — do not read too much into the
-  last 12 months of water data.
-- **Date format assumption.** Parsing expects `MM/DD/YY hh:mm AM/PM`. If the
-  sheet's locale export changes, `parseFecha` must be updated.
-- **Missing data.** Trips lack km/duration (mostly in Gmail). Not used by
-  the app; may feed a future car analysis.
+- **Filas basura de raw.csv.** ~700 filas finales tipo `,,,,,,Dec` — se
+  saltan.
+- **Comillas mixtas.** Los montos a veces vienen entre comillas (`"6,000"`),
+  a veces no (`652`) — el parser maneja ambos.
+- **Bloque 4 de calculos.** Escalas mixtas (montos CRC completos) — se trata
+  como solo exhibición, nunca se multiplica.
+- **Grupo "Casa" en pali.csv.** Filas recientes traen `Casa` en la columna
+  Grupo (copy-paste de la otra hoja). Se conservan y se clasifican por
+  palabras clave; los ítems realmente desconocidos caen en "Sin clasificar".
+- **Fuga de agua de AYA (ago–oct 2026).** Distorsiona el promedio de agua;
+  los meses con fuga se detectan por la descripción ("fuga") y se excluyen
+  de los colchones. La casa además pasó por un proceso de desahucio — no leer
+  demasiado en los últimos 12 meses de agua.
+- **Suposición de formato de fecha.** El parser espera `MM/DD/YY hh:mm
+  AM/PM`. Si cambia el export por locale del sheet, hay que actualizar
+  `parseFecha`.
+- **Datos faltantes.** Los viajes no tienen km/duración (mayormente en
+  Gmail). La app no los usa; podrían alimentar un análisis de carro futuro.
 
-## Risks / watch items
+## Riesgos / cosas a vigilar
 
-- Google may change the published-CSV format or require auth; the server
-  falls back to the last cached copy and surfaces the error.
-- Sheet layout edits (renamed headers, moved blocks) can silently break the
-  `calculos` parser — the parser is header-driven, but the blocks' column
-  offsets are fixed.
-- Classification lists in `lib/config.js` are heuristics; new products may
-  need new keywords (check "Sin clasificar" in the Super tab periodically).
-- Service worker cache: bump `VERSION` in `public/sw.js` whenever the app
-  shell files change, or the phone may keep serving the old shell.
+- Google puede cambiar el formato del CSV publicado o pedir auth; el servidor
+  cae a la última copia cacheada y muestra el error.
+- Ediciones de layout del sheet (encabezados renombrados, bloques movidos)
+  pueden romper silenciosamente el parser de `calculos` — el parser se guía
+  por encabezados, pero los offsets de los bloques son fijos.
+- Las listas de clasificación en `lib/config.js` son heurísticas; productos
+  nuevos pueden necesitar palabras clave nuevas (revisá "Sin clasificar" en
+  la pestaña Super periódicamente).
+- Caché del service worker: subí `VERSION` en `public/sw.js` cada vez que
+  cambien los archivos del shell, o el teléfono seguirá sirviendo el shell
+  viejo.

@@ -18,9 +18,9 @@ export function render(root, state) {
 
   const days = buildEvents(data.raw, { maxDays: state.settings?.maxDays || 45 });
   const html = [];
-  html.push('<h2 class="page-title">Events</h2>');
-  html.push('<p class="note">Days are split into outings: an outing starts on the trip leaving home and ends on the trip back.</p>');
-  if (!days.length) html.push(emptyState('No transactions found.'));
+  html.push('<h2 class="page-title">Eventos</h2>');
+  html.push('<p class="note">Cada día se divide en salidas: empiezan con el viaje de ida desde casa y terminan con el viaje de vuelta.</p>');
+  if (!days.length) html.push(emptyState('No hay movimientos.'));
 
   for (const day of days) {
     html.push(`<section class="card"><div class="day-head"><h3>${esc(fmtDayLabel(day.day))}</h3><strong>${fmtCRC(day.total)}</strong></div>`);

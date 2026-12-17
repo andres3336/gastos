@@ -3,7 +3,7 @@
 import { fmtK, esc } from './format.js';
 import { spendStatus } from '../../lib/calc.js';
 
-export function emptyState(message = 'No data yet. Tap the refresh button to sync.') {
+export function emptyState(message = 'Aún no hay datos. Tocá el botón de actualizar para sincronizar.') {
   return `<section class="card"><p class="empty">${message}</p></section>`;
 }
 

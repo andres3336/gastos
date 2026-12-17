@@ -207,7 +207,7 @@ describe('buildEvents', () => {
     expect(days[0].outings).toHaveLength(2);
     expect(days[0].outings[0].label).toBe('Casa - Rhomoser');
     expect(days[0].outings[0].entries).toHaveLength(3);
-    expect(days[0].outings[1].label).toBe('At home');
+    expect(days[0].outings[1].label).toBe('En casa');
   });
 });
 
@@ -255,8 +255,8 @@ test('envelopeScheme applies overrides', () => {
 describe('formatting helpers', () => {
   test('labels', () => {
     expect(fmtMonthLabel('2026-06')).toBe('Jun 2026');
-    expect(fmtDayLabel('2026-12-17')).toBe('Thu, Dec 17');
-    expect(fmtTimeLabel('2026-06-01T14:35')).toBe('2:35 PM');
+    expect(fmtDayLabel('2026-12-17')).toBe('Jue, 17 Dic');
+    expect(fmtTimeLabel('2026-06-01T14:35')).toBe('2:35 p. m.');
   });
 });
 
@@ -277,7 +277,7 @@ describe('month slices (fixed day-of-month weeks)', () => {
   test('31-day month: 1-7, 8-14, 15-21, 22-31', () => {
     const slices = monthSlices('2026-12');
     expect(slices.map((s) => [s.start, s.end])).toEqual([[1, 7], [8, 14], [15, 21], [22, 31]]);
-    expect(slices[0].label).toBe('Dec 1–7');
+    expect(slices[0].label).toBe('Dic 1–7');
   });
 
   test('February: last slice ends at 28', () => {

@@ -1,90 +1,90 @@
-# Requirements — Gastos PWA
+# Requisitos — Gastos PWA
 
-## Purpose
+## Propósito
 
-Gastos is a **personal reference wallet** for Andrés (Costa Rica). It is a
-**viewer-only** Progressive Web App: it reads three published Google Sheets CSV
-exports, analyzes the expense data, and presents budgets, trends and envelope
-progress. It performs **no payments, no writes and no bank integrations** —
-all data is entered manually in the Google Sheets and the app only reads it.
+Gastos es una **billetera personal de referencia** para Andrés (Costa Rica).
+Es una PWA **solo lectura**: lee tres CSVs publicados de Google Sheets,
+analiza los datos de gastos y presenta presupuestos, tendencias y avance de
+sobres. **No hace pagos, no escribe nada y no tiene integraciones bancarias**:
+todos los datos se ingresan a mano en los Google Sheets y la app solo los lee.
 
-The app runs **locally**: a Bun server on the home PC serves the PWA to an
-Android phone on the same Wi-Fi network, where it can be pinned to the home
-screen with Chrome.
+La app corre **en local**: un servidor Bun en la PC de la casa sirve la PWA a
+un teléfono Android en la misma red Wi-Fi, donde se puede anclar a la
+pantalla de inicio con Chrome.
 
-## Users
+## Usuarios
 
-- **Andrés** — the only user. Analyzes spending, tracks envelope budgets,
-  reviews grocery receipts and outing timelines on his phone.
-- **His mother (Mari)** — her spending is part of the data (persona `Mari`,
-  `Medico`, `Casa`), but she does not operate the app.
+- **Andrés** — el único usuario. Analiza gastos, sigue los presupuestos,
+  revisa facturas del super y las salidas en el teléfono.
+- **Su mamá (Mari)** — su gasto es parte de los datos (persona `Mari`,
+  `Medico`, `Casa`), pero ella no opera la app.
 
-## Language convention
+## Convención de idioma
 
-- **English** for the UI shell (tabs Today/Categories/Events/Settings,
-  buttons, notes), docs, code, comments, commit messages and tests.
-- **Spanish for money concepts**, matching the user's vocabulary and the
-  sheet data: sobres and categories are labeled Recibos, Super, Extras,
-  Comida, Viajes, Ahorros, Bloqueado, Abogado; the semaphore columns are
-  Presupuesto / Gastado / Sobrante.
-- **Verbatim** for data: personas, merchants, product names and descriptions
-  are displayed exactly as entered in the sheets.
+- **Español** en toda la interfaz, documentación y textos visibles.
+- **Verbatim** para los datos: categorías (`Extras`, `Comida`, `Recibos`,
+  `Super`, `Viajes`), personas, comercios, nombres de productos y
+  descripciones se muestran tal cual se escribieron en los sheets.
+- El código (identificadores, comentarios, commits) se mantiene en inglés
+  como convención técnica.
 
-## Functional requirements
+## Requisitos funcionales
 
-| ID | Requirement |
-|----|-------------|
-| FR-1 | Read three data sources over HTTPS: `raw` (main expense log), `calculos` (budget/semaphore sheet), `pali` (item-level supermarket detail). |
-| FR-2 | Re-fetch sources at most every 15 minutes; keep the last successful copy on disk and serve it when the network/Google is unreachable (`stale` flag). |
-| FR-3 | Clean `raw.csv`: skip the header, blank rows, junk rows (`,,,,,,Dec`) and rows with missing date/category/amount. Parse `MM/DD/YY hh:mm AM/PM` timestamps and integer CRC amounts (quoted or unquoted). |
-| FR-4 | Parse the `calculos` sheet's four blocks (sobres, December-by-person, semaphore, summary) applying the `num*1000` scale to blocks 1–3 and keeping block 4 as display values. |
-| FR-5 | **Today**: month navigation (‹ ›, shared selected-month state, bounded by data); monthly total on the thousands scale (rounded up) with a month-over-month delta; the **Consumo mensual** card with one single-row gauge per category against the sheet's Tope (column L) — label, gastado, restante (next to the gastado), colored bar, total on one line; fill colored green ≤50% spent / yellow ≤75% / red approaching the budget; identical for past months; the Super slice gauges; the 25,000 CRC account floor reminder. |
-| FR-6 | **Categories**: 6-month stacked trend chart plus per-category stats for the selected month: monthly total with a vs-last-month delta, 6-month average, bill cushions with leak-month exclusion, food/travel splits by person, largest Extras purchases, Super slice totals. |
-| FR-7 | **Events**: group the log by day and split each day into outings (trip leaving home → … → trip back home), shown as timelines with category chips. |
-| FR-8 | **Super**: for the selected month, the four fixed day-of-month slices (1–7, 8–14, 15–21, 22–end) vs the 60k rule; the item split (Super real / Hogar / Antojos / No es super / Sin clasificar) with a donut, product-group breakdown, flagged non-grocery items, and per-receipt detail lists. |
-| FR-9 | **Sobres**: one sobre per category — Recibos 70,000, Super 240,000, Extras 70,000, Comida 56,000, Viajes 101,000 — each with a single-row month gauge (label, gastado, bar, total), plus Bloqueado/Abogado/Ahorros info cards, the sheet's own sobre rows for comparison, and the floor note. |
-| FR-10 | **Settings**: refresh now; override the five sobre amounts and the slice rule; leak-month exclusions (persisted in localStorage); theme toggle (dark/light); show source URLs and privacy notes. |
-| FR-11 | **PWA**: installable on Android Chrome (manifest, icons 192/512 + maskable), service worker with app-shell precache and stale-while-revalidate data so the pinned app works offline with the last cached data. |
-| FR-12 | Show sync status: last update time, offline state, stale-cache and error banners. |
+| ID | Requisito |
+|----|-----------|
+| FR-1 | Leer tres fuentes por HTTPS: `raw` (bitácora principal de gastos), `calculos` (presupuestos/hoja de cálculo) y `pali` (detalle ítem por ítem del supermercado). |
+| FR-2 | Re-traer las fuentes cada 15 minutos como máximo; guardar la última copia en disco y servirla cuando la red/Google no responde (flag `stale`). |
+| FR-3 | Limpiar `raw.csv`: saltar el encabezado, filas en blanco, filas basura (`,,,,,,Dec`) y filas sin fecha/categoría/monto. Parsear fechas `MM/DD/YY hh:mm AM/PM` y montos CRC enteros (con o sin comillas). |
+| FR-4 | Parsear los cuatro bloques de la hoja `calculos` (sobres, diciembre-por-persona, semáforo, resumen) aplicando la escala `num*1000` a los bloques 1–3 y dejando el bloque 4 como valores de exhibición. |
+| FR-5 | **Hoy**: navegación de mes (‹ ›, estado de mes compartido, limitado por los datos); total del mes en escala de miles (redondeado hacia arriba) con delta mes a mes; la tarjeta **Consumo mensual** con una barra por categoría contra el Tope del sheet (columna L) — etiqueta, gastado, restante (junto al gastado), barra de color y total en una sola línea; verde ≤50% gastado / amarillo ≤75% / rojo al acercarse al presupuesto — igual para meses pasados; los tramos de Super; el recordatorio del piso de 25,000 CRC. |
+| FR-6 | **Categorías**: gráfico apilado de 6 meses más estadísticas por categoría para el mes seleccionado: total del mes con delta vs mes pasado, promedio 6 meses, colchones de recibos con exclusión de meses con fuga, desglose de comida/viajes por persona, compras más grandes de Extras, totales por tramo de Super. |
+| FR-7 | **Eventos**: agrupar la bitácora por día y dividir cada día en salidas (viaje de ida desde casa → … → viaje de vuelta), mostradas como líneas de tiempo con chips de categoría. |
+| FR-8 | **Super**: para el mes seleccionado, los cuatro tramos fijos por días del mes (1–7, 8–14, 15–21, 22–fin) contra la regla de 60,000; el desglose de ítems (Super real / Hogar / Antojos / No es super / Sin clasificar) con dona, desglose por grupo de productos, ítems marcados que no son super y las facturas ítem por ítem. |
+| FR-9 | **Sobres**: un sobre por categoría — Recibos 70,000, Super 240,000, Extras 70,000, Comida 56,000, Viajes 101,000 — cada uno con barra mensual de una línea (etiqueta, gastado, barra, total), más las tarjetas informativas de Bloqueado/Abogado/Ahorros, los sobres del sheet para comparar y la nota del piso. |
+| FR-10 | **Ajustes**: actualizar ahora; modificar los montos de los sobres y la regla por tramo; meses con fuga a excluir (persistidos en localStorage); cambio de tema (oscuro/claro); ver las URLs de las fuentes y las notas de privacidad. |
+| FR-11 | **PWA**: instalable en Chrome de Android (manifest, íconos 192/512 + maskable), service worker con precache del shell y stale-while-revalidate para los datos, de modo que la app anclada funciona sin conexión con la última copia. |
+| FR-12 | Mostrar el estado de sincronización: última actualización, estado sin conexión, banners de error y de datos viejos. |
 
-## Non-functional requirements
+## Requisitos no funcionales
 
-- **NFR-1 Runtime**: Bun only (no Node.js). Zero build step for the client.
-- **NFR-2 Dependencies**: none beyond the Bun runtime and a vendored Chart.js
-  bundle. No CDNs, no analytics, no external services at runtime.
-- **NFR-3 Privacy**: data never leaves the local network; no cloud deployment.
-- **NFR-4 Performance**: trivial (a few hundred rows); the API must respond
-  from cache without blocking on Google.
-- **NFR-5 Testability**: all calculation logic is pure, timezone-independent
-  and covered by `bun test`.
-- **NFR-6 Portability**: `lib/` is framework-free JavaScript so the logic can
-  be ported to a future Kotlin app.
+- **NFR-1 Runtime**: solo Bun (sin Node.js). Cero build step en el cliente.
+- **NFR-2 Dependencias**: ninguna más allá del runtime de Bun y un Chart.js
+  vendoreado. Sin CDNs, sin analíticas, sin servicios externos en runtime.
+- **NFR-3 Privacidad**: los datos nunca salen de la red local; sin
+  despliegue en la nube.
+- **NFR-4 Rendimiento**: trivial (unos cientos de filas); la API debe
+  responder desde caché sin bloquearse con Google.
+- **NFR-5 Testeabilidad**: toda la lógica de cálculo es pura, independiente
+  de la zona horaria y cubierta por `bun test`.
+- **NFR-6 Portabilidad**: `lib/` es JavaScript sin frameworks para poder
+  portar la lógica a una futura app Kotlin.
 
-## Out of scope (explicit decisions)
+## Fuera de alcance (decisiones explícitas)
 
-- Car-vs-travel cost comparison (kept private by the user).
-- Any payment flow, bank API, or automatic import.
-- Writing anything back to the Google Sheets (published CSVs are read-only).
-- In-app expense entry (viewer-only).
-- Authentication/authorization (LAN-only, personal use).
-- Public internet hosting.
+- Comparación carro-vs-viajes (la mantiene privada el usuario).
+- Cualquier flujo de pago, API bancaria o importación automática.
+- Escribir de vuelta a los Google Sheets (los CSVs publicados son de solo
+  lectura).
+- Ingreso de gastos dentro de la app (solo lectura).
+- Autenticación/autorización (solo LAN, uso personal).
+- Hosting en internet público.
 
-## Glossary (EN ↔ ES)
+## Glosario (EN ↔ ES)
 
-| English (UI shell) | Spanish (money concepts / data) | Notes |
+| Inglés | Español | Notas |
 |---|---|---|
-| Bills | Recibos | Utilities & subscriptions |
-| Groceries | Super | Supermarket (Pali) |
-| Food | Comida | Eating out / delivery |
-| Travel | Viajes | Uber / Didi trips |
-| Extras | Extras | Discretionary purchases |
-| Envelope | Sobre | BCR virtual stash ("chanchito") |
-| Cap / Budget | Presupuesto | Expected monthly consumption budget (sheet: Tope) |
-| Spent | Gastado | Accumulated amount (sheet: Suma) |
-| Left / Remaining | Sobrante | Presupuesto minus gastado (sheet: Restante) |
-| Slice | Tramo | Fixed day-of-month period: 1–7, 8–14, 15–21, 22–end |
-| Savings | Ahorros | Car fund |
-| Floor | Piso | Minimum main-account balance (25k) |
-| Locked | Bloqueado | Fraud-safe stash |
-| Lawyer | Abogado | Temporary legal fund |
-| Outing / Trip home | Salidas / Medico / Trabajo / Mari / Andres / Casa / Express | Persona values used for splits |
+| Bills | Recibos | Servicios y suscripciones |
+| Groceries | Super | Supermercado (Pali) |
+| Food | Comida | Salidas a comer / delivery |
+| Travel | Viajes | Viajes en Uber / Didi |
+| Extras | Extras | Compras discrecionales |
+| Envelope | Sobre | Chanchito virtual del BCR |
+| Cap / Budget | Presupuesto / Tope | Presupuesto esperado de consumo mensual (columna L del sheet) |
+| Spent | Gastado | Acumulado (sheet: Suma) |
+| Left / Remaining | Restante | Tope menos gastado |
+| Slice | Tramo | Período fijo por días del mes: 1–7, 8–14, 15–21, 22–fin |
+| Savings | Ahorros | Fondo del carro |
+| Floor | Piso | Saldo mínimo de la cuenta principal (25,000) |
+| Locked | Bloqueado | Fondo anti-fraude |
+| Lawyer | Abogado | Fondo legal temporal |
+| Outing | Salida | Salidas / Medico / Trabajo / Mari / Andres / Casa / Express — valores de persona usados para desgloses |

@@ -45,47 +45,47 @@ export function render(root, state) {
   const rule = state.settings?.envelopes?.weekly ?? 60000;
   const slices = monthSpendBySlice(data.raw, month, ['Super']);
   const today = new Date().getDate();
-  html.push('<section class="card"><h3>Slices</h3>');
+  html.push('<section class="card"><h3>Tramos</h3>');
   for (const s of slices) {
     const isNow = isCurrent && today >= s.slice.start && today <= s.slice.end;
-    html.push(gaugeRow(`${s.slice.label}${isNow ? ' · now' : ''}`, s.total, rule));
+    html.push(gaugeRow(`${s.slice.label}${isNow ? ' · actual' : ''}`, s.total, rule));
   }
-  html.push('<p class="note">Slices are fixed day-of-month weeks: 1–7, 8–14, 15–21, 22–end of month — a Saturday 31st and Sunday 1st never split a slice.</p>');
+  html.push('<p class="note">Los tramos son semanas fijas por días del mes: 1–7, 8–14, 15–21, 22–fin de mes — un sábado 31 y un domingo 1 nunca dividen un tramo.</p>');
   html.push('</section>');
 
-  // Class totals + donut.
-  html.push(`<section class="card"><h3>Month total: ${fmtK(monthTotal)}</h3><div class="kpi">`);
+  // Totales por clase + dona.
+  html.push(`<section class="card"><h3>Total del mes: ${fmtK(monthTotal)}</h3><div class="kpi">`);
   for (const cls of ['grocery', 'household', 'treat', 'other', 'unknown']) {
     const v = totals[cls] || 0;
     html.push(`<div class="kpi-card"><span class="kpi-label">${esc(PALI_CLASSES[cls].label)}</span><span class="kpi-value color-${cls}">${fmtK(v)}</span></div>`);
   }
   html.push('</div><div class="chart-box"><canvas id="super-donut"></canvas></div></section>');
 
-  // Product-group breakdown.
-  html.push('<section class="card"><h3>By product group</h3><div class="chart-box"><canvas id="super-groups"></canvas></div></section>');
+  // Desglose por grupo de productos.
+  html.push('<section class="card"><h3>Por grupo de productos</h3><div class="chart-box"><canvas id="super-groups"></canvas></div></section>');
 
-  // Flagged non-grocery items (all time).
+  // Artículos que no son super (histórico).
   const other = allItems.filter((p) => p.cls === 'other');
   if (other.length) {
-    html.push('<section class="card"><h3>No es super (all time)</h3><ul class="entry-list">');
+    html.push('<section class="card"><h3>No es super (histórico)</h3><ul class="entry-list">');
     for (const p of other) {
       html.push(`<li><span class="chip">${esc(fmtDateLabel(p.fecha))}</span><div class="entry-main">${esc(p.descripcion)}</div><strong>${fmtCRC(p.monto)}</strong></li>`);
     }
-    html.push('</ul><p class="note">These inflate the Super total (toys, electronics, etc. on a supermarket receipt).</p></section>');
+    html.push('</ul><p class="note">Estos inflan el total del Super (juguetes, electrónica, etc. en una factura del supermercado).</p></section>');
   }
 
-  // Receipts of the selected month.
-  html.push('<section class="card"><h3>Receipts</h3>');
+  // Facturas del mes seleccionado.
+  html.push('<section class="card"><h3>Facturas</h3>');
   const byReceipt = new Map();
   for (const p of monthItems) {
     if (!byReceipt.has(p.fechaRaw)) byReceipt.set(p.fechaRaw, []);
     byReceipt.get(p.fechaRaw).push(p);
   }
   const receipts = [...byReceipt.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
-  if (!receipts.length) html.push('<p class="empty">No item-level data for this month.</p>');
+  if (!receipts.length) html.push('<p class="empty">Sin detalle por producto este mes.</p>');
   for (const [, ps] of receipts) {
     const total = ps.reduce((s, p) => s + p.monto, 0);
-    html.push(`<details class="invoice"><summary><span>${esc(fmtDateLabel(ps[0].fecha))} · ${esc(fmtTimeLabel(ps[0].fecha))} · ${ps.length} items</span><strong>${fmtCRC(total)}</strong></summary><ul>`);
+    html.push(`<details class="invoice"><summary><span>${esc(fmtDateLabel(ps[0].fecha))} · ${esc(fmtTimeLabel(ps[0].fecha))} · ${ps.length} artículos</span><strong>${fmtCRC(total)}</strong></summary><ul>`);
     for (const p of ps) {
       html.push(`<li><span>${esc(p.descripcion)} <span class="muted">${esc(p.grupo || '?')}</span></span><span class="muted">${fmtCRC(p.monto)}</span></li>`);
     }
@@ -129,7 +129,7 @@ async function renderCharts(monthItems) {
     if (barEl) {
       const byGroup = new Map();
       for (const p of monthItems) {
-        const g = p.grupo || 'Unknown';
+        const g = p.grupo || '?';
         byGroup.set(g, (byGroup.get(g) || 0) + p.monto);
       }
       const groups = [...byGroup.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);

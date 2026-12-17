@@ -8,18 +8,18 @@ export function fmtCRC(n) {
   return nf.format(Math.round(Number(n)));
 }
 
-/** "updated just now / 5 min ago / 2 h ago / 3 d ago". */
+/** "actualizado justo ahora / hace 5 min / hace 2 h / hace 3 d". */
 export function relativeTime(iso) {
-  if (!iso) return 'never';
+  if (!iso) return 'nunca';
   const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return 'unknown';
+  if (Number.isNaN(then)) return 'desconocido';
   const s = Math.max(0, Math.round((Date.now() - then) / 1000));
-  if (s < 60) return 'just now';
+  if (s < 60) return 'justo ahora';
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return `hace ${m} min`;
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
-  return `${Math.round(h / 24)} d ago`;
+  if (h < 24) return `hace ${h} h`;
+  return `hace ${Math.round(h / 24)} d`;
 }
 
 /** Thousands scale, rounded up, no suffix: 91,000 -> "91", 26,654 -> "27". */

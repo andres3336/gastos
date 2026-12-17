@@ -19,7 +19,7 @@ export function render(root, state) {
   const scheme = envelopeScheme(state.settings?.envelopes);
   const html = [];
   html.push('<h2 class="page-title">Sobres</h2>');
-  html.push('<p class="note">One sobre per category (amounts editable in Settings). Each gauge: gastado on the left, sobre total on the right — thousands scale, rounded up. Sobres are frozen virtual stashes tied to the main BCR account.</p>');
+  html.push('<p class="note">Un sobre por categoría (montos editables en Ajustes). En cada barra: gastado a la izquierda, total del sobre a la derecha — escala de miles, redondeada hacia arriba. Los sobres son chanchitos virtuales congelados, atados a la cuenta principal del BCR.</p>');
 
   for (const id of ENVELOPE_ORDER) {
     const env = scheme[id];
@@ -31,7 +31,7 @@ export function render(root, state) {
     }
   }
 
-  html.push(`<section class="card"><h3>Floor</h3><p class="note">Keep ${fmtK(FLOOR_MIN_CRC)} (×1,000) in the main BCR account — never touched, never moved into sobres.</p></section>`);
+  html.push(`<section class="card"><h3>Piso</h3><p class="note">Mantené ${fmtK(FLOOR_MIN_CRC)} (×1,000) en la cuenta principal del BCR — nunca se toca, nunca se mueve a los sobres.</p></section>`);
 
   // Sheet sobres (calculos block A-E) for comparison.
   const sobres = data.calculos?.sobres || [];
@@ -41,13 +41,13 @@ export function render(root, state) {
       if (!bySobre.has(s.sobre)) bySobre.set(s.sobre, []);
       bySobre.get(s.sobre).push(s);
     }
-    html.push('<section class="card"><h3>Sheet sobres <span class="muted">(calculos sheet)</span></h3>');
+    html.push('<section class="card"><h3>Sobres del sheet <span class="muted">(hoja calculos)</span></h3>');
     for (const [sobre, rows] of bySobre) {
       const total = rows.reduce((s, r) => s + (r.mensual || 0), 0);
-      html.push(`<h4>${esc(sobre)} <span class="muted">${fmtK(total)}/mo</span></h4>`);
+      html.push(`<h4>${esc(sobre)} <span class="muted">${fmtK(total)}/mes</span></h4>`);
       html.push(rows.map((r) => `<div class="row-main"><span class="muted">${esc(r.descripcion || r.persona)}</span><span class="row-value">${fmtK(r.mensual)}</span></div>`).join(''));
     }
-    html.push('<p class="note">The sheet budgets Recibos at ~124,000 (incl. AYA 30,000 + SINPE 20,000) while the sobre above is 70,000. Both are shown on purpose — adjust the sobre amounts in Settings.</p>');
+    html.push('<p class="note">El sheet presupuesta Recibos en ~124,000 (incl. AYA 30,000 + SINPE 20,000) mientras el sobre de arriba es 70,000. Se muestran ambos a propósito — ajustá los montos en Ajustes.</p>');
     html.push('</section>');
   }
 

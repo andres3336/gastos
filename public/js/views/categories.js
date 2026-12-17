@@ -35,8 +35,8 @@ export function render(root, state) {
   const month = state.month || currentMonthKey();
   const html = [];
 
-  html.push('<h2 class="page-title">Categories</h2>');
-  html.push('<section class="card"><h3>Monthly totals</h3><div class="chart-box"><canvas id="categories-chart"></canvas></div></section>');
+  html.push('<h2 class="page-title">Categorías</h2>');
+  html.push('<section class="card"><h3>Totales mensuales</h3><div class="chart-box"><canvas id="categories-chart"></canvas></div></section>');
 
   for (const cat of CATEGORY_ORDER) {
     const meta = CATEGORIES[cat];
@@ -49,7 +49,7 @@ export function render(root, state) {
       ? `<span class="delta ${delta > 0 ? 'delta-up' : 'delta-down'}">${delta > 0 ? '+' : ''}${delta}% vs ${esc(fmtMonthLabel(prevMonth(month)))}</span>`
       : '';
     html.push(`<section class="card"><h3><span class="dot" style="background:${meta.color}"></span>${esc(meta.label)} <span class="muted">${esc(cat)}</span></h3>`);
-    html.push(`<div class="kpi"><div class="kpi-card"><span class="kpi-label">This month</span><span class="kpi-value">${fmtK(spent)}</span>${deltaHtml}</div><div class="kpi-card"><span class="kpi-label">6-mo average</span><span class="kpi-value">${fmtK(avg)}</span></div></div>`);
+    html.push(`<div class="kpi"><div class="kpi-card"><span class="kpi-label">Este mes</span><span class="kpi-value">${fmtK(spent)}</span>${deltaHtml}</div><div class="kpi-card"><span class="kpi-label">Promedio 6 meses</span><span class="kpi-value">${fmtK(avg)}</span></div></div>`);
     html.push(categoryExtra(cat, raw, state, month));
     html.push('</section>');
   }
@@ -121,9 +121,9 @@ function billsExtra(raw, state) {
   let leak = '';
   if (flagged.length) {
     const list = flagged.map((f) => `${esc(fmtMonthLabel(f.month))} (${esc(f.descripcion)})`).join(', ');
-    leak = `<p class="note">⚠ Water-leak months excluded from AYA: ${list}</p>`;
+    leak = `<p class="note">⚠ Meses con fuga de agua excluidos de AYA: ${list}</p>`;
   }
-  return `<div class="card"><h4>Cushion per bill (last 6 mo, leaks excluded)</h4>${rows}<p class="note">Suggested monthly cushion ≈ ${fmtK(total)}.</p>${leak}</div>`;
+  return `<div class="card"><h4>Colchón por recibo (6 meses, sin fugas)</h4>${rows}<p class="note">Colchón mensual sugerido ≈ ${fmtK(total)}.</p>${leak}</div>`;
 }
 
 function splitExtra(raw, month, categoria) {
@@ -137,16 +137,16 @@ function splitExtra(raw, month, categoria) {
     .sort((a, b) => b[1] - a[1])
     .map(([k, v]) => `<div class="row-main"><span>${esc(PERSONA_LABELS[k] || k)}</span><span class="row-value">${fmtK(v)}</span></div>`)
     .join('');
-  return `<div class="card"><h4>This month by person</h4>${rows}</div>`;
+  return `<div class="card"><h4>Este mes por persona</h4>${rows}</div>`;
 }
 
 function travelExtra(raw, month) {
   const trips = raw.filter((r) => r.categoria === 'Viajes' && r.fecha.startsWith(`${month}-`));
   const total = trips.reduce((s, r) => s + r.monto, 0);
   const avg = trips.length ? Math.round(total / trips.length) : 0;
-  return `<div class="card"><h4>This month</h4>
-    <div class="row-main"><span>Trip count</span><span class="row-value">${trips.length}</span></div>
-    <div class="row-main"><span>Average trip</span><span class="row-value">${fmtK(avg)}</span></div>
+  return `<div class="card"><h4>Este mes</h4>
+    <div class="row-main"><span>Viajes</span><span class="row-value">${trips.length}</span></div>
+    <div class="row-main"><span>Viaje promedio</span><span class="row-value">${fmtK(avg)}</span></div>
     ${splitExtra(raw, month, 'Viajes')}</div>`;
 }
 
@@ -158,5 +158,5 @@ function topItemsExtra(raw, categoria) {
   const rows = items
     .map((r) => `<div class="row-main"><span>${esc(r.descripcion || r.comercio)} <span class="muted">${esc(fmtDateLabel(r.fecha))}</span></span><span class="row-value">${fmtCRC(r.monto)}</span></div>`)
     .join('');
-  return `<div class="card"><h4>Largest purchases (all time)</h4>${rows}</div>`;
+  return `<div class="card"><h4>Compras más grandes (histórico)</h4>${rows}</div>`;
 }

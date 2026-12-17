@@ -1,172 +1,176 @@
-# Logic — calculation rules
+# Lógica — reglas de cálculo
 
-All rules below are implemented as pure functions in `lib/calc.js`
-(shared server/client/tests). Amounts are CRC integers without decimals.
+Todas las reglas están implementadas como funciones puras en `lib/calc.js`
+(compartido servidor/cliente/tests). Los montos son CRC enteros sin decimales.
 
-## 1. Data sources
+## 1. Fuentes de datos
 
-| Key | Sheet | Columns |
-|-----|-------|---------|
-| `raw` | Main expense log | `Categoria, Fecha, Persona, Comercio, Descripcion, Monto, Mes` |
-| `calculos` | Budget view (4 blocks) | see §4 |
-| `pali` | Item-level supermarket detail | `Fecha, Grupo, Comercio, Descripcion, Monto` |
+| Clave | Hoja | Columnas |
+|-------|------|----------|
+| `raw` | Bitácora principal | `Categoria, Fecha, Persona, Comercio, Descripcion, Monto, Mes` |
+| `calculos` | Vista de presupuesto (4 bloques) | ver §4 |
+| `pali` | Detalle ítem por ítem del super | `Fecha, Grupo, Comercio, Descripcion, Monto` |
 
-## 2. Cleaning rules (raw.csv)
+## 2. Reglas de limpieza (raw.csv)
 
-- Skip the header row.
-- Skip blank rows and junk rows (e.g. `,,,,,,Dec`).
-- Skip rows with empty `Categoria` or `Fecha`, or unparseable date/amount.
-- Amounts may be quoted (`"6,000"`) or unquoted (`652`) — strip commas,
-  round to an integer.
-- The `Mes` column is ignored; month is derived from `Fecha`.
+- Saltar la fila de encabezado.
+- Saltar filas en blanco y filas basura (ej. `,,,,,,Dec`).
+- Saltar filas sin `Categoria` o `Fecha`, o con fecha/monto no parseable.
+- Los montos pueden venir entre comillas (`"6,000"`) o sin ellas (`652`):
+  se quitan comas y se redondea a entero.
+- La columna `Mes` se ignora; el mes se deriva de `Fecha`.
 
-## 3. Dates (Costa Rica wall time)
+## 3. Fechas (hora de Costa Rica)
 
-- Input format: `MM/DD/YY hh:mm AM/PM` (Google Sheets locale export).
-- Normalized to a fixed, sortable string `YYYY-MM-DDTHH:mm` (24h), with
-  12 AM → 00 and 12 PM → 12 handled.
-- The string is **timezone-free wall time** (CR is UTC-6 with no DST). No
-  `Date` object is ever built from sheet timestamps, so month/day/hour math
-  and lexicographic comparison are identical on the server, the phone and in
-  tests. Only "now"-based helpers (`currentMonthKey`, `weekStart`) use the
-  device clock, and they only ever run on a CR phone.
+- Formato de entrada: `MM/DD/YY hh:mm AM/PM` (export de Google Sheets).
+- Se normaliza a un string fijo y ordenable `YYYY-MM-DDTHH:mm` (24h),
+  manejando 12 AM → 00 y 12 PM → 12.
+- El string es **hora de pared sin zona horaria** (CR es UTC-6 sin horario
+  de verano). Nunca se construye un `Date` a partir de timestamps del sheet,
+  así que la matemática de mes/día/hora y la comparación lexicográfica son
+  idénticas en el servidor, el teléfono y los tests. Solo los helpers "ahora"
+  (`currentMonthKey`, `weekStart`) usan el reloj del dispositivo, y solo
+  corren en un teléfono de CR.
 
-## 4. The calculos sheet (4 blocks side by side)
+## 4. La hoja calculos (4 bloques lado a lado)
 
-| Block | Columns | Meaning | Scale |
-|-------|---------|---------|-------|
+| Bloque | Columnas | Significado | Escala |
+|--------|----------|-------------|--------|
 | 1. sobres | A–E | Sobre / Persona / Descripcion / Mensual / Anual | `num*1000` |
-| 2. december-by-person | G–I | Categoria / Persona / Suma | `num*1000` |
-| 3. semaphore | K–N | Categoria / Tope / Suma / Restante | `num*1000` |
-| 4. summary | P–R | Categoria / Descripcion / Suma | **display-only** (full CRC strings like `13,200,000`) |
+| 2. diciembre-por-persona | G–I | Categoria / Persona / Suma | `num*1000` |
+| 3. semáforo | K–N | Categoria / Tope / Suma / Restante | `num*1000` |
+| 4. resumen | P–R | Categoria / Descripcion / Suma | **solo exhibición** (CRC completos como `13,200,000`) |
 
-- Blocks 1–3: value `90` means `90,000 CRC` → multiply by 1,000.
-- Block 4 is mixed/full amounts written by hand; it is never interpreted,
-  only formatted for display.
-- Blocks are parsed by header name, not hardcoded column numbers, so
-  reordering columns in the sheet does not break the parser.
+- Bloques 1–3: el valor `90` significa `90,000 CRC` → multiplicar por 1,000.
+- Bloque 4: montos mixtos/completos escritos a mano; nunca se interpretan,
+  solo se formatean para exhibir.
+- Los bloques se parsean por nombre de encabezado, no por número de columna,
+  de modo que reordenar columnas no rompe el parser.
 
-## 5. Consumo mensual (spending gauge)
+## 5. Consumo mensual (barra de gasto)
 
-One card on Today with a **single gauge per category**, compared against the
-**sheet's Tope column (calculos, column L)** — the expected monthly
-consumption budget: Recibos 124, Extras 100, Comida 120, Super 230, Viajes
-110 (×1,000 CRC; the Ahorros and Queda rows are skipped). Tope is a standing
-budget, so the card works identically for any month: gastado comes from the
-raw log of the selected month, restante = Tope − gastado.
+Una tarjeta en Hoy con **una barra por categoría**, comparada contra el
+**Tope del sheet (calculos, columna L)** — el presupuesto esperado de consumo
+mensual: Recibos 124, Extras 100, Comida 120, Super 230, Viajes 110
+(×1,000 CRC; se saltan las filas Ahorros y Queda). El Tope es un presupuesto
+fijo, así que la tarjeta funciona igual para cualquier mes: el gastado sale
+de la bitácora del mes seleccionado, restante = Tope − gastado.
 
-Each row is a single line — label, gastado, restante (next to the gastado,
-negative and red when over), colored bar, total:
+Cada fila es una sola línea — etiqueta, gastado, restante (junto al gastado,
+negativo y en rojo si se pasó), barra de color, total:
 
 ```
 Recibos   10   60   [ ▓▓▓░░░░░ ]   124
 ```
 
-The fill color comes from how much of the budget has been spent
+El color del relleno depende de cuánto del presupuesto se ha gastado
 (`Gastado / Tope`):
 
-| Spent | Color |
-|-------|-------|
-| 0–50% | green |
-| >50–75% | yellow |
-| >75% | red |
+| Gastado | Color |
+|---------|-------|
+| 0–50% | verde |
+| >50–75% | amarillo |
+| >75% | rojo |
 
-Approaching 100% of the budget turns red to catch attention; overspent stays
-red. Zero/unknown budget is gray ("na"). The same single-row gauge is used
-in the Sobres tab (right number = sobre amount) and for the Super slices
-(right number = slice rule).
+Acercarse al 100% del presupuesto lo pone rojo para llamar la atención; si
+se pasó, sigue rojo. Presupuesto cero/desconocido es gris ("na"). La misma
+barra de una línea se usa en la pestaña Sobres (número derecho = monto del
+sobre) y en los tramos de Super (número derecho = regla del tramo).
 
-## 6. Sobres (BCR envelope scheme)
+## 6. Sobres (esquema del BCR)
 
-One sobre per category; amounts are editable in Settings.
+Un sobre por categoría; los montos se editan en Ajustes.
 
-| Sobre | Amount | Counted categories | Notes |
-|-------|--------|--------------------|-------|
-| Recibos | 70,000/mo | Recibos | Real base ~67k: Telecable 27.7k + Kolbi 10.6k + CNFL ~24.5k + IPTV 4k |
-| Super | 240,000/mo | Super | Plus the slice rule of 60,000/slice |
-| Extras | 70,000/mo | Extras | Gifts are seasonal |
-| Comida | 56,000/mo | Comida | Eating out and delivery |
-| Viajes | 101,000/mo | Viajes | Uber/Didi trips |
-| Bloqueado / Abogado / Ahorros | — | — | No monthly amount; funds live outside the main account |
+| Sobre | Monto | Categorías contadas | Notas |
+|-------|-------|---------------------|-------|
+| Recibos | 70,000/mes | Recibos | Base real ~67,000: Telecable 27.7k + Kolbi 10.6k + CNFL ~24.5k + IPTV 4k |
+| Super | 240,000/mes | Super | Más la regla de 60,000 por tramo |
+| Extras | 70,000/mes | Extras | Los regalos son de temporada |
+| Comida | 56,000/mes | Comida | Salidas y delivery |
+| Viajes | 101,000/mes | Viajes | Uber/Didi |
+| Bloqueado / Abogado / Ahorros | — | — | Sin monto mensual; fondos fuera de la cuenta principal |
 
-- **Floor**: at least 25,000 CRC stays in the main BCR account; never moved
-  into sobres.
-- Every sobre uses the same single-row gauge (gastado | bar | sobre total).
-- Known discrepancy: the sheet's sobre rows budget Recibos at ~124,000 (incl.
-  AYA 30,000 + SINPE 20,000). The app shows both and does not decide — the
-  user does.
+- **Piso**: al menos 25,000 CRC se quedan en la cuenta principal del BCR;
+  nunca se mueven a los sobres.
+- Cada sobre usa la misma barra de una línea (gastado | barra | total).
+- Discrepancia conocida: el sheet presupuesta Recibos en ~124,000 (incl. AYA
+  30,000 + SINPE 20,000). La app muestra ambos y no decide — decide el
+  usuario.
 
-## 7. Recibos: leak detection and cushions
+## 7. Recibos: detección de fugas y colchones
 
-- A month is a **leak month** when any Recibos/AYA row's description contains
-  "fuga". Extra months can be excluded manually (Settings).
-- **Cushion** per bill comercio (Telecable, Kolbi, CNFL, AYA, IPTV):
-  - Bills paid "for several months" (e.g. IPTV "3 meses") are spread over
-    those months before averaging.
-  - Average of the last 6 monthly contributions, excluding leak months
-    (method from gastos.md: average of the last 3–6 months as a cushion).
+- Un mes es **mes con fuga** cuando la descripción de alguna fila
+  Recibos/AYA contiene "fuga". Se pueden excluir meses extra manualmente
+  (Ajustes).
+- **Colchón** por comercio de recibo (Telecable, Kolbi, CNFL, AYA, IPTV):
+  - Los recibos pagados "por varios meses" (ej. IPTV "3 meses") se reparten
+    entre esos meses antes de promediar.
+  - Promedio de las últimas 6 contribuciones mensuales, excluyendo los meses
+    con fuga (método de gastos.md: promedio de los últimos 3–6 meses como
+    colchón).
 
-## 8. Pali classification (Super tab)
+## 8. Clasificación Pali (pestaña Super)
 
-Each Pali item is classified into one of five classes:
+Cada ítem del Pali se clasifica en una de cinco clases:
 
-| Class | Meaning | Color |
-|-------|---------|-------|
-| `grocery` | Super real (food) | green |
-| `household` | Hogar (cleaning/hygiene) | blue |
-| `treat` | Antojos (sweets, snacks, sodas) | orange |
-| `other` | No es super (toys, electronics…) | red |
-| `unknown` | Sin clasificar | gray |
+| Clase | Significado | Color |
+|-------|-------------|-------|
+| `grocery` | Super real (comida) | verde |
+| `household` | Hogar (limpieza/higiene) | azul |
+| `treat` | Antojos (dulces, snacks, gaseosas) | naranja |
+| `other` | No es super (juguetes, electrónica…) | rojo |
+| `unknown` | Sin clasificar | gris |
 
-Precedence:
+Precedencia:
 
-1. `other` keywords (e.g. TECLADO, MUÑECA, TENNIS) — always win.
-2. `treat` keywords (e.g. GALLETA, HELADO, GINGERALE) — override the group.
-3. Pali product group base (`Carnes/Granos/Lacteos/Vegetales/Salsas/Harinas/
+1. Palabras clave `other` (ej. TECLADO, MUÑECA, TENNIS) — siempre ganan.
+2. Palabras clave `treat` (ej. GALLETA, HELADO, GINGERALE) — pisan al grupo.
+3. Grupo base del Pali (`Carnes/Granos/Lacteos/Vegetales/Salsas/Harinas/
    Bebidas` → grocery, `Hogar` → household, `Postres` → treat).
-4. Unknown groups (the `Casa` data-entry quirk) fall back to
-   `household` then `grocery` keyword lists over the description.
+4. Grupos desconocidos (el quirk de `Casa`) caen a las listas `household` y
+   luego `grocery` sobre la descripción.
 
-Example from gastos.md: a 100,000 receipt containing an 85,000 mechanical
-keyboard is **not** groceries — the `other` class flags exactly that.
+Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
+85,000 **no es** super — la clase `other` marca exactamente eso.
 
-## 9. Events (outings)
+## 9. Eventos (salidas)
 
-- Group all rows by day, sorted by time.
-- A new **outing** starts on a travel row whose description starts with
-  `Casa` (e.g. `Casa - Rhomoser`) and ends on a travel row whose description
-  ends with `- Casa`.
-- Everything between belongs to that outing (food, purchases, extra trips).
-- Rows before the first trip (or days without trips) form an "At home"
-  outing; an orphan return trip gets its own "Return trip" block.
-- Days are listed most recent first (last 45 by default).
+- Agrupar todas las filas por día, ordenadas por hora.
+- Una **salida** empieza en un viaje cuya descripción comienza con `Casa`
+  (ej. `Casa - Rhomoser`) y termina en un viaje cuya descripción termina con
+  `- Casa`.
+- Todo lo del medio pertenece a esa salida (comida, compras, viajes extra).
+- Las filas antes del primer viaje (o los días sin viajes) forman una salida
+  "En casa"; un viaje de vuelta huérfano es un bloque "Viaje de vuelta".
+- Los días se listan del más reciente al más viejo (45 por defecto).
 
-## 10. Formatting
+## 10. Formateo
 
-- Aggregates display on the **thousands scale, rounded up, no suffix**:
-  `91,000` → `91`, `26,654` → `27` (the value is always ×1,000 CRC, like
-  the sheet's own Tope column).
-- Transaction-level amounts (events, receipts, single purchases) stay exact
-  CRC with thousands separators and 0 decimals (`1,234,567`).
-- Month label `2026-06` → `Jun 2026`; day `2026-12-17` → `Thu, Dec 17`;
-  time `2026-06-01T14:35` → `2:35 PM`.
-- Percentages are clamped to 100 for progress bars.
+- Los agregados se muestran en **escala de miles, redondeados hacia arriba,
+  sin sufijo**: `91,000` → `91`, `26,654` → `27` (el valor siempre es
+  ×1,000 CRC, como la columna Tope del sheet).
+- Los montos a nivel de transacción (eventos, facturas, compras individuales)
+  se muestran exactos en CRC con separadores de miles y 0 decimales
+  (`1,234,567`).
+- Etiqueta de mes `2026-06` → `Jun 2026`; día `2026-12-17` → `Jue, 17 Dic`;
+  hora `2026-06-01T14:35` → `2:35 p. m.`
+- Los porcentajes se limitan a 100 para las barras.
 
-## 11. Super slice rule (fixed day-of-month weeks)
+## 11. Regla de tramos de Super (semanas fijas por días del mes)
 
-- The month is divided into fixed slices: **1–7, 8–14, 15–21, 22–end of
-  month**. The last slice absorbs months with 28/29/30/31 days.
-- Calendar-week boundaries can never split a slice: a Saturday the 31st and
-  a Sunday the 1st belong to different months' slices, so no slice is
-  artificially "masked".
-- Each slice is compared against the slice rule (default 60,000) with the
-  same red/yellow/green logic as the semaphore.
+- El mes se divide en tramos fijos: **1–7, 8–14, 15–21, 22–fin de mes**. El
+  último tramo absorbe los meses de 28/29/30/31 días.
+- Los límites de semana calendario nunca dividen un tramo: un sábado 31 y un
+  domingo 1 caen en tramos de meses distintos, así ningún tramo se
+  "enmascara" artificialmente.
+- Cada tramo se compara contra la regla (60,000 por defecto) con la misma
+  lógica verde/amarillo/rojo del consumo mensual.
 
-## 12. Month navigation and comparison
+## 12. Navegación de mes y comparación
 
-- **Month navigation**: Today has ‹ › arrows with a shared selected-month
-  state (Today, Sobres and Super are month-aware). Bounds: first month with
-  data to the current month.
-- **Month-over-month**: `delta = (current − previous) / previous`, rounded to
-  a whole percent; shown on the total and per category. Red when spending
-  went up, green when down. Null when the previous month has no data.
+- **Navegación de mes**: Hoy tiene flechas ‹ › con un estado de mes
+  compartido (Hoy, Sobres y Super son sensibles al mes). Límites: primer mes
+  con datos hasta el mes actual.
+- **Mes a mes**: `delta = (actual − anterior) / anterior`, redondeado a un
+  porcentaje entero; se muestra en el total y por categoría. Rojo cuando el
+  gasto subió, verde cuando bajó. Null cuando el mes anterior no tiene datos.
