@@ -1,0 +1,245 @@
+import { describe, expect, test } from 'bun:test';
+import {
+  parseFecha,
+  parseMonto,
+  monthKey,
+  dayKey,
+  currentMonthKey,
+  weekStartKey,
+  cleanRaw,
+  cleanPali,
+  parseCalculosSheet,
+  semaforoStatus,
+  classifyPali,
+  findLeakMonths,
+  billsMonthlyAverage,
+  buildEvents,
+  monthSpend,
+  spendSince,
+  groupByMonth,
+  monthTotalsByCategory,
+  averageLastMonths,
+  envelopeScheme,
+  fmtMonthLabel,
+  fmtDayLabel,
+  fmtTimeLabel,
+} from '../lib/calc.js';
+
+const row = (categoria, fecha, monto, extra = {}) => ({
+  categoria,
+  fecha,
+  monto,
+  persona: '',
+  comercio: '',
+  descripcion: '',
+  ...extra,
+});
+
+describe('parseFecha', () => {
+  test('parses PM and normalizes to 24h wall time', () => {
+    expect(parseFecha('06/01/26 02:35 PM')).toBe('2026-06-01T14:35');
+  });
+  test('handles noon and midnight edges', () => {
+    expect(parseFecha('06/01/26 12:00 PM')).toBe('2026-06-01T12:00');
+    expect(parseFecha('06/01/26 12:05 AM')).toBe('2026-06-01T00:05');
+  });
+  test('rejects junk', () => {
+    expect(parseFecha('')).toBeNull();
+    expect(parseFecha('nope')).toBeNull();
+  });
+});
+
+describe('parseMonto', () => {
+  test('strips commas and quotes', () => {
+    expect(parseMonto('"6,000"')).toBe(6000);
+    expect(parseMonto('652')).toBe(652);
+  });
+  test('rejects junk', () => {
+    expect(parseMonto('')).toBeNull();
+    expect(parseMonto('abc')).toBeNull();
+  });
+});
+
+test('monthKey and dayKey', () => {
+  expect(monthKey('2026-06-01T14:35')).toBe('2026-06');
+  expect(dayKey('2026-06-01T14:35')).toBe('2026-06-01');
+});
+
+test('currentMonthKey and weekStartKey (Thursday 2026-12-17)', () => {
+  const thursday = new Date(2026, 11, 17);
+  expect(currentMonthKey(thursday)).toBe('2026-12');
+  expect(weekStartKey(thursday)).toBe('2026-12-14');
+});
+
+describe('cleanRaw', () => {
+  test('skips header, blank rows and rows without fecha', () => {
+    const rows = [
+      ['Categoria', 'Fecha', 'Persona', 'Comercio', 'Descripcion', 'Monto', 'Mes'],
+      ['Comida', '06/01/26 12:34 PM', 'Salidas', 'KFC', 'Multi Escazu', '6,000', 'Jun'],
+      ['', '', '', '', '', '', 'Jun'],
+      [',,,,,,Dec'],
+      ['Comida', '', 'Salidas', 'KFC', 'x', '1,000', 'Jun'],
+    ];
+    const out = cleanRaw(rows);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({
+      categoria: 'Comida',
+      fecha: '2026-06-01T12:34',
+      monto: 6000,
+      persona: 'Salidas',
+    });
+  });
+});
+
+describe('cleanPali', () => {
+  test('keeps rows with unknown groups (the "Casa" quirk)', () => {
+    const rows = [
+      ['Fecha', 'Grupo', 'Comercio', 'Descripcion', 'Monto'],
+      ['12/17/26 12:36 PM', 'Casa', 'Pali', 'PAPEL HIGIENICO', '5,000'],
+    ];
+    const out = cleanPali(rows);
+    expect(out[0]).toMatchObject({ grupo: 'Casa', monto: 5000 });
+  });
+});
+
+describe('parseCalculosSheet', () => {
+  const rows = [
+    ['Sobre', 'Persona', 'Descripcion', 'Mensual', 'Anual', '', 'Categoria', 'Persona', 'Suma', '', 'Categoria', 'Tope', 'Suma', 'Restante', '', 'Categoria', 'Descripcion', 'Suma'],
+    ['Recibos', 'Casa', 'Telecable', '30', '360', '', 'Comida', 'Express', '24', '', 'Recibos', '124', '69', '51', '', 'Ahorros', ' 2026++', '13,200,000'],
+  ];
+  const parsed = parseCalculosSheet(rows);
+
+  test('scales blocks 1-3 by 1000', () => {
+    expect(parsed.sobres[0]).toMatchObject({ mensual: 30000, anual: 360000 });
+    expect(parsed.decemberByPerson[0]).toMatchObject({ suma: 24000 });
+    expect(parsed.semaforo[0]).toMatchObject({ tope: 124000, suma: 69000, restante: 51000 });
+  });
+
+  test('keeps block 4 display values unscaled', () => {
+    expect(parsed.summary[0]).toMatchObject({ value: 13200000 });
+  });
+});
+
+describe('semaforoStatus (corrected scale)', () => {
+  test('boundaries: 0-25% red, 25-75% yellow, 75-100% green', () => {
+    expect(semaforoStatus(25, 100).key).toBe('red');
+    expect(semaforoStatus(26, 100).key).toBe('yellow');
+    expect(semaforoStatus(74, 100).key).toBe('yellow');
+    expect(semaforoStatus(75, 100).key).toBe('green');
+    expect(semaforoStatus(100, 100).key).toBe('green');
+  });
+  test('overspent goes red; zero tope is na', () => {
+    expect(semaforoStatus(-444, 126).key).toBe('red');
+    expect(semaforoStatus(50, 0).key).toBe('na');
+  });
+});
+
+describe('classifyPali', () => {
+  test('treat keywords override group base', () => {
+    expect(classifyPali({ grupo: 'Harinas', descripcion: 'GALLETAS OREO' })).toBe('treat');
+  });
+  test('postres are treats', () => {
+    expect(classifyPali({ grupo: 'Postres', descripcion: 'HELADOS' })).toBe('treat');
+  });
+  test('hogar is household', () => {
+    expect(classifyPali({ grupo: 'Hogar', descripcion: 'PAPEL HIGIENICO' })).toBe('household');
+  });
+  test('unknown "Casa" group falls back to keywords', () => {
+    expect(classifyPali({ grupo: 'Casa', descripcion: 'PAPEL HIGIENICO' })).toBe('household');
+    expect(classifyPali({ grupo: 'Casa', descripcion: 'HELADOS' })).toBe('treat');
+    expect(classifyPali({ grupo: 'Casa', descripcion: 'SALCHICHON' })).toBe('grocery');
+  });
+  test('non-grocery items are flagged', () => {
+    expect(classifyPali({ grupo: 'X', descripcion: 'TECLADO MECANICO' })).toBe('other');
+  });
+  test('meat is grocery', () => {
+    expect(classifyPali({ grupo: 'Carnes', descripcion: 'PECHUGA' })).toBe('grocery');
+  });
+});
+
+describe('bills', () => {
+  const rows = [
+    row('Recibos', '2026-06-01T10:00', 26369, { comercio: 'Telecable' }),
+    row('Recibos', '2026-07-01T10:00', 26369, { comercio: 'Telecable' }),
+    row('Recibos', '2026-03-01T10:00', 12582, { comercio: 'IPTV', descripcion: '3 meses' }),
+    row('Recibos', '2026-08-01T10:00', 53084, { comercio: 'AYA', descripcion: 'Se descubre fuga 33m' }),
+  ];
+
+  test('detects leak months from description', () => {
+    const { excluded, flagged } = findLeakMonths(rows);
+    expect(excluded).toContain('2026-08');
+    expect(flagged).toHaveLength(1);
+  });
+
+  test('spreads quarterly bills and excludes leak months', () => {
+    const avg = billsMonthlyAverage(rows, { months: 6, excluded: ['2026-08'] });
+    const telecable = avg.find((a) => a.comercio === 'Telecable');
+    const iptv = avg.find((a) => a.comercio === 'IPTV');
+    expect(telecable.avg).toBe(26369);
+    expect(iptv.avg).toBe(4194); // 12,582 / 3
+    expect(avg.find((a) => a.comercio === 'AYA')).toBeUndefined();
+  });
+});
+
+describe('buildEvents', () => {
+  test('groups a day into outings', () => {
+    const rows = [
+      row('Viajes', '2026-06-07T19:58', 2804, { descripcion: 'Casa - Rhomoser', persona: 'Salidas' }),
+      row('Comida', '2026-06-07T21:15', 6500, { descripcion: 'Salidas', persona: 'Salidas' }),
+      row('Viajes', '2026-06-07T22:49', 3300, { descripcion: 'Rhosomer - Casa', persona: 'Salidas' }),
+      row('Comida', '2026-06-07T23:30', 5873, { descripcion: 'Uber Eats', persona: 'Express' }),
+    ];
+    const days = buildEvents(rows);
+    expect(days).toHaveLength(1);
+    expect(days[0].total).toBe(18477);
+    expect(days[0].outings).toHaveLength(2);
+    expect(days[0].outings[0].label).toBe('Casa - Rhomoser');
+    expect(days[0].outings[0].entries).toHaveLength(3);
+    expect(days[0].outings[1].label).toBe('At home');
+  });
+});
+
+describe('aggregations', () => {
+  const rows = [
+    row('Super', '2026-06-01T12:00', 10000),
+    row('Super', '2026-06-05T12:00', 5000),
+    row('Viajes', '2026-07-01T12:00', 3000),
+  ];
+
+  test('monthSpend', () => {
+    expect(monthSpend(rows, '2026-06', ['Super'])).toBe(15000);
+  });
+
+  test('spendSince', () => {
+    expect(spendSince(rows, '2026-06-02')).toBe(8000);
+  });
+
+  test('groupByMonth', () => {
+    expect(groupByMonth(rows, 'Super')).toEqual([{ month: '2026-06', total: 15000 }]);
+  });
+
+  test('monthTotalsByCategory', () => {
+    const totals = monthTotalsByCategory(rows);
+    expect(totals[0][1]).toMatchObject({ Super: 15000 });
+    expect(totals[1][1]).toMatchObject({ Viajes: 3000 });
+  });
+
+  test('averageLastMonths', () => {
+    expect(averageLastMonths([{ total: 10 }, { total: 20 }, { total: 30 }], 2)).toBe(25);
+  });
+});
+
+test('envelopeScheme applies overrides', () => {
+  const s = envelopeScheme({ bills: 80000 });
+  expect(s.bills.amount).toBe(80000);
+  expect(s.groceries.amount).toBe(240000);
+  expect(s.daily.amount).toBe(230000);
+});
+
+describe('formatting helpers', () => {
+  test('labels', () => {
+    expect(fmtMonthLabel('2026-06')).toBe('Jun 2026');
+    expect(fmtDayLabel('2026-12-17')).toBe('Thu, Dec 17');
+    expect(fmtTimeLabel('2026-06-01T14:35')).toBe('2:35 PM');
+  });
+});
