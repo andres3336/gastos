@@ -80,7 +80,7 @@ El color del relleno depende de cuánto del presupuesto se ha gastado
 Acercarse al 100% del presupuesto lo pone rojo para llamar la atención; si
 se pasó, sigue rojo. Presupuesto cero/desconocido es gris ("na"). La misma
 barra de una línea se usa en la pestaña Sobres (número derecho = monto del
-sobre) y en los tramos de Super (número derecho = regla del tramo).
+sobre) y en el Super semanal (número derecho = regla de la semana).
 
 ## 6. Sobres (esquema del BCR)
 
@@ -161,15 +161,18 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
   hora `2026-06-01T14:35` → `2:35 p. m.`
 - Los porcentajes se limitan a 100 para las barras.
 
-## 11. Regla de tramos de Super (semanas fijas por días del mes)
+## 11. Super semanal (semanas fijas por días del mes)
 
-- El mes se divide en tramos fijos: **1–7, 8–14, 15–21, 22–fin de mes**. El
-  último tramo absorbe los meses de 28/29/30/31 días.
-- Los límites de semana calendario nunca dividen un tramo: un sábado 31 y un
-  domingo 1 caen en tramos de meses distintos, así ningún tramo se
-  "enmascara" artificialmente.
-- Cada tramo se compara contra la regla (60,000 por defecto) con la misma
+- El mes se divide en semanas fijas: **Semana 1** (1–7), **Semana 2** (8–14),
+  **Semana 3** (15–21) y **Semana 4** (22–fin de mes). La última absorbe los
+  meses de 28/29/30/31 días.
+- Los límites de semana calendario nunca dividen una semana: un sábado 31 y
+  un domingo 1 caen en semanas de meses distintos, así ninguna se "enmascara"
+  artificialmente.
+- Cada semana se compara contra la regla (60,000 por defecto) con la misma
   lógica verde/amarillo/rojo del consumo mensual.
+- No se marca la semana actual: si la semana en curso (o las siguientes)
+  está en 0, es porque apenas empieza.
 
 ## 12. Navegación de mes y comparación
 

@@ -277,7 +277,7 @@ describe('month slices (fixed day-of-month weeks)', () => {
   test('31-day month: 1-7, 8-14, 15-21, 22-31', () => {
     const slices = monthSlices('2026-12');
     expect(slices.map((s) => [s.start, s.end])).toEqual([[1, 7], [8, 14], [15, 21], [22, 31]]);
-    expect(slices[0].label).toBe('Dic 1–7');
+    expect(slices[0].label).toBe('Semana 1');
   });
 
   test('February: last slice ends at 28', () => {

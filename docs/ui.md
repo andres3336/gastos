@@ -35,9 +35,9 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   gastado, amarillo hasta 75%, rojo al acercarse al presupuesto) — más la
   nota del piso. Tope es un presupuesto fijo, así que la tarjeta funciona
   para cualquier mes.
-- **Tarjeta Tramos de Super** (solo mes actual): los cuatro tramos fijos por
-  días del mes (1–7, 8–14, 15–21, 22–fin) como barras de una línea contra la
-  regla del tramo, el tramo actual marcado "actual".
+- **Tarjeta Super semanal** (solo mes actual): SEMANA 1–4 como barras de una
+  línea contra la regla de la semana; la semana en curso no se marca — si
+  está en 0, es porque apenas empieza.
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,
@@ -61,9 +61,9 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 
 ### 4. Super (`#super`)
 - Título: `Super · Dic 2026` (sensible al mes).
-- **Tarjeta Tramos**: los cuatro tramos como barras de una línea contra la
-  regla de 60,000, el tramo actual marcado "actual", más la nota
-  explicativa.
+- **Tarjeta Super semanal**: SEMANA 1–4 como barras de una línea contra la
+  regla de 60,000 (sin marcar la actual: si está en 0, es la semana en
+  curso), más la nota explicativa.
 - Total del mes + 5 tiles KPI (Super real / Hogar / Antojos / No es super /
   Sin clasificar) + gráfico de dona.
 - **Por grupo de productos**: barras horizontales (top 10 grupos).
@@ -98,7 +98,7 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 - **Tile KPI**: etiqueta (mayúsculas, muted) + valor (bold 18px).
 - **Barra (gauge, estilo PowerBI)**: una sola línea — etiqueta (mayúsculas)
   · porcentaje · barra con el valor del gastado como marcador dentro · total
-  — el componente unificado de Consumo mensual, Sobres y tramos.
+  — el componente unificado de Consumo mensual, Sobres y Super semanal.
 - **Chip**: etiqueta pequeña con borde para categorías y fechas.
 - **Navegación de mes**: header `‹ Mes ›` con estados deshabilitados en los
   límites de datos.

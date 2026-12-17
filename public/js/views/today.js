@@ -85,17 +85,15 @@ export function render(root, state, ctx) {
   html.push(`<p class="note">Mantené al menos ${fmtK(FLOOR_MIN_CRC)} (×1,000) en la cuenta principal del BCR — ese piso nunca se toca ni se mueve a los sobres.</p>`);
   html.push('</section>');
 
-  // Tramos de Super (solo el mes actual; meses pasados viven en la pestaña Super).
+  // Super semanal (solo el mes actual; meses pasados viven en la pestaña Super).
   if (isCurrent) {
     const slices = monthSpendBySlice(raw, month, ['Super']);
     const rule = scheme.super.weeklyRule;
-    const today = new Date().getDate();
-    html.push('<section class="card"><h3>Tramos de Super</h3>');
+    html.push('<section class="card"><h3>Super semanal</h3>');
     for (const s of slices) {
-      const isNow = today >= s.slice.start && today <= s.slice.end;
-      html.push(gaugeRow(`${s.slice.label}${isNow ? ' · actual' : ''}`, s.total, rule));
+      html.push(gaugeRow(s.slice.label, s.total, rule));
     }
-    html.push('<p class="note">Los tramos son semanas fijas por días del mes: 1–7, 8–14, 15–21, 22–fin de mes.</p>');
+    html.push('<p class="note">Semana 1: días 1–7 · semana 2: 8–14 · semana 3: 15–21 · semana 4: 22–fin de mes. Si la semana en curso (o las siguientes) está en 0, es porque apenas empieza.</p>');
     html.push('</section>');
   }
 

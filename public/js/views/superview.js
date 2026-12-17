@@ -30,7 +30,6 @@ export function render(root, state) {
 
   const pali = data.pali || [];
   const month = state.month || currentMonthKey();
-  const isCurrent = month === currentMonthKey();
   const monthItems = pali
     .filter((p) => p.fecha.startsWith(`${month}-`))
     .map((p) => ({ ...p, cls: classifyPali(p) }));
@@ -41,16 +40,14 @@ export function render(root, state) {
   const html = [];
   html.push(`<h2 class="page-title">Super · ${esc(fmtMonthLabel(month))}</h2>`);
 
-  // Slices vs the rule.
+  // Super semanal vs la regla.
   const rule = state.settings?.envelopes?.weekly ?? 60000;
   const slices = monthSpendBySlice(data.raw, month, ['Super']);
-  const today = new Date().getDate();
-  html.push('<section class="card"><h3>Tramos</h3>');
+  html.push('<section class="card"><h3>Super semanal</h3>');
   for (const s of slices) {
-    const isNow = isCurrent && today >= s.slice.start && today <= s.slice.end;
-    html.push(gaugeRow(`${s.slice.label}${isNow ? ' · actual' : ''}`, s.total, rule));
+    html.push(gaugeRow(s.slice.label, s.total, rule));
   }
-  html.push('<p class="note">Los tramos son semanas fijas por días del mes: 1–7, 8–14, 15–21, 22–fin de mes — un sábado 31 y un domingo 1 nunca dividen un tramo.</p>');
+  html.push('<p class="note">Semana 1: días 1–7 · semana 2: 8–14 · semana 3: 15–21 · semana 4: 22–fin de mes — un sábado 31 y un domingo 1 nunca dividen una semana. Si la semana en curso está en 0, es porque apenas empieza.</p>');
   html.push('</section>');
 
   // Totales por clase + dona.
