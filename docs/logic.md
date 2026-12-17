@@ -59,9 +59,12 @@ comes from how much of the budget has been spent:
 | >75% | red |
 
 Approaching 100% of the budget turns red to catch attention; overspent stays
-red. Zero/unknown budget is gray ("na"). The same gauge is used for the
-Sobres and the Super slices, so all budget rows are visually unified — each
-also shows the rounded amounts plus a "left"/"over" badge.
+red (restante goes negative). Zero/unknown budget is gray ("na"). The same
+gauge is used for the Sobres and the Super slices, so all budget rows are
+visually unified. Layout is a game loading bar: the label on top, gastado
+left of the bar, restante right of the bar (exact CRC, no rounding).
+The sheet's aggregate "Queda" row is dropped from the gauge list — each row
+already shows its own restante.
 
 ## 6. Sobres (BCR envelope scheme)
 
@@ -78,7 +81,7 @@ One sobre per category; amounts are editable in Settings.
 
 - **Floor**: at least 25,000 CRC stays in the main BCR account; never moved
   into sobres.
-- Every sobre shows an over/under badge against its monthly amount.
+- Every sobre uses the same gauge row (gastado | bar | restante).
 - Known discrepancy: the sheet's semaphore budgets Recibos at 124k (incl. AYA
   30k + SINPE 20k). The app shows both and does not decide — the user does.
 
@@ -129,9 +132,8 @@ keyboard is **not** groceries — the `other` class flags exactly that.
 
 ## 10. Formatting
 
-- Aggregated CRC amounts display in thousands, rounded up
-  (`101,456` → `102k`); transaction-level amounts (events, receipts, single
-  purchases) stay exact: `Intl.NumberFormat('en-US')`, 0 decimals.
+- All CRC amounts display exact, with thousands separators and 0 decimals
+  (`1,234,567`) — no rounding, no "k" scale.
 - Month label `2026-06` → `Jun 2026`; day `2026-12-17` → `Thu, Dec 17`;
   time `2026-06-01T14:35` → `2:35 PM`.
 - Percentages are clamped to 100 for progress bars.

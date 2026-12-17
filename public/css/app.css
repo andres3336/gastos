@@ -561,62 +561,85 @@ body {
   color: var(--green);
 }
 
-/* Over/under badges */
-.badge {
-  font-size: 11px;
+/* Gauge: game-loading-bar layout used by semaphore, sobres and slices.
+   Label on top; gastado left of the bar, restante right of the bar. */
+.gauge-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.gauge-row:last-child {
+  border-bottom: none;
+}
+
+.gauge-label {
+  font-size: 12px;
+}
+
+.gauge-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gauge-num {
+  font-size: 12px;
   font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  min-width: 62px;
 }
 
-.badge-over {
-  background: rgba(231, 76, 60, 0.14);
-  color: var(--red);
+.gauge-num:first-child {
+  text-align: right;
 }
 
-.badge-under {
-  background: rgba(46, 204, 113, 0.14);
-  color: var(--green);
+.gauge-num:last-child {
+  text-align: left;
 }
 
-/* Gauge: spent-based slider used by semaphore, sobres and slices */
-.gauge {
+.gauge-bar {
   position: relative;
-  height: 14px;
-  margin: 2px 8px;
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--card-2);
 }
 
-.gauge-track {
+.gauge-fill {
   position: absolute;
-  top: 50%;
+  top: 0;
+  bottom: 0;
   left: 0;
-  right: 0;
-  height: 5px;
-  transform: translateY(-50%);
-  border-radius: 3px;
-  background: var(--card-2);
+  border-radius: 4px;
+  background: var(--muted);
 }
 
 .gauge-dot {
   position: absolute;
   top: 50%;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   background: var(--muted);
   border: 2px solid var(--card);
 }
 
+.status-green .gauge-fill,
 .status-green .gauge-dot {
   background: var(--green);
 }
 
+.status-yellow .gauge-fill,
 .status-yellow .gauge-dot {
   background: var(--yellow);
 }
 
+.status-red .gauge-fill,
 .status-red .gauge-dot {
   background: var(--red);
 }
