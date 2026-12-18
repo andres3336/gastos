@@ -38,17 +38,21 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   fijo, así que la tarjeta funciona para cualquier mes. Recibos y Ahorros
   quedan fuera: no son consumibles ni tienen tope de control. Sin textos
   helper debajo.
-- **Tarjeta Calendario**: el grid de días (Lun–Dom × semanas, 31 celdas
-  fijas ancladas al día real del 1°) es el **selector**; tres tonos relativos
-  al día de mayor gasto del mes — verde (tranquilo), amarillo (medio), rojo
-  (gasto fuerte), apagada = sin gasto; sin leyenda. Debajo va una **tabla**
-  con todos los movimientos del mes (todo el raw, Recibos incluidos):
-  icono de categoría (SVG inline, ancho fijo), fecha/hora (`12 Dic ·
-  2:35 p. m.`), comercio/descripción y monto exacto. Por defecto **sin
-  filtro**: lista plana, sin agrupar, orden **Z-A por fecha**. Tocar un día
-  del grid **agrupa** ese día (encabezado con la fecha + total del día) y
-  filtra la tabla; aparece el botón **"✕ Quitar filtro"**, que borra el
-  filtro y vuelve a la lista completa. Sin día preseleccionado; días sin
+- **Tarjeta Calendario**: chips de categoría (**Todo · Recibos · Super ·
+  Comida · Viajes · Extras**) que filtran **colores y tabla** a la vez. El
+  grid de días (Lun–Dom × semanas, 31 celdas fijas ancladas al día real del
+  1°) es el selector; tres tonos relativos al día de mayor gasto — verde
+  (tranquilo), amarillo (medio), rojo (gasto fuerte), apagada = sin gasto;
+  sin leyenda. Con **Todo** los colores usan solo consumibles (Recibos no
+  pintan el día); con una categoría, solo esa. Debajo va una **tabla**:
+  con Todo muestra todo el raw del mes; con categoría, solo esa. Icono de
+  categoría (SVG inline, ancho fijo), fecha/hora (`12 Dic · 2:35 p. m.`),
+  detalle `comercio — persona — descripción` (persona con
+  `PERSONA_LABELS`) y monto exacto. Por defecto **sin filtro de día**: lista
+  plana, sin agrupar, orden **Z-A por fecha**. Tocar un día del grid
+  **agrupa** ese día (encabezado con la fecha + total ya filtrado) y filtra
+  la tabla (día + categoría combinados); aparece el botón **"✕ Quitar
+  filtro"**, que limpia solo el día. Sin día preseleccionado; días sin
   movimientos muestran "Sin movimientos ese día."
 - **Tarjeta Recibos**: grid 3×2 de tiles para los servicios (Kolbi,
   Telecable, IPTV, Marvin, CNFL, AYA) — monto grande arriba y comercio

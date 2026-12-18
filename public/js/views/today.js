@@ -26,7 +26,7 @@ import {
   fmtDayLabel,
   fmtDateTimeLabel,
 } from '../../lib/calc.js';
-import { CATEGORIES, CONSUMABLE_CATEGORIES, FIXED_BILLS, FIXED_SAVINGS } from '../../lib/config.js';
+import { CATEGORIES, CATEGORY_ORDER, CONSUMABLE_CATEGORIES, FIXED_BILLS, FIXED_SAVINGS, PERSONA_LABELS } from '../../lib/config.js';
 
 /** Iconos de categoría: SVG inline (no emoji), mismo tamaño para todas. */
 const CAT_ICONS = {
@@ -38,17 +38,19 @@ const CAT_ICONS = {
   _: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
 };
 
-/** Tabla de movimientos (fecha/hora · icono · detalle · monto). */
+/** Tabla de movimientos (fecha/hora · icono · comercio — persona — descripción · monto). */
 function movTable(rows) {
   return `<table class="cal-table"><tbody>${rows.map((r) => {
     const meta = CATEGORIES[r.categoria] || {};
-    const where = r.comercio || r.descripcion || '—';
-    const extra = r.comercio && r.descripcion ? ` <span class="muted">— ${esc(r.descripcion)}</span>` : '';
+    const detail = [r.comercio, PERSONA_LABELS[r.persona] || r.persona, r.descripcion]
+      .map((v) => (v ? String(v).trim() : ''))
+      .filter(Boolean)
+      .join(' — ') || '—';
     const [datePart, timePart = ''] = fmtDateTimeLabel(r.fecha).split(' · ');
     return `<tr>
       <td class="ct-icon"><span class="cat-icon" style="color:${meta.color || 'var(--muted)'}">${CAT_ICONS[r.categoria] || CAT_ICONS._}</span></td>
       <td class="ct-fecha"><span class="ct-d">${esc(datePart)}</span><span class="ct-t">${esc(timePart)}</span></td>
-      <td class="ct-detalle">${esc(where)}${extra}</td>
+      <td class="ct-detalle">${esc(detail)}</td>
       <td class="ct-monto">${fmtCRC(r.monto)}</td>
     </tr>`;
   }).join('')}</tbody></table>`;
@@ -159,61 +161,84 @@ export function render(root, state, ctx) {
     }
   }
 
-  // Calendario: el grid de días es el selector y abajo va la tabla con todo
-  // el raw del mes. Por defecto no hay filtro (lista plana, sin agrupar) y el
-  // orden es Z-A por fecha. Tocar un día agrupa ese día (encabezado + total)
-  // y filtra la tabla; "Quitar filtro" vuelve a la lista completa. Los tonos
-  // de las celdas son relativos al día de mayor gasto (todo el raw).
-  const grid = calendarGrid(month, monthDayTotals(raw, month));
+  // Calendario: chips de categoría + grid de días como selector + tabla.
+  // Por defecto "Todo": los colores usan solo consumibles (los Recibos no
+  // pintan el día, como antes) y la tabla muestra todo el raw. Elegir una
+  // categoría filtra colores (3 tonos relativos al máximo de esa categoría)
+  // y tabla a la vez. Tocar un día agrupa (encabezado + total ya filtrado) y
+  // filtra por día; "Quitar filtro" limpia solo el día.
   const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  const tagCats = [null, ...CATEGORY_ORDER];
   html.push(`<section class="card"><h3>Calendario</h3>
+    <div class="cal-tags" id="cal-tags">${tagCats.map((c) => {
+      const label = c === null ? 'Todo' : (CATEGORIES[c]?.label || c);
+      return `<button type="button" class="cal-tag${c === null ? ' active' : ''}" data-cat="${c ?? ''}">${esc(label)}</button>`;
+    }).join('')}</div>
     <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
-    <div class="cal-grid">
-      ${grid.map((c) => {
-        const cls = c.empty ? 'cal-cell empty' : `cal-cell lv${c.level}`;
-        const dayAttr = c.empty ? '' : ` data-day="${c.day}"`;
-        return `<button type="button" class="${cls}"${dayAttr}>${c.day ?? ''}</button>`;
-      }).join('')}
-    </div>
+    <div class="cal-grid" id="cal-grid"></div>
     <div id="cal-filter"></div>
     <div id="cal-table"></div>
   </section>`);
 
   root.innerHTML = html.join('');
 
+  const tagsEl = root.querySelector('#cal-tags');
+  const gridEl = root.querySelector('#cal-grid');
   const filterEl = root.querySelector('#cal-filter');
   const tableEl = root.querySelector('#cal-table');
+  let catSel = null;       // null = Todo
   let selectedDay = null;
+
+  const tableCats = () => (catSel ? [catSel] : null);
+  const colorCats = () => (catSel ? [catSel] : CONSUMABLE_CATEGORIES);
+
+  const renderGrid = () => {
+    const grid = calendarGrid(month, monthDayTotals(raw, month, colorCats()));
+    gridEl.innerHTML = grid.map((c) => {
+      if (c.empty) return '<button type="button" class="cal-cell empty"></button>';
+      const selCls = c.day === selectedDay ? ' sel' : '';
+      return `<button type="button" class="cal-cell lv${c.level}${selCls}" data-day="${c.day}">${c.day}</button>`;
+    }).join('');
+  };
 
   const renderTable = () => {
     if (selectedDay === null) {
       filterEl.innerHTML = '';
-      const rows = monthRows(raw, month);
+      const rows = monthRows(raw, month, null, tableCats());
       tableEl.innerHTML = rows.length ? movTable(rows) : '<p class="note">Sin movimientos ese mes.</p>';
       return;
     }
-    const rows = monthRows(raw, month, selectedDay);
+    const rows = monthRows(raw, month, selectedDay, tableCats());
     const total = rows.reduce((s, r) => s + (r.monto || 0), 0);
     const dayKey = `${month}-${String(selectedDay).padStart(2, '0')}`;
     filterEl.innerHTML = '<button type="button" class="filter-chip" id="cal-clear">✕ Quitar filtro</button>';
     filterEl.querySelector('#cal-clear').addEventListener('click', () => {
       selectedDay = null;
-      root.querySelectorAll('.cal-cell').forEach((b) => b.classList.remove('sel'));
+      renderGrid();
       renderTable();
     });
     const head = `<div class="cal-day-head"><span>${esc(fmtDayLabel(dayKey))}</span><strong>${fmtCRC(total)}</strong></div>`;
     tableEl.innerHTML = head + (rows.length ? movTable(rows) : '<p class="note">Sin movimientos ese día.</p>');
   };
 
-  root.querySelectorAll('.cal-cell[data-day]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      selectedDay = Number(btn.dataset.day);
-      root.querySelectorAll('.cal-cell').forEach((b) => b.classList.remove('sel'));
-      btn.classList.add('sel');
-      renderTable();
-    });
+  tagsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.cal-tag');
+    if (!btn) return;
+    catSel = btn.dataset.cat || null;
+    tagsEl.querySelectorAll('.cal-tag').forEach((b) => b.classList.toggle('active', b === btn));
+    renderGrid();
+    renderTable();
   });
 
+  gridEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.cal-cell[data-day]');
+    if (!btn) return;
+    selectedDay = Number(btn.dataset.day);
+    renderGrid();
+    renderTable();
+  });
+
+  renderGrid();
   renderTable();
 
   root.querySelector('#month-prev')?.addEventListener('click', () => {

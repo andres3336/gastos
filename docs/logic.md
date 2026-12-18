@@ -147,15 +147,19 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 
 ## 9. Movimientos del mes (tabla del calendario)
 
-- La tabla del calendario lista **todo el raw** del mes (Recibos incluidos),
-  con `monthRows`: filas del mes ordenadas **Z-A por `fecha`** (más reciente
-  primero). Sin filtro ni agrupación por defecto.
+- La tabla del calendario lista el raw del mes, con `monthRows`: filas del
+  mes ordenadas **Z-A por `fecha`** (más reciente primero) y filtradas por
+  categoría cuando hay un chip activo. Con el chip **Todo** no hay filtro de
+  categoría (todo el raw, Recibos incluidos). Sin agrupación por defecto.
 - Cada fila: icono de categoría (SVG inline de ancho fijo), fecha/hora
-  (`12 Dic · 2:35 p. m.` desde el `fecha` normalizado), comercio — descripción
-  y monto exacto en CRC.
-- Tocar un día del grid filtra a ese día (`monthRows(rows, month, day)`),
-  agrupa con un encabezado (día + total) y muestra el botón "Quitar filtro",
-  que limpia la selección y vuelve a la lista completa.
+  (`12 Dic · 2:35 p. m.` desde el `fecha` normalizado), detalle
+  `comercio — persona — descripción` (partes vacías se omiten; persona vía
+  `PERSONA_LABELS`, fallback al valor crudo) y monto exacto en CRC.
+- Los chips **Todo / Recibos / Super / Comida / Viajes / Extras** filtran
+  tabla y colores del grid a la vez. Tocar un día filtra además por día
+  (`monthRows(rows, month, day, [categoria])` — ambos filtros se combinan),
+  agrupa con un encabezado (día + total ya filtrado) y muestra "Quitar
+  filtro", que limpia solo el día; el chip de categoría se mantiene.
 - Días sin movimientos muestran "Sin movimientos ese día."; meses sin
   movimientos, "Sin movimientos ese mes."
 
@@ -202,23 +206,26 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 
 - El grid de días es el selector (Lun–Dom, anclado al día real del 1°; la
   grilla siempre tiene las celdas del mes real y rellena con vacías).
-- Cada celda suma **todo el gasto del raw** de ese día (Recibos incluidos,
-  para que coincida con la tabla). **Tres tonos** relativos al día de mayor
-  gasto del mes (`max`): sin gasto = celda apagada, `< 15% del max` = verde
-  (tranquilo), `15–50%` = amarillo (medio), `≥ 50%` = rojo (día fuerte).
-- Debajo, la tabla de datos con todo el raw del mes, Z-A por fecha; sin
-  filtro ni agrupación por defecto (ver §9).
-- Tocar una celda filtra la tabla a ese día, muestra el encabezado con la
-  fecha y el total del día, y el botón "Quitar filtro" (limpia la selección).
+- Chips de categoría: **Todo** (por defecto) colorea solo con consumibles
+  (Recibos no pintan el día, como antes); una categoría colorea solo con
+  esa. **Tres tonos** relativos al día de mayor gasto de la selección
+  (`max`): sin gasto = celda apagada, `< 15% del max` = verde (tranquilo),
+  `15–50%` = amarillo (medio), `≥ 50%` = rojo (día fuerte).
+- Debajo, la tabla de datos (ver §9); con Todo muestra todo el raw del mes,
+  con una categoría solo esa; Z-A por fecha, sin agrupación por defecto.
+- Tocar una celda filtra la tabla a ese día (combinado con el chip), muestra
+  el encabezado con la fecha y el total filtrado, y el botón "Quitar filtro"
+  (limpia solo el día).
 - Sigue la navegación de mes (por defecto, el mes actual).
 
 ## 14. Recibos del mes (checklist de servicios)
 
 - Los recibos no son consumibles: no entran en el KPI ni en Consumo mensual.
-  En el calendario siguen la regla del raw (pintan el día y aparecen en la
-  tabla, que muestra todo). Su tracking es una **checklist** en Hoy,
-  alimentada por `FIXED_BILLS` (const en `lib/config.js`): Kolbi 5,
-  Telecable 6, IPTV 7, Marvin 10, CNFL 11, AYA 20.
+  En el calendario no pintan el día (los colores de "Todo" son solo
+  consumibles), pero sí aparecen en la tabla cuando el chip es Todo. Su
+  tracking es una **checklist** en Hoy, alimentada por `FIXED_BILLS`
+  (const en `lib/config.js`): Kolbi 5, Telecable 6, IPTV 7, Marvin 10,
+  CNFL 11, AYA 20.
 - `dia` es un estimado del día de facturación; el límite real es `dia + 3`
   (3 días de gracia).
 - Estados del mes actual: **pagado** (hay fila Recibos que matchea en el

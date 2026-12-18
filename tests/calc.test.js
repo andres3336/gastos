@@ -245,6 +245,18 @@ describe('monthRows', () => {
     expect(day[0]).toMatchObject({ categoria: 'Comida' });
     expect(day[1]).toMatchObject({ categoria: 'Recibos' });
   });
+
+  test('monthRows can filter categories (calendar tag + day combined)', () => {
+    const rows = [
+      row('Super', '2026-06-07T12:00', 5000),
+      row('Recibos', '2026-06-07T14:00', 27677),
+      row('Super', '2026-06-08T12:00', 3000),
+    ];
+    expect(monthRows(rows, '2026-06', null, ['Super'])).toHaveLength(2);
+    const day = monthRows(rows, '2026-06', 7, ['Super']);
+    expect(day).toHaveLength(1);
+    expect(day[0].categoria).toBe('Super');
+  });
 });
 
 describe('billCheck', () => {
