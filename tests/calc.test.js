@@ -18,8 +18,6 @@ import {
   billCheck,
   billAverage,
   estimatedBillDate,
-  savingsCycle,
-  savingsTotals,
   monthSpend,
   spendSince,
   groupByMonth,
@@ -261,6 +259,17 @@ describe('billCheck', () => {
   test('past months show no-pagado when unpaid', () => {
     expect(billCheck(rows, '2026-12', { comercio: 'AYA', dia: 20 }, null).estado).toBe('no-pagado');
   });
+
+  test('matches savings entries by descripcion and persona', () => {
+    const rows = [
+      row('Recibos', '2026-12-01T12:00', 300000, { comercio: 'Ahorros', descripcion: 'Carro', persona: 'Andres' }),
+      row('Recibos', '2026-12-01T12:00', 8333, { comercio: 'Ahorros', descripcion: 'Marchamo', persona: 'Doris' }),
+    ];
+    const marchamoAndres = { comercio: 'Ahorros', descripcion: 'Marchamo', persona: 'Andres', dia: 1 }; // límite 4
+    expect(billCheck(rows, '2026-12', { comercio: 'Ahorros', descripcion: 'Carro', persona: 'Andres', dia: 1 }, 17).estado).toBe('pagado');
+    expect(billCheck(rows, '2026-12', marchamoAndres, 4).estado).toBe('pendiente');
+    expect(billCheck(rows, '2026-12', marchamoAndres, 17).estado).toBe('atrasado');
+  });
 });
 
 describe('billAverage and estimatedBillDate', () => {
@@ -272,41 +281,30 @@ describe('billAverage and estimatedBillDate', () => {
     row('Recibos', '2026-11-01T12:00', 10560, { comercio: 'Kolbi' }),
   ];
 
-  test('averages the last 3 receipts of the comercio', () => {
-    expect(billAverage(rows, 'Telecable', '2026-12')).toBe(29344); // (27677+29677+30677)/3
+  test('averages the last 3 payments of the bill', () => {
+    expect(billAverage(rows, { comercio: 'Telecable' }, '2026-12')).toBe(29344); // (27677+29677+30677)/3
   });
 
   test('averages what exists when fewer than 3', () => {
-    expect(billAverage(rows, 'Kolbi', '2026-12')).toBe(10560);
+    expect(billAverage(rows, { comercio: 'Kolbi' }, '2026-12')).toBe(10560);
   });
 
-  test('returns null without receipts', () => {
-    expect(billAverage(rows, 'AYA', '2026-12')).toBeNull();
+  test('returns null without payments', () => {
+    expect(billAverage(rows, { comercio: 'AYA' }, '2026-12')).toBeNull();
+  });
+
+  test('averages savings motivos separately by persona', () => {
+    const savings = [
+      row('Recibos', '2026-11-01T12:00', 300000, { comercio: 'Ahorros', descripcion: 'Carro', persona: 'Andres' }),
+      row('Recibos', '2026-12-01T12:00', 300000, { comercio: 'Ahorros', descripcion: 'Carro', persona: 'Andres' }),
+      row('Recibos', '2026-12-01T12:00', 8333, { comercio: 'Ahorros', descripcion: 'Marchamo', persona: 'Doris' }),
+    ];
+    expect(billAverage(savings, { comercio: 'Ahorros', descripcion: 'Carro', persona: 'Andres' }, '2026-12')).toBe(300000);
+    expect(billAverage(savings, { comercio: 'Ahorros', descripcion: 'Marchamo', persona: 'Doris' }, '2026-12')).toBe(8333);
   });
 
   test('estimated date uses the sheet raw format at 10:00 AM', () => {
     expect(estimatedBillDate('2026-12', 20)).toBe('12/20/26 10:00 AM');
-  });
-});
-
-describe('savings (registro real)', () => {
-  test('savingsCycle: December is month 1 of the next year', () => {
-    expect(savingsCycle('2026-12')).toEqual({ cycleYear: 2027, index: 1, start: '2026-12' });
-    expect(savingsCycle('2027-06')).toEqual({ cycleYear: 2027, index: 7, start: '2026-12' });
-    expect(savingsCycle('2027-01')).toEqual({ cycleYear: 2027, index: 2, start: '2026-12' });
-  });
-
-  test('savingsTotals sums deposits per motivo within the cycle', () => {
-    const rows = [
-      row('Ahorros', '2026-12-01T12:00', 300000, { comercio: 'Auto', persona: 'Andres' }),
-      row('Ahorros', '2027-01-15T12:00', 25000, { comercio: 'Auto', persona: 'Andres', descripcion: 'Abono Extraordinario' }),
-      row('Ahorros', '2025-11-01T12:00', 99999, { comercio: 'Auto', persona: 'Andres' }), // ciclo anterior → no cuenta
-      row('Ahorros', '2026-12-01T12:00', 8333, { comercio: 'Marchamo', persona: 'Doris' }),
-    ];
-    const totals = savingsTotals(rows, '2027-01');
-    expect(totals).toHaveLength(2);
-    expect(totals.find((t) => t.motivo === 'Auto' && t.persona === 'Andres').total).toBe(325000);
-    expect(totals.find((t) => t.motivo === 'Marchamo' && t.persona === 'Doris').total).toBe(8333);
   });
 });
 

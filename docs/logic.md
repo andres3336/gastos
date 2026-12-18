@@ -206,45 +206,36 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - Tocar una celda muestra el detalle del día (fecha + monto exacto en CRC).
 - Sigue la navegación de mes (por defecto, el mes actual).
 
-## 14. Recibos del mes (checklist de pagos fijos)
+## 14. Recibos del mes (checklist unificada: servicios + ahorros)
 
 - Los recibos no son consumibles: no pintan el calendario ni el detalle del
-  día. Su tracking es una **checklist** en Hoy, alimentada por
-  `FIXED_BILLS` (const en `lib/config.js`): Kolbi 5, Telecable 6, IPTV 7,
+  día. Su tracking es una **checklist única** en Hoy, alimentada por
+  `FIXED_BILLS` (const en `lib/config.js`).
+- **Servicios** (match por `comercio`): Kolbi 5, Telecable 6, IPTV 7,
   Marvin 10, CNFL 11, AYA 20.
+- **Ahorros = recibos que te pagás a vos mismo** (match por
+  `comercio = Ahorros` + `descripcion` = motivo + `persona`): Carro, ASEIBM,
+  Marchamo (Andres y Doris) y Aguinaldos (Mari y Marvin), todos con
+  `dia: 1` — primero te pagás a vos, después los servicios. Cuando un motivo
+  se convierta en préstamo real (ej. el carro), la fila no cambia: cambia el
+  monto y a quién se le paga, no la lógica.
 - `dia` es un estimado del día de facturación; el límite real es `dia + 3`
   (3 días de gracia).
-- Estados del mes actual: **pagado** (hay fila Recibos del comercio en el
+- Estados del mes actual: **pagado** (hay fila Recibos que matchea en el
   mes), **pendiente** (hoy ≤ día+3), **atrasado** (hoy > día+3). Meses
   pasados: pagado / no pagado.
-- Formato de fila: `icono | datetime | comercio | monto`.
+- Formato de fila: `icono | datetime | nombre | monto`.
   - Pagado: ✓ verde, con el `fechaRaw` real del sheet (`MM/DD/YY HH:mm tt`)
     y el monto real.
   - Pendiente/atrasado: ✗ (amarillo/rojo), fecha estimada = día del
     `FIXED_BILLS` a las 10:00 AM (`12/20/26 10:00 AM`) y monto
-    **estimado = promedio de los últimos 3 recibos del comercio**
-    (`≈ 24,500`) — los constantes dan siempre lo mismo, los variables se
-    ajustan solos.
+    **estimado = promedio de los últimos 3 pagos del mismo bill** (los
+    constantes dan siempre lo mismo, los variables se ajustan solos).
 - El monto no importa — es lo que es; solo importa que esté al día.
 
-## 15. Ahorros del mes (registro real + meta)
+## 15. Sobras del mes (meses cerrados)
 
-- **Registro real**: el usuario registra cada depósito en el raw como
-  `Categoria = Ahorros`, con el **motivo en Comercio** (Auto, Marchamo,
-  Aguinaldo, ASEIBM, Extra…), la persona en Persona y el tipo en Descripción
-  ("Ahorro Regular" / "Abono Extraordinario"). Una fila por depósito.
-- **Ciclo de ahorro dic → nov**: diciembre es el mes 1 del año siguiente
-  (`savingsCycle`), así el pote está completo en noviembre, listo para la
-  temporada de marchamo/aguinaldo/navidad.
-- **Acumulado real** = suma de los depósitos del motivo dentro del ciclo
-  (`savingsTotals`, agrupado por motivo+persona). Incluye abonos
-  extraordinarios.
-- **Meta** = mensual (columna Mensual del sheet, ×1,000) × mes del ciclo.
-- La tarjeta muestra **solo el acumulado real** por fila, con estado:
-  ✓ verde al día (real ≥ meta), ✗ amarillo si vas atrás (la meta se usa solo
-  para el estado, no se muestra). La fecha de la fila es la del último
-  depósito del motivo.
-- **Sobras para abonos extraordinarios** (solo meses cerrados): por
-  categoría consumible con `Tope − gastado > 0`, muestra cuánto sobró para
-  mover a un sobre y registrarlo como Abono Extraordinario — plata con nombre
-  no se gasta.
+- Por categoría consumible con `Tope − gastado > 0`, muestra cuánto sobró
+  para mover a un sobre. El ahorro ya está cubierto como recibo fijo, así
+  que las sobras son plata libre con nombre pendiente: plata con nombre no
+  se gasta.

@@ -22,8 +22,6 @@ import {
   billCheck,
   billAverage,
   estimatedBillDate,
-  savingsCycle,
-  savingsTotals,
   fmtMonthLabel,
   fmtDayLabel,
 } from '../../lib/calc.js';
@@ -92,13 +90,15 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope.</p>');
   html.push('</section>');
 
-  // Recibos del mes: filas icono | datetime | comercio | monto.
+  // Recibos del mes: filas icono | datetime | nombre | monto — servicios y
+  // ahorros en una sola lista (los ahorros son recibos que te pagás a vos).
   const todayDay = isCurrent ? new Date().getDate() : null;
   html.push('<section class="card"><h3>Recibos del mes</h3>');
   for (const bill of FIXED_BILLS) {
+    const billName = bill.descripcion ? `${bill.descripcion} ${bill.persona}` : bill.comercio;
     const check = billCheck(raw, month, bill, todayDay);
     const est = estimatedBillDate(month, bill.dia);
-    const avg = billAverage(raw, bill.comercio, month);
+    const avg = billAverage(raw, bill, month);
     let icon;
     let dateText;
     let nameText;
@@ -108,25 +108,25 @@ export function render(root, state, ctx) {
       icon = '✓';
       cls = 'bill-ok';
       dateText = check.pago.fechaRaw;
-      nameText = bill.comercio;
+      nameText = billName;
       montoText = fmtCRC(check.pago.monto);
     } else if (check.estado === 'pendiente') {
       icon = '✗';
       cls = 'bill-pend';
       dateText = est;
-      nameText = `${bill.comercio} [estimado]`;
+      nameText = `${billName} [estimado]`;
       montoText = `≈ ${avg === null ? '—' : fmtCRC(avg)}`;
     } else if (check.estado === 'atrasado') {
       icon = '✗';
       cls = 'bill-late';
       dateText = est;
-      nameText = `${bill.comercio} [estimado]`;
+      nameText = `${billName} [estimado]`;
       montoText = `≈ ${avg === null ? '—' : fmtCRC(avg)}`;
     } else {
       icon = '✗';
       cls = 'bill-nopay';
       dateText = '—';
-      nameText = bill.comercio;
+      nameText = billName;
       montoText = '—';
     }
     html.push(`<div class="bill-row ${cls}">
@@ -136,63 +136,19 @@ export function render(root, state, ctx) {
       <span class="bill-monto">${esc(montoText)}</span>
     </div>`);
   }
-  html.push('<p class="note">Pagado = fecha y monto reales del sheet. [estimado] = día de facturación estimado (10:00 AM) y promedio de los últimos 3 recibos. Amarillo = dentro del límite (día+3) · rojo = atrasado.</p>');
-  html.push('</section>');
-
-  // Ahorros del mes: acumulado REAL del registro manual (categoría Ahorros
-  // en el raw, motivo en Comercio) dentro del ciclo dic→nov, vs la meta
-  // (mensual × mes del ciclo) del sheet.
-  const ciclo = savingsCycle(month);
-  const metas = (data.calculos?.sobres || []).filter((s) => s.sobre === 'Ahorros');
-  const reales = savingsTotals(raw, month);
-  html.push(`<section class="card"><h3>Ahorros del mes · ciclo ${ciclo.cycleYear}</h3>`);
-  const seen = new Set();
-  const filas = [];
-  for (const m of metas) {
-    const real = reales.find((r) => r.motivo === m.descripcion && r.persona === m.persona);
-    if (real) seen.add(`${real.motivo}|${real.persona}`);
-    filas.push({
-      motivo: m.descripcion,
-      persona: m.persona,
-      meta: m.mensual,
-      real: real ? real.total : 0,
-      lastRaw: real ? real.lastRaw : null,
-    });
-  }
-  for (const r of reales) {
-    if (!seen.has(`${r.motivo}|${r.persona}`)) {
-      filas.push({ motivo: r.motivo, persona: r.persona, meta: null, real: r.total, lastRaw: r.lastRaw });
-    }
-  }
-  if (filas.length) {
-    for (const f of filas) {
-      const alDia = f.meta === null || f.real >= f.meta;
-      const cls = alDia ? 'bill-ok' : 'bill-pend';
-      const icon = alDia ? '✓' : '✗';
-      const montoText = fmtCRC(f.real);
-      html.push(`<div class="bill-row ${cls}">
-        <span class="bill-icon">${icon}</span>
-        <span class="bill-date">${esc(f.lastRaw || '—')}</span>
-        <span class="bill-name">${esc(`${f.motivo} ${f.persona}`)}</span>
-        <span class="bill-monto">${esc(montoText)}</span>
-      </div>`);
-    }
-    html.push('<p class="note">Acumulado real del ciclo (registro manual, incluye abonos extraordinarios). Verde = al día con la meta · amarillo = vas atrás.</p>');
-  } else {
-    html.push('<p class="empty">Sin filas de ahorros todavía.</p>');
-  }
+  html.push('<p class="note">Pagado = fecha y monto reales del sheet. [estimado] = día de facturación estimado (10:00 AM) y promedio de los últimos 3 pagos. Amarillo = dentro del límite (día+3) · rojo = atrasado. Los ahorros se pagan el 1°: primero vos, después los servicios.</p>');
   html.push('</section>');
 
   // Sobras del mes (solo meses cerrados): lo que sobró del Tope por
-  // categoría, disponible para abonos extraordinarios.
+  // categoría consumible, disponible para mover a un sobre.
   if (!isCurrent) {
     const sobras = consumo.filter((r) => r.restante > 0);
     if (sobras.length) {
-      html.push('<section class="card"><h3>Sobras para abonos extraordinarios</h3>');
+      html.push('<section class="card"><h3>Sobras para mover a un sobre</h3>');
       for (const s of sobras) {
         html.push(`<div class="row-main"><span>${esc(s.categoria)}</span><span class="row-value delta-down">+${fmtCRC(s.restante)}</span></div>`);
       }
-      html.push('<p class="note">Lo que sobró del Tope este mes: movelo al sobre que querás y registralo en el sheet como Abono Extraordinario (Ahorros). Plata con nombre no se gasta.</p>');
+      html.push('<p class="note">Lo que sobró del Tope este mes — movelo al sobre que querás. El ahorro ya está cubierto como recibo fijo.</p>');
       html.push('</section>');
     }
   }

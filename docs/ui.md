@@ -47,19 +47,16 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   categoría, comercio/descripción y monto exacto). En el mes actual se
   preselecciona hoy; días sin movimientos muestran "Sin movimientos ese
   día". El detalle del día solo lista consumibles (Recibos queda fuera).
-- **Tarjeta Recibos del mes**: filas `icono | datetime | comercio | monto`
-  para los pagos fijos (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) — ✓ verde
-  con fecha y monto reales del sheet cuando está pagado; ✗ con fecha
-  estimada (`12/20/26 10:00 AM`) y monto estimado (promedio de los últimos 3
-  recibos) cuando no; amarillo = dentro del límite (día+3), rojo = atrasado;
-  en meses pasados pagado/no pagado.
-- **Tarjeta Ahorros del mes · ciclo AAAA**: **solo el acumulado real** del
-  registro manual (categoría Ahorros en el raw, motivo en Comercio) — `✓ |
-  fecha último depósito | Auto Andres | 300,000`; la meta (mensual × mes del
-  ciclo dic→nov) define solo el estado: verde al día / amarillo atrás.
-- **Tarjeta Sobras para abonos extraordinarios** (meses cerrados): categorías
-  consumibles con Tope − gastado > 0, para mover a un sobre y registrarlo en
-  el sheet.
+- **Tarjeta Recibos del mes** (checklist única: servicios + ahorros): filas
+  `icono | datetime | nombre | monto` — los servicios por comercio (Kolbi,
+  Telecable, IPTV, Marvin, CNFL, AYA) y los ahorros como recibos que te
+  pagás a vos (`Ahorros` + motivo + persona: Carro Andres, Marchamo
+  Andres/Doris, Aguinaldo Mari/Marvin, ASEIBM, todos el día 1) — ✓ verde con
+  fecha y monto reales del sheet; ✗ con fecha estimada (día a las 10:00 AM)
+  y monto ≈ promedio de los últimos 3 pagos; amarillo = dentro del límite
+  (día+3), rojo = atrasado; meses pasados pagado/no pagado.
+- **Tarjeta Sobras para mover a un sobre** (meses cerrados): categorías
+  consumibles con Tope − gastado > 0.
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,
