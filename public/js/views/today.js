@@ -21,9 +21,9 @@ import {
   monthProgress,
   billCheck,
   billAverage,
-  estimatedBillDate,
   savingsCycle,
   savingsAccumulated,
+  savingsStatus,
   fmtMonthLabel,
   fmtDayLabel,
 } from '../../lib/calc.js';
@@ -109,48 +109,20 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Barra llena = pagado · vacía = pendiente. La rayita marca el día límite (día ÷ 31). Montos en escala de miles (×1,000). Amarillo = dentro del límite (día+3) · rojo = atrasado.</p>');
   html.push('</section>');
 
-  // Ahorros del mes: mismo checklist, pero el monto es el ACUMULADO del
-  // ciclo dic→nov (suma de todos los pagos del motivo).
+  // Ahorros del mes: barras con progreso del ciclo (n/12). Barra = acumulado
+  // real vs meta anual del sheet; rayita = mes del ciclo; colores invertidos
+  // (adelantarse es bueno).
   const ciclo = savingsCycle(month);
+  const metas = (data.calculos?.sobres || []).filter((s) => s.sobre === 'Ahorros');
   html.push(`<section class="card"><h3>Ahorros del mes · ciclo ${ciclo.cycleYear}</h3>`);
   for (const bill of FIXED_SAVINGS) {
-    const billName = `${bill.descripcion} ${bill.persona}`;
-    const check = billCheck(raw, month, bill, todayDay);
     const acumulado = savingsAccumulated(raw, bill, month);
-    const est = estimatedBillDate(month, bill.dia);
-    let icon;
-    let dateText;
-    let nameText;
-    let cls;
-    if (check.estado === 'pagado') {
-      icon = '✓';
-      cls = 'bill-ok';
-      dateText = check.pago.fechaRaw;
-      nameText = billName;
-    } else if (check.estado === 'pendiente') {
-      icon = '✗';
-      cls = 'bill-pend';
-      dateText = est;
-      nameText = `${billName} [estimado]`;
-    } else if (check.estado === 'atrasado') {
-      icon = '✗';
-      cls = 'bill-late';
-      dateText = est;
-      nameText = `${billName} [estimado]`;
-    } else {
-      icon = '✗';
-      cls = 'bill-nopay';
-      dateText = '—';
-      nameText = billName;
-    }
-    html.push(`<div class="bill-row ${cls}">
-      <span class="bill-icon">${icon}</span>
-      <span class="bill-date">${esc(dateText)}</span>
-      <span class="bill-name">${esc(nameText)}</span>
-      <span class="bill-monto">${fmtCRC(acumulado)}</span>
-    </div>`);
+    const meta = metas.find((m) => m.descripcion === (bill.meta || bill.descripcion) && m.persona === bill.persona);
+    const anual = meta ? meta.anual : null;
+    const status = savingsStatus(acumulado, anual, ciclo.index / 12);
+    html.push(gaugeRow(`${bill.descripcion} ${bill.persona}`, acumulado, anual, ciclo.index / 12, { key: status.key }));
   }
-  html.push('<p class="note">Acumulado del ciclo dic→nov (dic = mes 1): suma de todos los pagos del motivo. El check marca si este mes ya te lo pagaste.</p>');
+  html.push('<p class="note">Barra = acumulado real vs meta anual del ciclo (×1,000). La rayita marca el mes del ciclo (n/12). Verde = al día o adelantado · amarillo = levemente atrás · rojo = muy atrás.</p>');
   html.push('</section>');
 
   // Sobras del mes (solo meses cerrados): lo que sobró del Tope por

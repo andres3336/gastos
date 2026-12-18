@@ -45,7 +45,7 @@ pantalla de inicio con Chrome.
 | FR-11 | **PWA**: instalable en Chrome de Android (manifest, íconos 192/512 + maskable), service worker con precache del shell y stale-while-revalidate para los datos, de modo que la app anclada funciona sin conexión con la última copia. |
 | FR-12 | Mostrar el estado de sincronización: última actualización, estado sin conexión, banners de error y de datos viejos. |
 | FR-13 | **Recibos del mes**: mismo componente que Consumo mensual — una barra por servicio (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) con barra binaria (0% pendiente / 100% pagado), data-label con el monto pagado dentro y total en escala ×1,000 (real si pagado, estimado = promedio de los últimos 3 pagos si pendiente); rayita en el día límite (día ÷ 31); verde pagado / amarillo dentro del límite (día+3) / rojo atrasado / muted meses pasados. Los recibos no aparecen en el calendario de gasto ni en el detalle del día (no son consumibles). |
-| FR-14 | **Ahorros del mes · ciclo AAAA**: mismo checklist para los motivos (`Ahorros` + motivo + persona: Carro, ASEIBM, Marchamo Andres/Doris, Aguinaldo Mari/Marvin, día 1) con el monto = acumulado del ciclo dic→nov (suma de todos los pagos del motivo; diciembre = mes 1, reinicio anual). |
+| FR-14 | **Ahorros del mes · ciclo AAAA**: mismas barras que Consumo mensual para los motivos (`Ahorros` + motivo + persona: Carro, ASEIBM, Marchamo Andres/Doris, Aguinaldo Mari/Marvin, día 1) — progreso = acumulado real (ciclo dic→nov) ÷ meta anual del sheet, data-label = acumulado, total = meta anual (×1,000), rayita en el mes del ciclo (n/12); verde al día o adelantado / amarillo levemente atrás / rojo muy atrás. El motivo del raw se mapea al sheet con `meta` (Carro ↔ Auto). |
 
 ## Requisitos no funcionales
 

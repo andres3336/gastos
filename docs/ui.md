@@ -53,10 +53,12 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   (real si pagado, estimado si pendiente); rayita en el día límite
   (día ÷ 31); verde pagado / amarillo dentro del límite (día+3) / rojo
   atrasado.
-- **Tarjeta Ahorros del mes · ciclo AAAA**: mismo checklist para los
-  motivos (`Ahorros` + motivo + persona: Carro Andres, ASEIBM, Marchamo
-  Andres/Doris, Aguinaldo Mari/Marvin, día 1) pero el monto es el
-  **acumulado del ciclo dic→nov** (suma de todos los pagos del motivo).
+- **Tarjeta Ahorros del mes · ciclo AAAA**: mismas barras que Consumo
+  mensual para los motivos (`Ahorros` + motivo + persona: Carro Andres,
+  ASEIBM, Marchamo Andres/Doris, Aguinaldo Mari/Marvin, día 1) — progreso =
+  acumulado real ÷ meta anual del sheet, data-label = acumulado, total =
+  meta anual (×1,000); rayita en el mes del ciclo (n/12); verde al día o
+  adelantado / amarillo levemente atrás / rojo muy atrás.
 - **Tarjeta Sobras para mover a un sobre** (meses cerrados): categorías
   consumibles con Tope − gastado > 0.
 

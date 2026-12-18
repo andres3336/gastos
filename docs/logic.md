@@ -227,21 +227,25 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
   estado: pagado verde · pendiente amarillo · atrasado rojo · meses pasados
   sin pagar muted.
 
-## 15. Ahorros del mes (checklist con acumulado)
+## 15. Ahorros del mes (barras con progreso del ciclo)
 
 - Los ahorros son **recibos que te pagás a vos mismo**: filas Recibos con
   `comercio = Ahorros`, motivo en `descripcion` y dueño en `persona`
   (Carro, ASEIBM, Marchamo Andres/Doris, Aguinaldo Mari/Marvin), siempre el
   día 1. Cuando un motivo se convierta en préstamo real (ej. el carro), la
   fila no cambia: cambia el monto y a quién se le paga, no la lógica.
-- Mismo checklist que Recibos (✓ pagado / ✗ pendiente / atrasado, límite
-  día+3), pero el **monto mostrado es el acumulado del ciclo**: la suma de
-  todos los pagos del motivo+persona dentro del ciclo dic→nov
-  (`savingsAccumulated`). Diciembre es el mes 1 del año siguiente
-  (`savingsCycle`): el pote queda completo en noviembre, listo para la
-  temporada de marchamo/aguinaldo/navidad. Filas anteriores al ciclo no
-  cuentan (reinicio anual).
-- Pendiente = muestra lo acumulado hasta ahora, sin el mes que falta.
+- Representación: **mismas barras que Consumo mensual** — el progreso es
+  `acumulado real / meta anual` (columna Anual del sheet, ×1,000), el
+  data-label es el acumulado y el total la meta anual. La rayita marca el
+  mes del ciclo (`n/12`, diciembre = 1) y el objetivo a fin de año es 100%.
+- **Acumulado real** = suma de los pagos del motivo+persona dentro del ciclo
+  dic→nov (`savingsAccumulated`); filas antes del ciclo no cuentan (reinicio
+  anual).
+- Colores invertidos respecto al gasto (adelantarse es bueno), según
+  `savingsStatus`: 🟢 al día o adelantado · 🟡 levemente atrás (<10 pts) ·
+  🔴 muy atrás (≥10 pts). Sin meta → gris.
+- El motivo del raw puede diferir del sheet: `FIXED_SAVINGS` mapea con
+  `meta` (ej. raw "Carro" ↔ sheet "Auto").
 
 ## 16. Sobras del mes (meses cerrados)
 
