@@ -8,7 +8,6 @@ import { relativeTime } from './format.js';
 import { currentMonthKey } from '../lib/calc.js';
 import * as todayView from './views/today.js';
 import * as categoriesView from './views/categories.js';
-import * as eventsView from './views/events.js';
 import * as superView from './views/superview.js';
 import * as envelopesView from './views/envelopes.js';
 import * as settingsView from './views/settings.js';
@@ -16,7 +15,6 @@ import * as settingsView from './views/settings.js';
 const VIEWS = {
   today: todayView,
   categories: categoriesView,
-  events: eventsView,
   super: superView,
   envelopes: envelopesView,
   settings: settingsView,
@@ -34,7 +32,6 @@ const ICONS = {
 const TABS = [
   { id: 'today', label: 'Hoy', icon: ICONS.home },
   { id: 'categories', label: 'Categorías', icon: ICONS.chart },
-  { id: 'events', label: 'Eventos', icon: ICONS.list },
   { id: 'super', label: 'Super', icon: ICONS.cart },
   { id: 'envelopes', label: 'Sobres', icon: ICONS.wallet },
   { id: 'settings', label: 'Ajustes', icon: ICONS.gear },

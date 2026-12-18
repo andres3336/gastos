@@ -13,7 +13,7 @@ import {
   classifyPali,
   findLeakMonths,
   billsMonthlyAverage,
-  buildEvents,
+  dayRows,
   monthSpend,
   spendSince,
   groupByMonth,
@@ -195,21 +195,17 @@ describe('bills', () => {
   });
 });
 
-describe('buildEvents', () => {
-  test('groups a day into outings', () => {
+describe('dayRows', () => {
+  test('filters and sorts the rows of one day', () => {
     const rows = [
-      row('Viajes', '2026-06-07T19:58', 2804, { descripcion: 'Casa - Rhomoser', persona: 'Salidas' }),
-      row('Comida', '2026-06-07T21:15', 6500, { descripcion: 'Salidas', persona: 'Salidas' }),
-      row('Viajes', '2026-06-07T22:49', 3300, { descripcion: 'Rhosomer - Casa', persona: 'Salidas' }),
-      row('Comida', '2026-06-07T23:30', 5873, { descripcion: 'Uber Eats', persona: 'Express' }),
+      row('Comida', '2026-06-07T21:15', 6500, { descripcion: 'Salidas' }),
+      row('Viajes', '2026-06-07T19:58', 2804, { descripcion: 'Casa - Rhomoser' }),
+      row('Comida', '2026-06-08T10:00', 3000),
     ];
-    const days = buildEvents(rows);
-    expect(days).toHaveLength(1);
-    expect(days[0].total).toBe(18477);
-    expect(days[0].outings).toHaveLength(2);
-    expect(days[0].outings[0].label).toBe('Casa - Rhomoser');
-    expect(days[0].outings[0].entries).toHaveLength(3);
-    expect(days[0].outings[1].label).toBe('En casa');
+    const day = dayRows(rows, '2026-06', 7);
+    expect(day).toHaveLength(2);
+    expect(day[0]).toMatchObject({ categoria: 'Viajes', descripcion: 'Casa - Rhomoser' });
+    expect(day[1]).toMatchObject({ categoria: 'Comida' });
   });
 });
 

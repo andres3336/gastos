@@ -17,9 +17,11 @@ import {
   deriveSemaphore,
   monthDayTotals,
   calendarGrid,
+  dayRows,
   fmtMonthLabel,
   fmtDayLabel,
 } from '../../lib/calc.js';
+import { CATEGORIES } from '../../lib/config.js';
 
 export function render(root, state, ctx) {
   const data = state.data;
@@ -96,23 +98,49 @@ export function render(root, state, ctx) {
       }).join('')}
     </div>
     <div class="cal-detail" id="cal-detail">Tocá un día para ver el gasto.</div>
+    <div id="cal-rows"></div>
     <div class="cal-legend"><span class="muted">Bajo ritmo</span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="cal-cell lv4"></span><span class="muted">Sobre ritmo</span></div>
     <p class="note">Ritmo diario = Σ Tope ÷ 31. Verde = bajo el ritmo · amarillo = levemente sobre · rojo = el día se comió el ritmo.</p>
   </section>`);
 
   root.innerHTML = html.join('');
 
+  const detailEl = root.querySelector('#cal-detail');
+  const rowsEl = root.querySelector('#cal-rows');
+  const showDay = (btn) => {
+    const day = Number(btn.dataset.day);
+    const total = Number(btn.dataset.total);
+    if (detailEl) {
+      detailEl.textContent = `${fmtDayLabel(`${month}-${String(day).padStart(2, '0')}`)} · ${fmtCRC(total)}`;
+    }
+    if (rowsEl) {
+      const rows = dayRows(raw, month, day);
+      if (!rows.length) {
+        rowsEl.innerHTML = '<p class="note">Sin movimientos ese día.</p>';
+      } else {
+        rowsEl.innerHTML = `<ul class="entry-list">${rows.map((r) => {
+          const meta = CATEGORIES[r.categoria] || {};
+          const where = r.comercio || r.descripcion;
+          return `<li>
+            <span class="chip" style="border-color:${meta.color}">${esc(meta.label || r.categoria)}</span>
+            <div class="entry-main"><span class="muted">${esc(r.fechaRaw)}</span> ${esc(where)}${r.descripcion && r.comercio ? ` <span class="muted">— ${esc(r.descripcion)}</span>` : ''}</div>
+            <strong>${fmtCRC(r.monto)}</strong>
+          </li>`;
+        }).join('')}</ul>`;
+      }
+    }
+    root.querySelectorAll('.cal-cell').forEach((b) => b.classList.remove('sel'));
+    btn.classList.add('sel');
+  };
+
   root.querySelectorAll('.cal-cell[data-day]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const detail = root.querySelector('#cal-detail');
-      if (!detail) return;
-      const day = Number(btn.dataset.day);
-      const total = Number(btn.dataset.total);
-      detail.textContent = `${fmtDayLabel(`${month}-${String(day).padStart(2, '0')}`)}: ${fmtCRC(total)}`;
-      root.querySelectorAll('.cal-cell').forEach((b) => b.classList.remove('sel'));
-      btn.classList.add('sel');
-    });
+    btn.addEventListener('click', () => showDay(btn));
   });
+
+  // En el mes actual, preseleccionar hoy.
+  if (isCurrent) {
+    root.querySelector(`.cal-cell[data-day="${new Date().getDate()}"]`)?.click();
+  }
 
   root.querySelector('#month-prev')?.addEventListener('click', () => {
     if (canPrev) ctx.setMonth(prevMonth(month));

@@ -138,16 +138,15 @@ Precedencia:
 Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 85,000 **no es** super — la clase `other` marca exactamente eso.
 
-## 9. Eventos (salidas)
+## 9. Movimientos del día (calendario interactivo)
 
-- Agrupar todas las filas por día, ordenadas por hora.
-- Una **salida** empieza en un viaje cuya descripción comienza con `Casa`
-  (ej. `Casa - Rhomoser`) y termina en un viaje cuya descripción termina con
-  `- Casa`.
-- Todo lo del medio pertenece a esa salida (comida, compras, viajes extra).
-- Las filas antes del primer viaje (o los días sin viajes) forman una salida
-  "En casa"; un viaje de vuelta huérfano es un bloque "Viaje de vuelta".
-- Los días se listan del más reciente al más viejo (45 por defecto).
+- El calendario de Hoy filtra por día: al tocar una celda, se listan las
+  filas crudas de ese día (`dayRows`), ordenadas por hora.
+- Cada fila muestra el timestamp crudo del sheet (`MM/DD/YY HH:mm tt`), la
+  categoría, el comercio/descripción y el monto exacto en CRC. Sin
+  agrupaciones ni tarjetas por día.
+- En el mes actual se preselecciona el día de hoy; días sin movimientos
+  muestran "Sin movimientos ese día."
 
 ## 10. Formateo
 

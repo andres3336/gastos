@@ -12,10 +12,10 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 │ Actualizado hace 5 min      │
 │ ⚠ banner (errores / viejos) │  oculto salvo que se necesite
 ├─────────────────────────────┤
-│ vista (1 de 6 pestañas)     │  scrolleable, lista de tarjetas
+│ vista (1 de 5 pestañas)     │  scrolleable, lista de tarjetas
 ├─────────────────────────────┤
-│ Hoy Categorías Eventos      │  pestañas fijas inferiores
-│ Super Sobres Ajustes        │
+│ Hoy Categorías Super        │  pestañas fijas inferiores
+│ Sobres Ajustes              │
 └─────────────────────────────┘
 ```
 
@@ -37,8 +37,12 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 - **Tarjeta Calendario de gasto**: matriz estilo GitHub (Lun–Dom × semanas),
   31 celdas fijas ancladas al día real del 1°; verde-amarillo-rojo anclado
   al ritmo diario (Σ Tope ÷ 31), sin separar categorías — rojo = día que se
-  comió el ritmo; tocar una celda muestra el detalle del día; leyenda Bajo
-  ritmo → Sobre ritmo.
+  comió el ritmo; leyenda Bajo ritmo → Sobre ritmo. **Interactivo**: tocar
+  una celda filtra los movimientos de ese día y los lista debajo (fecha +
+  total del día, luego cada fila con el timestamp crudo del sheet
+  `MM/DD/YY HH:mm tt`, chip de categoría, comercio/descripción y monto
+  exacto). En el mes actual se preselecciona hoy; días sin movimientos
+  muestran "Sin movimientos ese día".
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,
@@ -52,15 +56,7 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   - Extras: compras más grandes de todo el histórico (top 5).
   - Super: totales por tramo del mes seleccionado.
 
-### 3. Eventos (`#events`)
-- Tarjetas por día (más reciente primero): encabezado `Jue, 17 Dic` + total
-  del día.
-- Adentro, un bloque por **salida**: título (ej. `Casa - Rhomoser`) + total
-  de la salida, luego una línea de tiempo: chip de categoría con color,
-  hora, comercio (+ descripción) y monto.
-- Los bloques "En casa" llevan comida por delivery y compras en casa.
-
-### 4. Super (`#super`)
+### 3. Super (`#super`)
 - Título: `Super · Dic 2026` (sensible al mes).
 - **Tarjeta Super semanal**: SEMANA 1–4 como barras de una línea contra la
   regla de 60,000 (sin marcar la actual: si está en 0, es la semana en
@@ -73,7 +69,7 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   (fecha, hora, cantidad de artículos, total), líneas de ítems con grupo +
   monto.
 
-### 5. Sobres (`#envelopes`)
+### 4. Sobres (`#envelopes`)
 - Una tarjeta por sobre: Recibos 70,000, Super 240,000, Extras 70,000,
   Comida 56,000, Viajes 101,000 — barra de una línea (etiqueta, gastado,
   barra, total) + nota.
@@ -82,7 +78,7 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   agrupadas por sobre, con totales mensuales, más la nota de discrepancia de
   Recibos (124,000 vs 70,000).
 
-### 6. Ajustes (`#settings`)
+### 5. Ajustes (`#settings`)
 - **Sincronización de datos**: última actualización, estado (en línea / sin
   conexión / datos viejos), Actualizar ahora.
 - **Tema**: botones Oscuro / Claro (persistido en el dispositivo).
