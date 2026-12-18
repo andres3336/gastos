@@ -20,6 +20,7 @@ import {
   dayRows,
   monthProgress,
   billCheck,
+  billAverage,
   estimatedBillDate,
   savingsCycle,
   savingsAccumulated,
@@ -94,30 +95,42 @@ export function render(root, state, ctx) {
   // Recibos del mes como calendario de pagos: eje X = días del mes.
   // ● pagado en el día real · ○ pendiente en el día límite (día+3),
   // amarillo si hay tiempo / rojo si atrasado · línea vertical = hoy.
+  // Monto real si pagado; ≈ promedio de los últimos 3 si pendiente.
   const todayDay = isCurrent ? new Date().getDate() : null;
   const todayPct = isCurrent ? (new Date().getDate() / 31) * 100 : null;
   html.push('<section class="card"><h3>Recibos del mes</h3>');
   html.push(`<div class="bc-axis"><span class="bc-name"></span><div class="bc-track bc-axis-track">
     ${[1, 8, 15, 22, 31].map((d) => `<span class="bc-tick" style="left:${(d / 31) * 100}%">${d}</span>`).join('')}
-  </div></div>`);
+  </div><span class="bc-monto"></span></div>`);
   for (const bill of FIXED_BILLS) {
     const check = billCheck(raw, month, bill, todayDay);
+    const avg = billAverage(raw, bill, month);
     let dot;
+    let montoText;
+    let montoCls = 'bc-monto';
     if (check.estado === 'pagado') {
       const day = Number(check.pago.fecha.slice(8, 10));
       dot = `<span class="bc-dot bc-paid" style="left:${(day / 31) * 100}%" title="Pagado el día ${day}"></span>`;
+      montoText = fmtCRC(check.pago.monto);
     } else {
       const limitDay = Math.min(31, check.limite);
       const cls = check.estado === 'atrasado' ? 'bc-late' : (check.estado === 'no-pagado' ? 'bc-nopay' : 'bc-pend');
       dot = `<span class="bc-dot bc-ring ${cls}" style="left:${(limitDay / 31) * 100}%" title="Límite: día ${limitDay}"></span>`;
+      if (check.estado === 'no-pagado') {
+        montoText = '—';
+      } else {
+        montoText = `≈ ${avg === null ? '—' : fmtCRC(avg)}`;
+        montoCls += ' est';
+      }
     }
     const todayLine = todayPct !== null ? `<span class="bc-today" style="left:${todayPct}%"></span>` : '';
     html.push(`<div class="bc-row">
       <span class="bc-name">${esc(bill.comercio)}</span>
       <div class="bc-track">${dot}${todayLine}</div>
+      <span class="${montoCls}">${esc(montoText)}</span>
     </div>`);
   }
-  html.push('<p class="note">● pagado (día real) · ○ pendiente (vence el día+3): amarillo = todavía hay tiempo · rojo = atrasado. La línea vertical es hoy.</p>');
+  html.push('<p class="note">● pagado (día real) · ○ pendiente (vence el día+3): amarillo = todavía hay tiempo · rojo = atrasado. La línea vertical es hoy; el monto ≈ es el promedio de los últimos 3 pagos.</p>');
   html.push('</section>');
 
   // Ahorros del mes: mismo checklist, pero el monto es el ACUMULADO del

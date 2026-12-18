@@ -223,8 +223,10 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
   (1…31): una fila por servicio con ● verde en el **día real** de pago
   (fecha del sheet) o ○ hueco en el **día límite** (día+3) — amarillo si
   todavía hay tiempo, rojo si atrasado, muted en meses pasados sin pagar.
-  Una línea vertical marca el día de hoy. Sin montos (para recibos no
-  importan). `billCheck` sigue decidiendo el estado.
+  Una línea vertical marca el día de hoy. Al final de cada fila va el
+  **monto**: real si está pagado, `≈` promedio de los últimos 3 pagos si
+  está pendiente, `—` en meses pasados sin pagar. `billCheck` sigue
+  decidiendo el estado.
 
 ## 15. Ahorros del mes (checklist con acumulado)
 

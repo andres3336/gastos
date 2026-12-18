@@ -51,7 +51,8 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   (1 · 8 · 15 · 22 · 31), una fila por servicio (Kolbi, Telecable, IPTV,
   Marvin, CNFL, AYA) — ● verde en el día real de pago, ○ hueco en el día
   límite (día+3) amarillo si hay tiempo / rojo si atrasado / muted meses
-  pasados; línea vertical = hoy.
+  pasados; línea vertical = hoy; al final de la fila el monto real (pagado)
+  o `≈` promedio de los últimos 3 (pendiente).
 - **Tarjeta Ahorros del mes · ciclo AAAA**: mismo checklist para los
   motivos (`Ahorros` + motivo + persona: Carro Andres, ASEIBM, Marchamo
   Andres/Doris, Aguinaldo Mari/Marvin, día 1) pero el monto es el
