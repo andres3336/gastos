@@ -199,12 +199,9 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - Cada celda suma todo lo gastado ese día **solo en categorías consumibles**
   (Super, Comida, Viajes, Extras) — Recibos no pinta el día: son pagos fijos
   que caen cuando caen.
-- El color es **por ritmo acumulado**: `cum(d)` = gasto consumible acumulado
-  hasta el día d, comparado contra `ideal(d) = Σ Tope × d/31` (mes asumido
-  de 31). Sin gasto = celda apagada; `diff = cum/ΣTope − d/31`: >20 pts
-  atrás = verde suave, 10–20 atrás = verde, ±10 = amarillo (al día), >10
-  adelantado o pasado del tope = rojo. Los primeros días del mes nunca son
-  verdes (todavía no se podía ir atrás); un rojo temprano = gasto fuerte muy
-  temprano.
+- **Tres tonos fijos** relativos al día de mayor gasto del mes (`max`):
+  sin gasto = celda apagada, `< 15% del max` = verde (tranquilo),
+  `15–50%` = amarillo (medio), `≥ 50%` = rojo (día de gasto fuerte — "hey,
+  gastaste mucho este día").
 - Tocar una celda muestra el detalle del día (fecha + monto exacto en CRC).
 - Sigue la navegación de mes (por defecto, el mes actual).

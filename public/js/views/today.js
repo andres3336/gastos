@@ -87,11 +87,11 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope.</p>');
   html.push('</section>');
 
-  // Calendario de gasto (estilo GitHub): color por ritmo acumulado — cada día
-  // compara el gasto consumible acumulado contra el ritmo ideal (Σ Tope ×
-  // día/31). Solo categorías consumibles: los recibos no pintan el día.
+  // Calendario de gasto (estilo GitHub): tres tonos fijos relativos al día
+  // de mayor gasto del mes — verde = tranquilo, amarillo = medio, rojo =
+  // gasto fuerte. Solo categorías consumibles: los recibos no pintan el día.
   // Todos los meses se asumen de 31 días.
-  const grid = calendarGrid(month, monthDayTotals(raw, month, CONSUMABLE_CATEGORIES), totalTope);
+  const grid = calendarGrid(month, monthDayTotals(raw, month, CONSUMABLE_CATEGORIES));
   const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   html.push(`<section class="card"><h3>Calendario de gasto</h3>
     <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
@@ -104,8 +104,8 @@ export function render(root, state, ctx) {
     </div>
     <div class="cal-detail" id="cal-detail">Tocá un día para ver el gasto.</div>
     <div id="cal-rows"></div>
-    <div class="cal-legend"><span class="muted">Atrás del ritmo</span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="cal-cell lv4"></span><span class="muted">Adelantado</span></div>
-    <p class="note">Color por ritmo acumulado (solo consumibles): verde = ibas atrás del ritmo · amarillo = al día · rojo = adelantado o pasado del tope. Celdas apagadas = sin gasto ese día.</p>
+    <div class="cal-legend"><span class="muted">Menos</span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="muted">Más</span></div>
+    <p class="note">Tres tonos fijos según el día de mayor gasto del mes: verde = tranquilo · amarillo = medio · rojo = gasto fuerte. Apagada = sin gasto consumible ese día.</p>
   </section>`);
 
   root.innerHTML = html.join('');

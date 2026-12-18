@@ -555,20 +555,16 @@ body {
 }
 
 .cal-cell.lv1 {
-  background: color-mix(in srgb, var(--green) 25%, var(--card-2));
-}
-
-.cal-cell.lv2 {
-  background: color-mix(in srgb, var(--green) 70%, var(--card-2));
+  background: var(--green);
   color: #fff;
 }
 
-.cal-cell.lv3 {
-  background: color-mix(in srgb, var(--yellow) 80%, var(--card-2));
+.cal-cell.lv2 {
+  background: var(--yellow);
   color: #1a1d24;
 }
 
-.cal-cell.lv4 {
+.cal-cell.lv3 {
   background: var(--red);
   color: #fff;
 }
