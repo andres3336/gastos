@@ -226,3 +226,14 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
     (`≈ 24,500`) — los constantes dan siempre lo mismo, los variables se
     ajustan solos.
 - El monto no importa — es lo que es; solo importa que esté al día.
+
+## 15. Ahorros del mes (lista informativa)
+
+- Tarjeta en Hoy, debajo de Recibos, con las filas `Sobre = Ahorros` del
+  bloque de sobres de la hoja calculos (columna Mensual, ×1,000 CRC):
+  ASEIBM, Auto, Marchamo, Aguinaldos…
+- Formato igual al de Recibos: `✓ | fecha | nombre | monto`, con nombre =
+  `Descripcion Persona` (ej. "Auto Andres") y fecha = primero del mes
+  seleccionado a las 10:00 AM.
+- Todos van con check verde: es la lista de lo que toca guardar este mes y
+  de eso se encarga el usuario — la app solo lo recuerda.

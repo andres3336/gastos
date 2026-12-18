@@ -53,6 +53,9 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   estimada (`12/20/26 10:00 AM`) y monto estimado (promedio de los últimos 3
   recibos) cuando no; amarillo = dentro del límite (día+3), rojo = atrasado;
   en meses pasados pagado/no pagado.
+- **Tarjeta Ahorros del mes**: lista informativa del sheet (bloque de sobres,
+  columna Mensual ×1,000) — `✓ | 12/01/26 10:00 AM | Auto Andres |
+  300,000`; todos con check porque de eso se encarga el usuario.
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,

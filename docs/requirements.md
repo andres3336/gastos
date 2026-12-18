@@ -45,6 +45,7 @@ pantalla de inicio con Chrome.
 | FR-11 | **PWA**: instalable en Chrome de Android (manifest, íconos 192/512 + maskable), service worker con precache del shell y stale-while-revalidate para los datos, de modo que la app anclada funciona sin conexión con la última copia. |
 | FR-12 | Mostrar el estado de sincronización: última actualización, estado sin conexión, banners de error y de datos viejos. |
 | FR-13 | **Recibos del mes**: filas `icono | datetime | comercio | monto` para los pagos fijos (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) en Hoy — pagado (✓, fecha y monto reales del sheet) / pendiente (✗, fecha estimada día+10:00 AM y monto = promedio de los últimos 3 recibos) / atrasado (✗ rojo, límite día+3); meses pasados pagado/no pagado. Los recibos no aparecen en el calendario ni en el detalle del día (no son consumibles). |
+| FR-14 | **Ahorros del mes**: lista informativa en Hoy con las filas de Ahorros del bloque de sobres del sheet (columna Mensual ×1,000) — `✓ | 1° del mes 10:00 AM | Descripcion Persona | monto`; todos con check porque del ahorro se encarga el usuario. |
 
 ## Requisitos no funcionales
 

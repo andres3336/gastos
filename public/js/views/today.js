@@ -137,6 +137,25 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Pagado = fecha y monto reales del sheet. [estimado] = día de facturación estimado (10:00 AM) y promedio de los últimos 3 recibos. Amarillo = dentro del límite (día+3) · rojo = atrasado.</p>');
   html.push('</section>');
 
+  // Ahorros del mes: lista informativa desde el sheet (columna Mensual,
+  // ×1,000). Todos van con check: de eso se encarga el usuario.
+  const ahorros = (data.calculos?.sobres || []).filter((s) => s.sobre === 'Ahorros');
+  html.push('<section class="card"><h3>Ahorros del mes</h3>');
+  if (ahorros.length) {
+    for (const a of ahorros) {
+      html.push(`<div class="bill-row bill-ok">
+        <span class="bill-icon">✓</span>
+        <span class="bill-date">${esc(estimatedBillDate(month, 1))}</span>
+        <span class="bill-name">${esc(`${a.descripcion} ${a.persona}`)}</span>
+        <span class="bill-monto">${fmtCRC(a.mensual)}</span>
+      </div>`);
+    }
+    html.push('<p class="note">Lista del sheet (columna Mensual, ×1,000) — todos van con check porque de eso te encargás vos.</p>');
+  } else {
+    html.push('<p class="empty">Sin filas de ahorros en la hoja calculos.</p>');
+  }
+  html.push('</section>');
+
   // Calendario de gasto (estilo GitHub): tres tonos fijos relativos al día
   // de mayor gasto del mes — verde = tranquilo, amarillo = medio, rojo =
   // gasto fuerte. Solo categorías consumibles: los recibos no pintan el día.
