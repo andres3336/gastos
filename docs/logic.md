@@ -215,6 +215,14 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - `dia` es un estimado del día de facturación; el límite real es `dia + 3`
   (3 días de gracia).
 - Estados del mes actual: **pagado** (hay fila Recibos del comercio en el
-  mes), **pendiente · vence el D+3** (hoy ≤ límite), **atrasado · vencía el
-  D+3** (hoy > límite). Meses pasados: pagado / no pagado.
+  mes), **pendiente** (hoy ≤ día+3), **atrasado** (hoy > día+3). Meses
+  pasados: pagado / no pagado.
+- Formato de fila: `icono | datetime | comercio | monto`.
+  - Pagado: ✓ verde, con el `fechaRaw` real del sheet (`MM/DD/YY HH:mm tt`)
+    y el monto real.
+  - Pendiente/atrasado: ✗ (amarillo/rojo), fecha estimada = día del
+    `FIXED_BILLS` a las 10:00 AM (`12/20/26 10:00 AM`) y monto
+    **estimado = promedio de los últimos 3 recibos del comercio**
+    (`≈ 24,500`) — los constantes dan siempre lo mismo, los variables se
+    ajustan solos.
 - El monto no importa — es lo que es; solo importa que esté al día.

@@ -20,6 +20,8 @@ import {
   dayRows,
   monthProgress,
   billCheck,
+  billAverage,
+  estimatedBillDate,
   fmtMonthLabel,
   fmtDayLabel,
 } from '../../lib/calc.js';
@@ -88,34 +90,51 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope.</p>');
   html.push('</section>');
 
-  // Recibos del mes: checklist de pagos fijos (no consumibles).
+  // Recibos del mes: filas icono | datetime | comercio | monto.
   const todayDay = isCurrent ? new Date().getDate() : null;
   html.push('<section class="card"><h3>Recibos del mes</h3>');
   for (const bill of FIXED_BILLS) {
     const check = billCheck(raw, month, bill, todayDay);
+    const est = estimatedBillDate(month, bill.dia);
+    const avg = billAverage(raw, bill.comercio, month);
     let icon;
-    let text;
+    let dateText;
+    let nameText;
+    let montoText;
     let cls;
     if (check.estado === 'pagado') {
       icon = '✓';
-      text = 'pagado';
       cls = 'bill-ok';
+      dateText = check.pago.fechaRaw;
+      nameText = bill.comercio;
+      montoText = fmtCRC(check.pago.monto);
     } else if (check.estado === 'pendiente') {
-      icon = '•';
-      text = `vence el ${check.limite}`;
+      icon = '✗';
       cls = 'bill-pend';
+      dateText = est;
+      nameText = `${bill.comercio} [estimado]`;
+      montoText = `≈ ${avg === null ? '—' : fmtCRC(avg)}`;
     } else if (check.estado === 'atrasado') {
-      icon = '!';
-      text = `¡atrasado! vencía el ${check.limite}`;
+      icon = '✗';
       cls = 'bill-late';
+      dateText = est;
+      nameText = `${bill.comercio} [estimado]`;
+      montoText = `≈ ${avg === null ? '—' : fmtCRC(avg)}`;
     } else {
       icon = '✗';
-      text = 'no pagado';
       cls = 'bill-nopay';
+      dateText = '—';
+      nameText = bill.comercio;
+      montoText = '—';
     }
-    html.push(`<div class="row-main bill-row"><span>${esc(bill.comercio)}</span><span class="row-value ${cls}">${icon} ${esc(text)}</span></div>`);
+    html.push(`<div class="bill-row ${cls}">
+      <span class="bill-icon">${icon}</span>
+      <span class="bill-date">${esc(dateText)}</span>
+      <span class="bill-name">${esc(nameText)}</span>
+      <span class="bill-monto">${esc(montoText)}</span>
+    </div>`);
   }
-  html.push('<p class="note">Pagos fijos — no son consumibles: solo importa que estén al día. El día de facturación es estimado; el límite es día + 3.</p>');
+  html.push('<p class="note">Pagado = fecha y monto reales del sheet. [estimado] = día de facturación estimado (10:00 AM) y promedio de los últimos 3 recibos. Amarillo = dentro del límite (día+3) · rojo = atrasado.</p>');
   html.push('</section>');
 
   // Calendario de gasto (estilo GitHub): tres tonos fijos relativos al día

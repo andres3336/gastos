@@ -47,10 +47,12 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   categoría, comercio/descripción y monto exacto). En el mes actual se
   preselecciona hoy; días sin movimientos muestran "Sin movimientos ese
   día". El detalle del día solo lista consumibles (Recibos queda fuera).
-- **Tarjeta Recibos del mes**: checklist de pagos fijos (Kolbi, Telecable,
-  IPTV, Marvin, CNFL, AYA) — ✓ pagado, pendiente "vence el D+3", ¡atrasado!
-  si se pasó del límite; en meses pasados pagado/no pagado. El día de
-  facturación es estimado (límite = día + 3).
+- **Tarjeta Recibos del mes**: filas `icono | datetime | comercio | monto`
+  para los pagos fijos (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) — ✓ verde
+  con fecha y monto reales del sheet cuando está pagado; ✗ con fecha
+  estimada (`12/20/26 10:00 AM`) y monto estimado (promedio de los últimos 3
+  recibos) cuando no; amarillo = dentro del límite (día+3), rojo = atrasado;
+  en meses pasados pagado/no pagado.
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,

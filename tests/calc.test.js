@@ -16,6 +16,8 @@ import {
   billsMonthlyAverage,
   dayRows,
   billCheck,
+  billAverage,
+  estimatedBillDate,
   monthSpend,
   spendSince,
   groupByMonth,
@@ -241,8 +243,10 @@ describe('billCheck', () => {
     row('Recibos', '2026-12-03T12:00', 27677, { comercio: 'Telecable' }),
   ];
 
-  test('paid when a Recibos row exists in the month', () => {
-    expect(billCheck(rows, '2026-12', { comercio: 'Telecable', dia: 6 }, 17).estado).toBe('pagado');
+  test('paid when a Recibos row exists in the month (and returns it)', () => {
+    const check = billCheck(rows, '2026-12', { comercio: 'Telecable', dia: 6 }, 17);
+    expect(check.estado).toBe('pagado');
+    expect(check.pago).toMatchObject({ comercio: 'Telecable', monto: 27677 });
   });
 
   test('pending while today <= dia+3; overdue after', () => {
@@ -254,6 +258,32 @@ describe('billCheck', () => {
 
   test('past months show no-pagado when unpaid', () => {
     expect(billCheck(rows, '2026-12', { comercio: 'AYA', dia: 20 }, null).estado).toBe('no-pagado');
+  });
+});
+
+describe('billAverage and estimatedBillDate', () => {
+  const rows = [
+    row('Recibos', '2026-09-01T12:00', 27677, { comercio: 'Telecable' }),
+    row('Recibos', '2026-10-01T12:00', 27677, { comercio: 'Telecable' }),
+    row('Recibos', '2026-11-01T12:00', 29677, { comercio: 'Telecable' }),
+    row('Recibos', '2026-12-01T12:00', 30677, { comercio: 'Telecable' }),
+    row('Recibos', '2026-11-01T12:00', 10560, { comercio: 'Kolbi' }),
+  ];
+
+  test('averages the last 3 receipts of the comercio', () => {
+    expect(billAverage(rows, 'Telecable', '2026-12')).toBe(29344); // (27677+29677+30677)/3
+  });
+
+  test('averages what exists when fewer than 3', () => {
+    expect(billAverage(rows, 'Kolbi', '2026-12')).toBe(10560);
+  });
+
+  test('returns null without receipts', () => {
+    expect(billAverage(rows, 'AYA', '2026-12')).toBeNull();
+  });
+
+  test('estimated date uses the sheet raw format at 10:00 AM', () => {
+    expect(estimatedBillDate('2026-12', 20)).toBe('12/20/26 10:00 AM');
   });
 });
 

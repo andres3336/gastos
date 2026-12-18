@@ -508,20 +508,56 @@ body {
   font-size: 13px;
 }
 
-/* Recibos del mes (checklist) */
+/* Recibos del mes (tabla: icono · datetime · comercio · monto) */
 .bill-row {
-  align-items: center;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
 }
 
-.bill-ok {
+.bill-row:last-of-type {
+  border-bottom: none;
+}
+
+.bill-icon {
+  flex: 0 0 16px;
+  font-weight: 700;
+}
+
+.bill-date {
+  flex: 0 0 112px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bill-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bill-monto {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bill-ok .bill-icon {
   color: var(--green);
 }
 
-.bill-pend {
+.bill-pend .bill-icon {
   color: var(--yellow);
 }
 
-.bill-late {
+.bill-late .bill-icon,
+.bill-late .bill-name {
   color: var(--red);
 }
 
