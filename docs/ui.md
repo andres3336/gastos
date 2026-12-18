@@ -53,9 +53,14 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   estimada (`12/20/26 10:00 AM`) y monto estimado (promedio de los últimos 3
   recibos) cuando no; amarillo = dentro del límite (día+3), rojo = atrasado;
   en meses pasados pagado/no pagado.
-- **Tarjeta Ahorros del mes**: lista informativa del sheet (bloque de sobres,
-  columna Mensual ×1,000) — `✓ | 12/01/26 10:00 AM | Auto Andres |
-  300,000`; todos con check porque de eso se encarga el usuario.
+- **Tarjeta Ahorros del mes · ciclo AAAA**: acumulado **real** del registro
+  manual (categoría Ahorros en el raw, motivo en Comercio) vs **meta**
+  (mensual × mes del ciclo dic→nov) — `✓ | fecha último depósito | Auto
+  Andres | real | meta`, verde al día / amarillo atrás; incluye abonos
+  extraordinarios.
+- **Tarjeta Sobras para abonos extraordinarios** (meses cerrados): categorías
+  consumibles con Tope − gastado > 0, para mover a un sobre y registrarlo en
+  el sheet.
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,

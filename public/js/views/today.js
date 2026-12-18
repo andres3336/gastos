@@ -22,6 +22,8 @@ import {
   billCheck,
   billAverage,
   estimatedBillDate,
+  savingsCycle,
+  savingsTotals,
   fmtMonthLabel,
   fmtDayLabel,
 } from '../../lib/calc.js';
@@ -137,24 +139,63 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Pagado = fecha y monto reales del sheet. [estimado] = día de facturación estimado (10:00 AM) y promedio de los últimos 3 recibos. Amarillo = dentro del límite (día+3) · rojo = atrasado.</p>');
   html.push('</section>');
 
-  // Ahorros del mes: lista informativa desde el sheet (columna Mensual,
-  // ×1,000). Todos van con check: de eso se encarga el usuario.
-  const ahorros = (data.calculos?.sobres || []).filter((s) => s.sobre === 'Ahorros');
-  html.push('<section class="card"><h3>Ahorros del mes</h3>');
-  if (ahorros.length) {
-    for (const a of ahorros) {
-      html.push(`<div class="bill-row bill-ok">
-        <span class="bill-icon">✓</span>
-        <span class="bill-date">${esc(estimatedBillDate(month, 1))}</span>
-        <span class="bill-name">${esc(`${a.descripcion} ${a.persona}`)}</span>
-        <span class="bill-monto">${fmtCRC(a.mensual)}</span>
+  // Ahorros del mes: acumulado REAL del registro manual (categoría Ahorros
+  // en el raw, motivo en Comercio) dentro del ciclo dic→nov, vs la meta
+  // (mensual × mes del ciclo) del sheet.
+  const ciclo = savingsCycle(month);
+  const metas = (data.calculos?.sobres || []).filter((s) => s.sobre === 'Ahorros');
+  const reales = savingsTotals(raw, month);
+  html.push(`<section class="card"><h3>Ahorros del mes · ciclo ${ciclo.cycleYear}</h3>`);
+  const seen = new Set();
+  const filas = [];
+  for (const m of metas) {
+    const real = reales.find((r) => r.motivo === m.descripcion && r.persona === m.persona);
+    if (real) seen.add(`${real.motivo}|${real.persona}`);
+    filas.push({
+      motivo: m.descripcion,
+      persona: m.persona,
+      meta: m.mensual,
+      real: real ? real.total : 0,
+      lastRaw: real ? real.lastRaw : null,
+    });
+  }
+  for (const r of reales) {
+    if (!seen.has(`${r.motivo}|${r.persona}`)) {
+      filas.push({ motivo: r.motivo, persona: r.persona, meta: null, real: r.total, lastRaw: r.lastRaw });
+    }
+  }
+  if (filas.length) {
+    for (const f of filas) {
+      const alDia = f.meta === null || f.real >= f.meta;
+      const cls = alDia ? 'bill-ok' : 'bill-pend';
+      const icon = alDia ? '✓' : '✗';
+      const montoText = f.meta === null ? fmtCRC(f.real) : `${fmtCRC(f.real)} | ${fmtCRC(f.meta)}`;
+      html.push(`<div class="bill-row ${cls}">
+        <span class="bill-icon">${icon}</span>
+        <span class="bill-date">${esc(f.lastRaw || '—')}</span>
+        <span class="bill-name">${esc(`${f.motivo} ${f.persona}`)}</span>
+        <span class="bill-monto">${esc(montoText)}</span>
       </div>`);
     }
-    html.push('<p class="note">Lista del sheet (columna Mensual, ×1,000) — todos van con check porque de eso te encargás vos.</p>');
+    html.push('<p class="note">Acumulado real (registro manual, incluye abonos extraordinarios) | meta = mensual × mes del ciclo (dic = mes 1). Verde = al día · amarillo = vas atrás.</p>');
   } else {
-    html.push('<p class="empty">Sin filas de ahorros en la hoja calculos.</p>');
+    html.push('<p class="empty">Sin filas de ahorros todavía.</p>');
   }
   html.push('</section>');
+
+  // Sobras del mes (solo meses cerrados): lo que sobró del Tope por
+  // categoría, disponible para abonos extraordinarios.
+  if (!isCurrent) {
+    const sobras = consumo.filter((r) => r.restante > 0);
+    if (sobras.length) {
+      html.push('<section class="card"><h3>Sobras para abonos extraordinarios</h3>');
+      for (const s of sobras) {
+        html.push(`<div class="row-main"><span>${esc(s.categoria)}</span><span class="row-value delta-down">+${fmtCRC(s.restante)}</span></div>`);
+      }
+      html.push('<p class="note">Lo que sobró del Tope este mes: movelo al sobre que querás y registralo en el sheet como Abono Extraordinario (Ahorros). Plata con nombre no se gasta.</p>');
+      html.push('</section>');
+    }
+  }
 
   // Calendario de gasto (estilo GitHub): tres tonos fijos relativos al día
   // de mayor gasto del mes — verde = tranquilo, amarillo = medio, rojo =

@@ -18,6 +18,8 @@ import {
   billCheck,
   billAverage,
   estimatedBillDate,
+  savingsCycle,
+  savingsTotals,
   monthSpend,
   spendSince,
   groupByMonth,
@@ -284,6 +286,27 @@ describe('billAverage and estimatedBillDate', () => {
 
   test('estimated date uses the sheet raw format at 10:00 AM', () => {
     expect(estimatedBillDate('2026-12', 20)).toBe('12/20/26 10:00 AM');
+  });
+});
+
+describe('savings (registro real)', () => {
+  test('savingsCycle: December is month 1 of the next year', () => {
+    expect(savingsCycle('2026-12')).toEqual({ cycleYear: 2027, index: 1, start: '2026-12' });
+    expect(savingsCycle('2027-06')).toEqual({ cycleYear: 2027, index: 7, start: '2026-12' });
+    expect(savingsCycle('2027-01')).toEqual({ cycleYear: 2027, index: 2, start: '2026-12' });
+  });
+
+  test('savingsTotals sums deposits per motivo within the cycle', () => {
+    const rows = [
+      row('Ahorros', '2026-12-01T12:00', 300000, { comercio: 'Auto', persona: 'Andres' }),
+      row('Ahorros', '2027-01-15T12:00', 25000, { comercio: 'Auto', persona: 'Andres', descripcion: 'Abono Extraordinario' }),
+      row('Ahorros', '2025-11-01T12:00', 99999, { comercio: 'Auto', persona: 'Andres' }), // ciclo anterior → no cuenta
+      row('Ahorros', '2026-12-01T12:00', 8333, { comercio: 'Marchamo', persona: 'Doris' }),
+    ];
+    const totals = savingsTotals(rows, '2027-01');
+    expect(totals).toHaveLength(2);
+    expect(totals.find((t) => t.motivo === 'Auto' && t.persona === 'Andres').total).toBe(325000);
+    expect(totals.find((t) => t.motivo === 'Marchamo' && t.persona === 'Doris').total).toBe(8333);
   });
 });
 

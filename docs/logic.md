@@ -227,13 +227,23 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
     ajustan solos.
 - El monto no importa — es lo que es; solo importa que esté al día.
 
-## 15. Ahorros del mes (lista informativa)
+## 15. Ahorros del mes (registro real + meta)
 
-- Tarjeta en Hoy, debajo de Recibos, con las filas `Sobre = Ahorros` del
-  bloque de sobres de la hoja calculos (columna Mensual, ×1,000 CRC):
-  ASEIBM, Auto, Marchamo, Aguinaldos…
-- Formato igual al de Recibos: `✓ | fecha | nombre | monto`, con nombre =
-  `Descripcion Persona` (ej. "Auto Andres") y fecha = primero del mes
-  seleccionado a las 10:00 AM.
-- Todos van con check verde: es la lista de lo que toca guardar este mes y
-  de eso se encarga el usuario — la app solo lo recuerda.
+- **Registro real**: el usuario registra cada depósito en el raw como
+  `Categoria = Ahorros`, con el **motivo en Comercio** (Auto, Marchamo,
+  Aguinaldo, ASEIBM, Extra…), la persona en Persona y el tipo en Descripción
+  ("Ahorro Regular" / "Abono Extraordinario"). Una fila por depósito.
+- **Ciclo de ahorro dic → nov**: diciembre es el mes 1 del año siguiente
+  (`savingsCycle`), así el pote está completo en noviembre, listo para la
+  temporada de marchamo/aguinaldo/navidad.
+- **Acumulado real** = suma de los depósitos del motivo dentro del ciclo
+  (`savingsTotals`, agrupado por motivo+persona). Incluye abonos
+  extraordinarios.
+- **Meta** = mensual (columna Mensual del sheet, ×1,000) × mes del ciclo.
+- La tarjeta muestra `real | meta` por fila con estado: ✓ verde al día
+  (real ≥ meta), ✗ amarillo si vas atrás. La fecha de la fila es la del
+  último depósito del motivo.
+- **Sobras para abonos extraordinarios** (solo meses cerrados): por
+  categoría consumible con `Tope − gastado > 0`, muestra cuánto sobró para
+  mover a un sobre y registrarlo como Abono Extraordinario — plata con nombre
+  no se gasta.
