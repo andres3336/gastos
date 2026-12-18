@@ -34,6 +34,8 @@ import {
   topMerchants,
   frequentMerchants,
   deriveSemaphore,
+  monthScore,
+  scoreStatus,
 } from '../lib/calc.js';
 
 const row = (categoria, fecha, monto, extra = {}) => ({
@@ -336,5 +338,49 @@ describe('comparisons and breakdowns', () => {
     const s = deriveSemaphore(rows, '2026-06', { Super: 230000, Extras: 100000 });
     expect(s[0]).toMatchObject({ categoria: 'Super', tope: 230000, suma: 15000, restante: 215000 });
     expect(s[1]).toMatchObject({ categoria: 'Extras', suma: 0 });
+  });
+});
+
+describe('monthScore', () => {
+  const topes = { Super: 230000, Recibos: 124000 };
+
+  test('full month under budget: 100 with savings bonus (capped at 100)', () => {
+    const rows = [
+      row('Super', '2026-06-05T12:00', 50000),
+      row('Recibos', '2026-06-03T12:00', 69000),
+    ];
+    const { score, detalles } = monthScore(rows, '2026-06', topes);
+    expect(score).toBe(100);
+    expect(detalles.filter((d) => d.puntos === 2)).toHaveLength(2);
+  });
+
+  test('empty categories get no savings bonus', () => {
+    const rows = [row('Super', '2026-06-05T12:00', 50000)];
+    const { detalles } = monthScore(rows, '2026-06', topes);
+    expect(detalles.filter((d) => d.puntos === 2)).toHaveLength(1); // solo Super
+  });
+
+  test('prorated day penalizes being ahead of pace', () => {
+    const rows = [
+      row('Super', '2026-06-05T12:00', 150000),
+      row('Recibos', '2026-06-03T12:00', 20000),
+    ];
+    const { score, detalles } = monthScore(rows, '2026-06', topes, 15);
+    expect(score).toBe(82);
+    expect(detalles).toEqual([
+      { categoria: 'Super', puntos: -20 },
+      { categoria: 'Recibos', puntos: 2 },
+    ]);
+  });
+});
+
+describe('scoreStatus', () => {
+  test('thresholds: >=90 green, 70-89 yellow, <70 red', () => {
+    expect(scoreStatus(90).key).toBe('green');
+    expect(scoreStatus(100).key).toBe('green');
+    expect(scoreStatus(89).key).toBe('yellow');
+    expect(scoreStatus(70).key).toBe('yellow');
+    expect(scoreStatus(69).key).toBe('red');
+    expect(scoreStatus(null).key).toBe('na');
   });
 });

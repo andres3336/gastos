@@ -182,6 +182,31 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - **Mes a mes**: `delta = (actual − anterior) / anterior`, redondeado a un
   porcentaje entero; se muestra en el total y por categoría. Rojo cuando el
   gasto subió, verde cuando bajó. Null cuando el mes anterior no tiene datos.
-- **KPI de Hoy**: tres columnas — gastado del mes, restante del mes
+- **KPI de Hoy**: cuatro columnas — gastado del mes, restante del mes
   (`Σ Tope − gastado`, con los mismos Tope de Consumo mensual; negativo en
-  rojo si el mes se pasó) y el delta vs el mes pasado.
+  rojo si el mes se pasó), el delta vs el mes pasado y la **puntuación del
+  mes** (ver §13).
+
+## 13. Puntuación del mes (0–100)
+
+Índice de adherencia al presupuesto, sensible al ritmo del mes:
+
+```
+días del mes = D · día actual = d (meses pasados: d = D, tope completo)
+tope_prorrᵢ = topeᵢ × d/D
+excesoᵢ = max(0, gastadoᵢ − tope_prorrᵢ)
+penalización = 100 × Σ excesos / Σ tope_prorr
+bonificación = +2 por categoría con gastado entre 0 y 70% de su tope_prorr
+               (máx +10; categorías sin gasto no cuentan — un cero a mitad
+               de mes no es ahorro)
+puntuación = clamp(0–100, 100 − penalización + bonificación)
+```
+
+- Solo penaliza ir **adelantado al ritmo** del presupuesto (o pasarse del
+  Tope completo en meses cerrados); estar bajo presupuesto no resta.
+- Colores propios (acá el verde es bueno): ≥90 verde, 70–89 amarillo,
+  <70 rojo.
+- El KPI muestra el desglose de puntos por categoría (ej. `Super: −4 ·
+  Comida: +2`).
+- No es un juego: el 100 perfecto también puede significar que se recortó lo
+  necesario. Es un espejo del orden del mes, no una meta.

@@ -18,6 +18,8 @@ import {
   monthDelta,
   monthSpendBySlice,
   deriveSemaphore,
+  monthScore,
+  scoreStatus,
   fmtMonthLabel,
 } from '../../lib/calc.js';
 
@@ -50,6 +52,8 @@ export function render(root, state, ctx) {
   const delta = spentPrev > 0 ? monthDelta(spent, spentPrev) : null;
   const deltaCls = delta === null ? '' : (delta > 0 ? 'delta-up' : 'delta-down');
   const deltaText = delta === null ? '—' : `${delta > 0 ? '+' : ''}${delta}%`;
+  const { score, detalles } = monthScore(raw, month, topes, isCurrent ? new Date().getDate() : null);
+  const scoreCls = score === null ? '' : `score-${scoreStatus(score).key}`;
 
   const html = [];
 
@@ -60,12 +64,16 @@ export function render(root, state, ctx) {
     <button class="icon-btn small" id="month-next" aria-label="Mes siguiente" ${canNext ? '' : 'disabled'}>›</button>
   </div>`);
 
-  // KPI de 3 columnas: gastado · restante · vs mes pasado.
-  html.push(`<div class="kpi kpi-3">
+  // KPI de 4 columnas: gastado · restante · vs mes pasado · puntuación.
+  html.push(`<div class="kpi kpi-4">
     <div class="kpi-card"><span class="kpi-label">Gastado en ${esc(monthName)}</span><span class="kpi-value">${fmtK(spent)}</span></div>
     <div class="kpi-card"><span class="kpi-label">Restante en ${esc(monthName)}</span><span class="kpi-value ${restanteTotal !== null && restanteTotal < 0 ? 'delta-up' : ''}">${restanteTotal === null ? '—' : fmtK(restanteTotal)}</span></div>
     <div class="kpi-card"><span class="kpi-label">Vs mes pasado</span><span class="kpi-value ${deltaCls}">${deltaText}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Puntuación</span><span class="kpi-value ${scoreCls}">${score === null ? '—' : score}</span></div>
   </div>`);
+  if (detalles.length) {
+    html.push(`<p class="note">${detalles.map((d) => `${esc(d.categoria)}: ${d.puntos > 0 ? '+' : ''}${d.puntos}`).join(' · ')}</p>`);
+  }
 
   // Consumo mensual: gastado vs el Tope del sheet (calculos, columna L),
   // por categoría. El Tope es un presupuesto fijo, así que funciona para
