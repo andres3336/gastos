@@ -18,6 +18,7 @@ import {
   monthDayTotals,
   calendarGrid,
   dayRows,
+  monthProgress,
   fmtMonthLabel,
   fmtDayLabel,
 } from '../../lib/calc.js';
@@ -74,14 +75,16 @@ export function render(root, state, ctx) {
   // funciona para cualquier mes — Recibos y Ahorros quedan fuera: no son
   // consumibles ni tienen tope de control.
   const consumo = deriveSemaphore(raw, month, topes);
+  const elapsed = monthProgress(month, isCurrent ? new Date().getDate() : null);
   html.push('<section class="card"><h3>Consumo mensual</h3>');
   if (consumo.length) {
     for (const r of consumo) {
-      html.push(gaugeRow(r.categoria, r.suma, r.tope));
+      html.push(gaugeRow(r.categoria, r.suma, r.tope, elapsed));
     }
   } else {
     html.push('<p class="empty">La hoja calculos no tiene valores Tope (columna L).</p>');
   }
+  html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope.</p>');
   html.push('</section>');
 
   // Calendario de gasto (estilo GitHub): verde-amarillo-rojo anclado al ritmo

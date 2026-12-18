@@ -19,8 +19,8 @@ export function emptyState(message = 'Aún no hay datos. Tocá el botón de actu
  * Fill color: green ≤50% spent, yellow ≤75%, red approaching the budget.
  * Over budget the percentage exceeds 100 (e.g. `105%`).
  */
-export function gaugeRow(label, gastado, presupuesto) {
-  const status = spendStatus(gastado, presupuesto);
+export function gaugeRow(label, gastado, presupuesto, elapsed = 1) {
+  const status = spendStatus(gastado, presupuesto, elapsed);
   const pct = presupuesto ? Math.min(100, Math.max(0, (gastado / presupuesto) * 100)) : 0;
   const pctSpent = presupuesto ? Math.round((gastado / presupuesto) * 100) : null;
   const markerLeft = Math.min(Math.max(pct, 8), 92);

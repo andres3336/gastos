@@ -33,10 +33,10 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   Comida, Viajes, Extras) contra el Tope del sheet (columna L), estilo
   PowerBI — etiqueta en mayúsculas, porcentaje, barra con el gastado como
   marcador dentro y el total al final, todo en una línea (escala de miles);
-  relleno con el color de zona (verde hasta 25% gastado, amarillo hasta 75%,
-  rojo al acercarse al presupuesto). Tope es un presupuesto fijo, así que la
-  tarjeta funciona para cualquier mes. Recibos y Ahorros quedan fuera: no
-  son consumibles ni tienen tope de control.
+  el color es por ritmo (verde atrás del ritmo, amarillo al día, rojo
+  adelantado o pasado del Tope) y el % es absoluto. Tope es un presupuesto
+  fijo, así que la tarjeta funciona para cualquier mes. Recibos y Ahorros
+  quedan fuera: no son consumibles ni tienen tope de control.
 - **Tarjeta Calendario de gasto**: matriz estilo GitHub (Lun–Dom × semanas),
   31 celdas fijas ancladas al día real del 1°; verde-amarillo-rojo anclado
   al ritmo diario (Σ Tope consumibles ÷ 31), solo categorías consumibles —
@@ -105,11 +105,11 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 - **Badge de delta**: `+12% vs mes pasado` (rojo sube / verde baja).
 - **Banner**: franja amarilla de aviso para errores y datos viejos.
 
-## Colores de la barra (según lo gastado)
+## Colores de la barra (por ritmo)
 
-- Verde `#2ecc71` — hasta 25% del presupuesto gastado.
-- Amarillo `#f1c40f` — >25–75% gastado.
-- Rojo `#e74c3c` — >75% gastado (~una semana de margen para frenar).
+- Verde `#2ecc71` — vas >10 pts atrás del ritmo (sobrado).
+- Amarillo `#f1c40f` — al día (±10 pts).
+- Rojo `#e74c3c` — >10 pts adelantado, o ya te pasaste del Tope.
 
 ## Estados
 

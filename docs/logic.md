@@ -68,18 +68,18 @@ El marcador lleva el color de la zona (verde/amarillo/rojo) y nunca se sale
 de la barra (se pega a los bordes). Si te pasás del presupuesto, el
 porcentaje supera el 100 (ej. `105%`) y la barra queda roja.
 
-El color del relleno depende de cuánto del presupuesto se ha gastado
-(`Gastado / Tope`):
+El color del relleno es **por ritmo** (pace-aware), no absoluto:
 
-| Gastado | Color |
-|---------|-------|
-| 0–25% | verde |
-| >25–75% | amarillo |
-| >75% | rojo |
-
-Pasarse del 75% del presupuesto lo pone rojo con ~una semana de margen para
-frenar en un mes normal (200%+ sigue rojo). Presupuesto cero/desconocido es
-gris ("na"). La misma
+- `elapsed` = progreso del período (mes actual: día ÷ días del mes; mes
+  cerrado: 1).
+- `diff = gastado% − ritmo ideal`:
+  - gastado ≥ 100% del Tope → rojo (ya se pasó)
+  - diff ≤ −10 pts → verde (vas atrás del ritmo — sobrado)
+  - ±10 pts → amarillo (al día)
+  - diff ≥ +10 pts → rojo (adelantado — vas a reventar el tope)
+- El % mostrado sigue siendo absoluto (cuánto del Tope te comiste); el color
+  dice cómo vas. En meses cerrados (elapsed = 1): verde hasta 90%, amarillo
+  90–100%, rojo al pasarse. Presupuesto cero/desconocido: gris ("na"). La misma
 barra de una línea se usa en la pestaña Sobres (número derecho = monto del
 sobre) y en el Super semanal (número derecho = regla de la semana).
 
@@ -173,7 +173,9 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
   un domingo 1 caen en semanas de meses distintos, así ninguna se "enmascara"
   artificialmente.
 - Cada semana se compara contra la regla (60,000 por defecto) con la misma
-  lógica verde/amarillo/rojo del consumo mensual.
+  lógica verde/amarillo/rojo **por ritmo** del consumo mensual, pero dentro
+  de la semana: la semana en curso usa su fracción transcurrida, las pasadas
+  quedan cerradas y las futuras grises.
 - No se marca la semana actual: si la semana en curso (o las siguientes)
   está en 0, es porque apenas empieza.
 

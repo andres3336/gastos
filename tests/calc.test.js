@@ -10,6 +10,7 @@ import {
   cleanPali,
   parseCalculosSheet,
   spendStatus,
+  monthProgress,
   classifyPali,
   findLeakMonths,
   billsMonthlyAverage,
@@ -133,18 +134,35 @@ describe('parseCalculosSheet', () => {
   });
 });
 
-describe('spendStatus (gauge zones, spent-based)', () => {
-  test('0-25% green, 25-75% yellow, >75% red', () => {
-    expect(spendStatus(0, 100).key).toBe('green');
-    expect(spendStatus(25, 100).key).toBe('green');
-    expect(spendStatus(26, 100).key).toBe('yellow');
-    expect(spendStatus(75, 100).key).toBe('yellow');
-    expect(spendStatus(76, 100).key).toBe('red');
-    expect(spendStatus(100, 100).key).toBe('red');
+describe('spendStatus (pace-aware)', () => {
+  test('behind pace >10 pts is green (mid-month examples)', () => {
+    expect(spendStatus(32, 100, 0.55).key).toBe('green'); // viajes a mitad de mes
+    expect(spendStatus(6, 100, 0.55).key).toBe('green'); // extras a mitad de mes
   });
-  test('overspent (200%) stays red; zero budget is na', () => {
-    expect(spendStatus(200, 100).key).toBe('red');
+  test('on pace ±10 pts is yellow', () => {
+    expect(spendStatus(55, 100, 0.55).key).toBe('yellow');
+    expect(spendStatus(64, 100, 0.55).key).toBe('yellow'); // +9 pts
+  });
+  test('ahead of pace ≥10 pts is red', () => {
+    expect(spendStatus(66, 100, 0.55).key).toBe('red'); // +11 pts
+    expect(spendStatus(100, 100, 0.55).key).toBe('red'); // ya se pasó del tope
+  });
+  test('closed month (elapsed 1): green until 90%, yellow to 100%, red over', () => {
+    expect(spendStatus(60, 100, 1).key).toBe('green');
+    expect(spendStatus(95, 100, 1).key).toBe('yellow');
+    expect(spendStatus(105, 100, 1).key).toBe('red');
+  });
+  test('default elapsed is 1; null elapsed or zero budget is na', () => {
+    expect(spendStatus(60, 100).key).toBe('green');
+    expect(spendStatus(10, 100, null).key).toBe('na');
     expect(spendStatus(50, 0).key).toBe('na');
+  });
+});
+
+describe('monthProgress', () => {
+  test('day 17 of December is 17/31; null closes the month', () => {
+    expect(monthProgress('2026-12', 17)).toBeCloseTo(17 / 31);
+    expect(monthProgress('2026-12')).toBe(1);
   });
 });
 

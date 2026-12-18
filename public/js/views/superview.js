@@ -30,6 +30,7 @@ export function render(root, state) {
 
   const pali = data.pali || [];
   const month = state.month || currentMonthKey();
+  const isCurrent = month === currentMonthKey();
   const monthItems = pali
     .filter((p) => p.fecha.startsWith(`${month}-`))
     .map((p) => ({ ...p, cls: classifyPali(p) }));
@@ -40,14 +41,25 @@ export function render(root, state) {
   const html = [];
   html.push(`<h2 class="page-title">Super · ${esc(fmtMonthLabel(month))}</h2>`);
 
-  // Super semanal vs la regla.
+  // Super semanal vs la regla, con color por ritmo dentro de la semana:
+  // semanas pasadas cerradas (elapsed 1), la actual con su fracción, las
+  // futuras grises.
   const rule = state.settings?.envelopes?.weekly ?? 60000;
   const slices = monthSpendBySlice(data.raw, month, ['Super']);
+  const todayDay = new Date().getDate();
   html.push('<section class="card"><h3>Super semanal</h3>');
   for (const s of slices) {
-    html.push(gaugeRow(s.slice.label, s.total, rule));
+    let elapsed;
+    if (!isCurrent || todayDay < s.slice.start) {
+      elapsed = null; // futura → gris
+    } else if (todayDay > s.slice.end) {
+      elapsed = 1; // cerrada
+    } else {
+      elapsed = (todayDay - s.slice.start + 1) / (s.slice.end - s.slice.start + 1);
+    }
+    html.push(gaugeRow(s.slice.label, s.total, rule, elapsed));
   }
-  html.push('<p class="note">Semana 1: días 1–7 · semana 2: 8–14 · semana 3: 15–21 · semana 4: 22–fin de mes — un sábado 31 y un domingo 1 nunca dividen una semana. Si la semana en curso está en 0, es porque apenas empieza.</p>');
+  html.push('<p class="note">Semana 1: días 1–7 · semana 2: 8–14 · semana 3: 15–21 · semana 4: 22–fin de mes — un sábado 31 y un domingo 1 nunca dividen una semana. Si la semana en curso está en 0, es porque apenas empieza. Color por ritmo dentro de la semana.</p>');
   html.push('</section>');
 
   // Totales por clase + dona.
