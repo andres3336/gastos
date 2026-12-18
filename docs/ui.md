@@ -46,7 +46,11 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   cada fila con el timestamp crudo del sheet `MM/DD/YY HH:mm tt`, chip de
   categoría, comercio/descripción y monto exacto). En el mes actual se
   preselecciona hoy; días sin movimientos muestran "Sin movimientos ese
-  día".
+  día". El detalle del día solo lista consumibles (Recibos queda fuera).
+- **Tarjeta Recibos del mes**: checklist de pagos fijos (Kolbi, Telecable,
+  IPTV, Marvin, CNFL, AYA) — ✓ pagado, pendiente "vence el D+3", ¡atrasado!
+  si se pasó del límite; en meses pasados pagado/no pagado. El día de
+  facturación es estimado (límite = día + 3).
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,

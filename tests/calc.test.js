@@ -15,6 +15,7 @@ import {
   findLeakMonths,
   billsMonthlyAverage,
   dayRows,
+  billCheck,
   monthSpend,
   spendSince,
   groupByMonth,
@@ -224,6 +225,35 @@ describe('dayRows', () => {
     expect(day).toHaveLength(2);
     expect(day[0]).toMatchObject({ categoria: 'Viajes', descripcion: 'Casa - Rhomoser' });
     expect(day[1]).toMatchObject({ categoria: 'Comida' });
+  });
+
+  test('dayRows can filter categories (consumables only)', () => {
+    const rows = [
+      row('Super', '2026-06-07T12:00', 5000),
+      row('Recibos', '2026-06-07T14:00', 27677),
+    ];
+    expect(dayRows(rows, '2026-06', 7, ['Super', 'Comida', 'Viajes', 'Extras'])).toHaveLength(1);
+  });
+});
+
+describe('billCheck', () => {
+  const rows = [
+    row('Recibos', '2026-12-03T12:00', 27677, { comercio: 'Telecable' }),
+  ];
+
+  test('paid when a Recibos row exists in the month', () => {
+    expect(billCheck(rows, '2026-12', { comercio: 'Telecable', dia: 6 }, 17).estado).toBe('pagado');
+  });
+
+  test('pending while today <= dia+3; overdue after', () => {
+    const bill = { comercio: 'AYA', dia: 20 }; // límite = 23
+    expect(billCheck(rows, '2026-12', bill, 22).estado).toBe('pendiente');
+    expect(billCheck(rows, '2026-12', bill, 23).estado).toBe('pendiente');
+    expect(billCheck(rows, '2026-12', bill, 24).estado).toBe('atrasado');
+  });
+
+  test('past months show no-pagado when unpaid', () => {
+    expect(billCheck(rows, '2026-12', { comercio: 'AYA', dia: 20 }, null).estado).toBe('no-pagado');
   });
 });
 

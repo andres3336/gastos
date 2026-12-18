@@ -508,6 +508,27 @@ body {
   font-size: 13px;
 }
 
+/* Recibos del mes (checklist) */
+.bill-row {
+  align-items: center;
+}
+
+.bill-ok {
+  color: var(--green);
+}
+
+.bill-pend {
+  color: var(--yellow);
+}
+
+.bill-late {
+  color: var(--red);
+}
+
+.bill-nopay {
+  color: var(--muted);
+}
+
 /* Calendario de gasto (estilo GitHub) */
 .cal-dows {
   display: grid;

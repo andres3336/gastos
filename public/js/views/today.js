@@ -19,10 +19,11 @@ import {
   calendarGrid,
   dayRows,
   monthProgress,
+  billCheck,
   fmtMonthLabel,
   fmtDayLabel,
 } from '../../lib/calc.js';
-import { CATEGORIES, CONSUMABLE_CATEGORIES } from '../../lib/config.js';
+import { CATEGORIES, CONSUMABLE_CATEGORIES, FIXED_BILLS } from '../../lib/config.js';
 
 export function render(root, state, ctx) {
   const data = state.data;
@@ -87,6 +88,36 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope.</p>');
   html.push('</section>');
 
+  // Recibos del mes: checklist de pagos fijos (no consumibles).
+  const todayDay = isCurrent ? new Date().getDate() : null;
+  html.push('<section class="card"><h3>Recibos del mes</h3>');
+  for (const bill of FIXED_BILLS) {
+    const check = billCheck(raw, month, bill, todayDay);
+    let icon;
+    let text;
+    let cls;
+    if (check.estado === 'pagado') {
+      icon = '✓';
+      text = 'pagado';
+      cls = 'bill-ok';
+    } else if (check.estado === 'pendiente') {
+      icon = '•';
+      text = `vence el ${check.limite}`;
+      cls = 'bill-pend';
+    } else if (check.estado === 'atrasado') {
+      icon = '!';
+      text = `¡atrasado! vencía el ${check.limite}`;
+      cls = 'bill-late';
+    } else {
+      icon = '✗';
+      text = 'no pagado';
+      cls = 'bill-nopay';
+    }
+    html.push(`<div class="row-main bill-row"><span>${esc(bill.comercio)}</span><span class="row-value ${cls}">${icon} ${esc(text)}</span></div>`);
+  }
+  html.push('<p class="note">Pagos fijos — no son consumibles: solo importa que estén al día. El día de facturación es estimado; el límite es día + 3.</p>');
+  html.push('</section>');
+
   // Calendario de gasto (estilo GitHub): tres tonos fijos relativos al día
   // de mayor gasto del mes — verde = tranquilo, amarillo = medio, rojo =
   // gasto fuerte. Solo categorías consumibles: los recibos no pintan el día.
@@ -119,7 +150,7 @@ export function render(root, state, ctx) {
       detailEl.textContent = `${fmtDayLabel(`${month}-${String(day).padStart(2, '0')}`)} · ${fmtCRC(total)}`;
     }
     if (rowsEl) {
-      const rows = dayRows(raw, month, day);
+      const rows = dayRows(raw, month, day, CONSUMABLE_CATEGORIES);
       if (!rows.length) {
         rowsEl.innerHTML = '<p class="note">Sin movimientos ese día.</p>';
       } else {

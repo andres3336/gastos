@@ -205,3 +205,16 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
   gastaste mucho este día").
 - Tocar una celda muestra el detalle del día (fecha + monto exacto en CRC).
 - Sigue la navegación de mes (por defecto, el mes actual).
+
+## 14. Recibos del mes (checklist de pagos fijos)
+
+- Los recibos no son consumibles: no pintan el calendario ni el detalle del
+  día. Su tracking es una **checklist** en Hoy, alimentada por
+  `FIXED_BILLS` (const en `lib/config.js`): Kolbi 5, Telecable 6, IPTV 7,
+  Marvin 10, CNFL 11, AYA 20.
+- `dia` es un estimado del día de facturación; el límite real es `dia + 3`
+  (3 días de gracia).
+- Estados del mes actual: **pagado** (hay fila Recibos del comercio en el
+  mes), **pendiente · vence el D+3** (hoy ≤ límite), **atrasado · vencía el
+  D+3** (hoy > límite). Meses pasados: pagado / no pagado.
+- El monto no importa — es lo que es; solo importa que esté al día.
