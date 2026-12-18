@@ -565,6 +565,16 @@ body {
   color: var(--muted);
 }
 
+/* Separador interno del card Pagos fijos */
+.pf-divider {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  font-size: 10px;
+}
+
 /* Calendario de gasto (estilo GitHub) */
 .cal-dows {
   display: grid;

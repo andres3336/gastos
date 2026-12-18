@@ -92,28 +92,21 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope y la rayita marca dónde deberías estar hoy.</p>');
   html.push('</section>');
 
-  // Recibos del mes: barra binaria (llena = pagado) sin % ni rayita.
-  // Data-label = monto pagado; última etiqueta = promedio de los últimos 3
-  // meses del recibo (escala ×1,000).
+  // Pagos fijos: recibos (barra binaria, número = promedio de los últimos 3
+  // meses) y ahorros (acumulado vs meta anual, rayita = mes del ciclo) en un
+  // solo card — primero lo fijo de servicios y después el ahorro.
   const todayDay = isCurrent ? new Date().getDate() : null;
   const BILL_COLORS = { pagado: 'green', pendiente: 'yellow', atrasado: 'red', 'no-pagado': 'na' };
-  html.push('<section class="card"><h3>Recibos del mes</h3>');
+  html.push('<section class="card"><h3>Pagos fijos</h3>');
   for (const bill of FIXED_BILLS) {
     const check = billCheck(raw, month, bill, todayDay);
     const promedio = billAverage(raw, bill, month);
     const pagado = check.estado === 'pagado';
-    const estadoKey = BILL_COLORS[check.estado] || 'na';
-    html.push(billGauge(bill.comercio, pagado, pagado ? check.pago.monto : 0, promedio, estadoKey));
+    html.push(billGauge(bill.comercio, pagado, pagado ? check.pago.monto : 0, promedio, BILL_COLORS[check.estado] || 'na'));
   }
-  html.push('<p class="note">Barra llena = pagado · vacía = pendiente. El número al final es el promedio de los últimos 3 meses del recibo (×1,000).</p>');
-  html.push('</section>');
-
-  // Ahorros del mes: barras con progreso del ciclo (n/12). Barra = acumulado
-  // real vs meta anual del sheet; rayita = mes del ciclo; colores invertidos
-  // (adelantarse es bueno).
   const ciclo = savingsCycle(month);
   const metas = (data.calculos?.sobres || []).filter((s) => s.sobre === 'Ahorros');
-  html.push(`<section class="card"><h3>Ahorros del mes · ciclo ${ciclo.cycleYear}</h3>`);
+  html.push(`<p class="note pf-divider">Ahorros · ciclo ${ciclo.cycleYear}</p>`);
   for (const bill of FIXED_SAVINGS) {
     const acumulado = savingsAccumulated(raw, bill, month);
     const meta = metas.find((m) => m.descripcion === (bill.meta || bill.descripcion) && m.persona === bill.persona);
@@ -121,7 +114,7 @@ export function render(root, state, ctx) {
     const status = savingsStatus(acumulado, anual, ciclo.index / 12);
     html.push(gaugeRow(`${bill.descripcion} ${bill.persona}`, acumulado, anual, ciclo.index / 12, { key: status.key }));
   }
-  html.push('<p class="note">Barra = acumulado real vs meta anual del ciclo (×1,000). La rayita marca el mes del ciclo (n/12). Verde = al día o adelantado · amarillo = levemente atrás · rojo = muy atrás.</p>');
+  html.push('<p class="note">Recibos: barra llena = pagado · número final = promedio de los últimos 3 meses. Ahorros: barra = acumulado vs meta anual · rayita = mes del ciclo (n/12; al día o adelantado = verde).</p>');
   html.push('</section>');
 
   // Sobras del mes (solo meses cerrados): lo que sobró del Tope por

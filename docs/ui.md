@@ -47,17 +47,12 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   categoría, comercio/descripción y monto exacto). En el mes actual se
   preselecciona hoy; días sin movimientos muestran "Sin movimientos ese
   día". El detalle del día solo lista consumibles (Recibos queda fuera).
-- **Tarjeta Recibos del mes**: barra binaria por servicio (Kolbi,
-  Telecable, IPTV, Marvin, CNFL, AYA) — llena = pagado (verde), vacía =
-  pendiente (amarillo dentro del límite día+3 / rojo atrasado / muted meses
-  pasados); sin % ni rayita; data-label = monto pagado; última etiqueta =
-  promedio de los últimos 3 meses del recibo (×1,000).
-- **Tarjeta Ahorros del mes · ciclo AAAA**: mismas barras que Consumo
-  mensual para los motivos (`Ahorros` + motivo + persona: Carro Andres,
-  ASEIBM, Marchamo Andres/Doris, Aguinaldo Mari/Marvin, día 1) — progreso =
-  acumulado real ÷ meta anual del sheet, data-label = acumulado, total =
-  meta anual (×1,000); rayita en el mes del ciclo (n/12); verde al día o
-  adelantado / amarillo levemente atrás / rojo muy atrás.
+- **Tarjeta Pagos fijos** (un solo card): primero los servicios (Kolbi,
+  Telecable, IPTV, Marvin, CNFL, AYA) con barra binaria — llena = pagado,
+  vacía = pendiente (amarillo/rojo/muted), data-label = monto pagado, última
+  etiqueta = promedio de los últimos 3 meses; luego el separador
+  "Ahorros · ciclo AAAA" con las barras de ahorro (acumulado vs meta anual,
+  rayita n/12, verde al día o adelantado).
 - **Tarjeta Sobras para mover a un sobre** (meses cerrados): categorías
   consumibles con Tope − gastado > 0.
 
