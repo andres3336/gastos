@@ -37,3 +37,23 @@ export function gaugeRow(label, gastado, presupuesto, elapsed = 1, statusOverrid
     <span class="gauge-total">${presupuesto ? fmtK(presupuesto) : '—'}</span>
   </div>`;
 }
+
+/**
+ * Binary bill gauge (Recibos del mes): no percentage, no pace tick.
+ * Llena = pagado · vacía = pendiente. Data-label = monto pagado (o —),
+ * última etiqueta = promedio de los últimos 3 meses (escala ×1,000).
+ * `estadoKey`: green (pagado) / yellow (pendiente) / red (atrasado) / na.
+ */
+export function billGauge(label, pagado, montoPagado, promedio, estadoKey = 'green') {
+  const pct = pagado ? 100 : 0;
+  const markerLeft = pagado ? 92 : 8;
+  const markerText = pagado ? fmtK(montoPagado) : '—';
+  return `<div class="gauge-row status-${estadoKey}">
+    <span class="gauge-label">${esc(label)}</span>
+    <div class="gauge-bar">
+      <div class="gauge-fill" style="width:${pct}%"></div>
+      <span class="gauge-value" style="left:${markerLeft}%">${markerText}</span>
+    </div>
+    <span class="gauge-total">${promedio === null || promedio === undefined ? '—' : fmtK(promedio)}</span>
+  </div>`;
+}

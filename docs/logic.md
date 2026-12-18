@@ -219,13 +219,12 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - Estados del mes actual: **pagado** (hay fila Recibos que matchea en el
   mes), **pendiente** (hoy ≤ día+3), **atrasado** (hoy > día+3). Meses
   pasados: pagado / no pagado.
-- Representación: **mismo componente que Consumo mensual** — una barra por
-  servicio con barra **binaria** (0% pendiente / 100% pagado), data-label
-  con el monto pagado dentro de la barra y total al final, ambos en escala
-  ×1,000 (real si pagado, estimado = promedio de los últimos 3 pagos si
-  pendiente). La **rayita** marca el día límite (día ÷ 31). Color por
-  estado: pagado verde · pendiente amarillo · atrasado rojo · meses pasados
-  sin pagar muted.
+- Representación: **barra binaria** (estilo Consumo mensual pero sin % ni
+  rayita) — llena = pagado (verde), vacía = pendiente (amarillo dentro del
+  límite día+3 / rojo atrasado / muted meses pasados). Data-label dentro de
+  la barra = monto pagado (o `—`) y **última etiqueta = promedio de los
+  últimos 3 meses** del recibo (escala ×1,000). `billCheck` decide el
+  estado y `billAverage` el promedio.
 
 ## 15. Ahorros del mes (barras con progreso del ciclo)
 

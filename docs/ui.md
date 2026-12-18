@@ -47,12 +47,11 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   categoría, comercio/descripción y monto exacto). En el mes actual se
   preselecciona hoy; días sin movimientos muestran "Sin movimientos ese
   día". El detalle del día solo lista consumibles (Recibos queda fuera).
-- **Tarjeta Recibos del mes**: mismo componente que Consumo mensual — una
-  barra por servicio (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) con barra
-  binaria (0% pendiente / 100% pagado), data-label y total en escala ×1,000
-  (real si pagado, estimado si pendiente); rayita en el día límite
-  (día ÷ 31); verde pagado / amarillo dentro del límite (día+3) / rojo
-  atrasado.
+- **Tarjeta Recibos del mes**: barra binaria por servicio (Kolbi,
+  Telecable, IPTV, Marvin, CNFL, AYA) — llena = pagado (verde), vacía =
+  pendiente (amarillo dentro del límite día+3 / rojo atrasado / muted meses
+  pasados); sin % ni rayita; data-label = monto pagado; última etiqueta =
+  promedio de los últimos 3 meses del recibo (×1,000).
 - **Tarjeta Ahorros del mes · ciclo AAAA**: mismas barras que Consumo
   mensual para los motivos (`Ahorros` + motivo + persona: Carro Andres,
   ASEIBM, Marchamo Andres/Doris, Aguinaldo Mari/Marvin, día 1) — progreso =

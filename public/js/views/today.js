@@ -6,7 +6,7 @@
  */
 
 import { fmtK, fmtCRC, esc } from '../format.js';
-import { emptyState, gaugeRow } from '../ui.js';
+import { emptyState, gaugeRow, billGauge } from '../ui.js';
 import {
   currentMonthKey,
   monthSpend,
@@ -92,21 +92,20 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope y la rayita marca dónde deberías estar hoy.</p>');
   html.push('</section>');
 
-  // Recibos del mes: mismo componente que Consumo mensual — barra binaria
-  // (0% pendiente / 100% pagado), data-label y total en escala ×1,000,
-  // rayita en el día límite (dia ÷ 31), color por estado.
+  // Recibos del mes: barra binaria (llena = pagado) sin % ni rayita.
+  // Data-label = monto pagado; última etiqueta = promedio de los últimos 3
+  // meses del recibo (escala ×1,000).
   const todayDay = isCurrent ? new Date().getDate() : null;
   const BILL_COLORS = { pagado: 'green', pendiente: 'yellow', atrasado: 'red', 'no-pagado': 'na' };
   html.push('<section class="card"><h3>Recibos del mes</h3>');
   for (const bill of FIXED_BILLS) {
     const check = billCheck(raw, month, bill, todayDay);
-    const est = billAverage(raw, bill, month);
+    const promedio = billAverage(raw, bill, month);
     const pagado = check.estado === 'pagado';
-    const gastado = pagado ? check.pago.monto : 0;
-    const total = pagado ? check.pago.monto : est;
-    html.push(gaugeRow(bill.comercio, gastado, total, bill.dia / 31, { key: BILL_COLORS[check.estado] || 'na' }));
+    const estadoKey = BILL_COLORS[check.estado] || 'na';
+    html.push(billGauge(bill.comercio, pagado, pagado ? check.pago.monto : 0, promedio, estadoKey));
   }
-  html.push('<p class="note">Barra llena = pagado · vacía = pendiente. La rayita marca el día límite (día ÷ 31). Montos en escala de miles (×1,000). Amarillo = dentro del límite (día+3) · rojo = atrasado.</p>');
+  html.push('<p class="note">Barra llena = pagado · vacía = pendiente. El número al final es el promedio de los últimos 3 meses del recibo (×1,000).</p>');
   html.push('</section>');
 
   // Ahorros del mes: barras con progreso del ciclo (n/12). Barra = acumulado
