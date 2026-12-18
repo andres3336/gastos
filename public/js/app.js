@@ -21,7 +21,7 @@ const VIEWS = {
 };
 
 const ICONS = {
-  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6h-6v6H3z"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h2M11.5 14h2M15.5 14h2M7.5 17.5h2M11.5 17.5h2M15.5 17.5h2"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16M7 20v-6M12 20V8M17 20v-9"/></svg>',
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="1.4"/><circle cx="5" cy="12" r="1.4"/><circle cx="5" cy="18" r="1.4"/><path d="M9 6h12M9 12h12M9 18h12"/></svg>',
   cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 4h2l2.4 11h10.2L21 8H6"/></svg>',
@@ -30,7 +30,7 @@ const ICONS = {
 };
 
 const TABS = [
-  { id: 'today', label: 'Hoy', icon: ICONS.home },
+  { id: 'today', label: 'Mes', icon: ICONS.calendar },
   { id: 'categories', label: 'Categorías', icon: ICONS.chart },
   { id: 'super', label: 'Super', icon: ICONS.cart },
   { id: 'envelopes', label: 'Sobres', icon: ICONS.wallet },

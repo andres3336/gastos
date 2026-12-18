@@ -39,6 +39,9 @@ const CAT_ICONS = {
   _: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
 };
 
+/** Icono de persona (SVG inline, no emoji) para los chips del calendario. */
+const PERSON_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-5.5 7-5.5s7 2 7 5.5"/></svg>';
+
 /** Tabla de movimientos (fecha/hora · icono · comercio — persona — descripción · monto). */
 function movTable(rows) {
   return `<table class="cal-table"><tbody>${rows.map((r) => {
@@ -181,11 +184,11 @@ export function render(root, state, ctx) {
     <div class="cal-tags" id="cal-tags">${tagCats.map((c) => {
       const label = c === null ? 'Todo' : (CATEGORIES[c]?.label || c);
       const icon = c === null ? '' : `<span class="cat-icon">${CAT_ICONS[c] || CAT_ICONS._}</span>`;
-      return `<button type="button" class="cal-tag${c === null ? ' active' : ''}" data-cat="${c ?? ''}">${icon}${esc(label)}</button>`;
+      return `<button type="button" class="cal-tag${c === null ? ' active' : ''}" data-cat="${c ?? ''}">${icon}<span class="tag-label">${esc(label)}</span></button>`;
     }).join('')}</div>
     <div class="cal-tags" id="cal-personas">${[null, ...personas].map((p) => {
       const label = p === null ? 'Todo' : (PERSONA_LABELS[p] || p);
-      return `<button type="button" class="cal-tag${p === null ? ' active' : ''}" data-persona="${esc(p ?? '')}">${esc(label)}</button>`;
+      return `<button type="button" class="cal-tag${p === null ? ' active' : ''}" data-persona="${esc(p ?? '')}"><span class="cat-icon">${PERSON_ICON}</span><span class="tag-label">${esc(label)}</span></button>`;
     }).join('')}</div>
     <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
     <div class="cal-grid" id="cal-grid"></div>

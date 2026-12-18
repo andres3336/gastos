@@ -49,7 +49,7 @@ Todas las reglas están implementadas como funciones puras en `lib/calc.js`
 
 ## 5. Consumo mensual (barra de gasto)
 
-Una tarjeta en Hoy con **una barra por categoría consumible**, comparada
+Una tarjeta en Mes con **una barra por categoría consumible**, comparada
 contra el **Tope del sheet (calculos, columna L)**: Extras 100, Comida 120,
 Super 230, Viajes 110 (×1,000 CRC). Recibos y Ahorros quedan fuera: no son
 consumibles ni tienen tope de control — son lo que son. El Tope es un
@@ -194,13 +194,13 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 
 ## 12. Navegación de mes y comparación
 
-- **Navegación de mes**: Hoy tiene flechas ‹ › con un estado de mes
-  compartido (Hoy, Sobres y Super son sensibles al mes). Límites: primer mes
+- **Navegación de mes**: Mes tiene flechas ‹ › con un estado de mes
+  compartido (Mes, Sobres y Super son sensibles al mes). Límites: primer mes
   con datos hasta el mes actual.
 - **Mes a mes**: `delta = (actual − anterior) / anterior`, redondeado a un
   porcentaje entero; se muestra en el total y por categoría. Rojo cuando el
   gasto subió, verde cuando bajó. Null cuando el mes anterior no tiene datos.
-- **KPI de Hoy**: tres columnas, solo categorías consumibles — gastado del
+- **KPI de Mes**: tres columnas, solo categorías consumibles — gastado del
   mes, restante del mes (`Σ Tope − gastado`, con los mismos Tope de Consumo
   mensual; negativo en rojo si el mes se pasó) y el delta vs el mes pasado.
 
@@ -231,7 +231,7 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - Los recibos no son consumibles: no entran en el KPI ni en Consumo mensual.
   En el calendario no pintan el día (los colores de "Todo" son solo
   consumibles), pero sí aparecen en la tabla cuando el chip es Todo. Su
-  tracking es una **checklist** en Hoy, alimentada por `FIXED_BILLS`
+  tracking es una **checklist** en Mes, alimentada por `FIXED_BILLS`
   (const en `lib/config.js`): Kolbi 5, Telecable 6, IPTV 7, Marvin 10,
   CNFL 11, AYA 20.
 - `dia` es un estimado del día de facturación; el límite real es `dia + 3`

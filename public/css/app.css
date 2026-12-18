@@ -622,31 +622,94 @@ body {
   color: var(--red);
 }
 
-/* Chips de categoría del calendario */
+/* Chips de categoría del calendario (todos del mismo ancho) */
 .cal-tags {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
   gap: 4px;
   margin-bottom: 8px;
 }
 
 .cal-tag {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
   background: var(--card-2);
   color: var(--muted);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 2px 9px;
-  font-size: 10px;
+  padding: 3px 6px;
+  font-size: 9px;
   font-family: inherit;
   cursor: pointer;
 }
 
 .cal-tag .cat-icon {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+}
+
+.tag-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Categorías: resumen gráfico por categoría */
+.cat-sum {
+  display: grid;
+  grid-template-columns: 8px 46px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.cat-sum:last-child {
+  border-bottom: none;
+}
+
+.cat-sum-label {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cat-sum-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+
+.cat-sum-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.cat-sum-nums {
+  text-align: right;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.cat-sum-value {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cat-sum-nums .delta {
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.cat-sum-nums .muted {
+  display: block;
+  font-size: 9px;
 }
 
 .cal-tag.active {

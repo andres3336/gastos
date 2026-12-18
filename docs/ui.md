@@ -14,14 +14,14 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 ├─────────────────────────────┤
 │ vista (1 de 5 pestañas)     │  scrolleable, lista de tarjetas
 ├─────────────────────────────┤
-│ Hoy Categorías Super        │  pestañas fijas inferiores
+│ Mes Categorías Super        │  pestañas fijas inferiores
 │ Sobres Ajustes              │
 └─────────────────────────────┘
 ```
 
 ## Pantallas
 
-### 1. Hoy (`#today`)
+### 1. Mes (`#today`)
 - **Navegación de mes**: flechas `‹ Dic 2026 ›`; un estado de mes compartido
   (también maneja Super y Sobres). Límites: primer mes con datos hasta el mes
   actual; los meses pasados se etiquetan "pasado".
@@ -38,12 +38,12 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   fijo, así que la tarjeta funciona para cualquier mes. Recibos y Ahorros
   quedan fuera: no son consumibles ni tienen tope de control. Sin textos
   helper debajo.
-- **Tarjeta Calendario**: chips de categoría (**Todo · Recibos · Super ·
-  Comida · Viajes · Extras**, cada uno con su icono SVG) y de persona
-  (**Todo** + los buckets del mes según la máscara: **Andrés**
-  [Andres/Salidas/Trabajo], **Mari** [Mari/Médico], **Casa**
-  [Casa/Express], **Otros** [el resto]) que filtran **colores y tabla** a la
-  vez (se combinan entre sí). El grid
+- **Tarjeta Calendario**: chips (todos del mismo ancho) de categoría
+  (**Todo · Recibos · Super · Comida · Viajes · Extras**, cada uno con su
+  icono SVG) y de persona (cada uno con icono de persona; **Todo** + los
+  buckets del mes según la máscara: **Andrés** [Andres/Salidas/Trabajo],
+  **Mari** [Mari/Médico], **Casa** [Casa/Express], **Otros** [el resto]) que
+  filtran **colores y tabla** a la vez (se combinan entre sí). El grid
   de días (Lun–Dom × semanas, 31 celdas fijas ancladas al día real del 1°)
   es el selector; tres tonos relativos al día de mayor gasto de la
   selección — verde (tranquilo), amarillo (medio), rojo (gasto fuerte),
@@ -71,14 +71,12 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,
   un dataset por categoría (colores de categoría).
-- Una tarjeta por categoría (Recibos, Super, Comida, Viajes, Extras):
-  - KPIs: este mes (con delta vs mes pasado), promedio 6 meses.
-  - Recibos: tabla de colchón por comercio + total sugerido + aviso de meses
-    con fuga.
-  - Comida: desglose por persona (Express / Salidas / Trabajo) del mes.
-  - Viajes: cantidad de viajes + viaje promedio + desglose por persona.
-  - Extras: compras más grandes de todo el histórico (top 5).
-  - Super: totales por tramo del mes seleccionado.
+- **Tarjeta Por categoría · <mes>**: una fila gráfica por categoría
+  (Recibos, Super, Comida, Viajes, Extras) — punto de color, nombre,
+  mini-barra horizontal (este mes vs promedio de 6 meses, clavada en 100%),
+  este mes en escala de miles con Δ vs mes pasado (rojo/verde) y el promedio
+  de 6 meses en muted. Sin sub-cards: el detalle de cada movimiento vive en
+  la tabla del calendario y en Super.
 
 ### 3. Super (`#super`)
 - Título: `Super · Dic 2026` (sensible al mes).
