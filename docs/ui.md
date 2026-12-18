@@ -25,20 +25,15 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 - **Navegación de mes**: flechas `‹ Dic 2026 ›`; un estado de mes compartido
   (también maneja Super y Sobres). Límites: primer mes con datos hasta el mes
   actual; los meses pasados se etiquetan "pasado".
-- KPI de 4 columnas: **Gastado en \<mes\>** · **Restante en \<mes\>**
+- KPI de 3 columnas: **Gastado en \<mes\>** · **Restante en \<mes\>**
   (Σ Tope − gastado, negativo en rojo si el mes se pasó) · **Vs mes pasado**
-  (`+12%` rojo si subió, `−8%` verde si bajó) · **Puntuación** (0–100,
-  coloreada: ≥90 verde, 70–89 amarillo, <70 rojo). Debajo, el desglose de
-  puntos por categoría (`Super: −4 · Comida: +2`). Todo en escala de miles.
+  (`+12%` rojo si subió, `−8%` verde si bajó). Todo en escala de miles.
 - **Tarjeta Consumo mensual**: una barra por categoría contra el Tope del
   sheet (columna L), estilo PowerBI — etiqueta en mayúsculas, porcentaje,
   barra con el gastado como marcador dentro y el total al final, todo en una
   línea (escala de miles); relleno con el color de zona (verde hasta 50%
   gastado, amarillo hasta 75%, rojo al acercarse al presupuesto). Tope es un
   presupuesto fijo, así que la tarjeta funciona para cualquier mes.
-- **Tarjeta Super semanal** (solo mes actual): SEMANA 1–4 como barras de una
-  línea contra la regla de la semana; la semana en curso no se marca — si
-  está en 0, es porque apenas empieza.
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,

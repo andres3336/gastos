@@ -195,35 +195,22 @@ body {
   font-weight: 700;
 }
 
-/* KPI fijo de 4 columnas (Hoy: gastado · restante · vs mes pasado · puntuación) */
-.kpi-4 {
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+/* KPI fijo de 3 columnas (Hoy: gastado · restante · vs mes pasado) */
+.kpi-3 {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 }
 
-.kpi-4 .kpi-card {
-  padding: 8px 6px;
+.kpi-3 .kpi-card {
+  padding: 8px 10px;
 }
 
-.kpi-4 .kpi-label {
-  font-size: 9px;
+.kpi-3 .kpi-label {
+  font-size: 10px;
 }
 
-.kpi-4 .kpi-value {
-  font-size: 14px;
-}
-
-/* Colores del puntaje (acá el verde es bueno) */
-.score-green {
-  color: var(--green);
-}
-
-.score-yellow {
-  color: var(--yellow);
-}
-
-.score-red {
-  color: var(--red);
+.kpi-3 .kpi-value {
+  font-size: 16px;
 }
 
 /* Tables */

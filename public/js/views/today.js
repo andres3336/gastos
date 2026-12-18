@@ -1,9 +1,8 @@
 /**
  * Hoy: un mes de un vistazo.
  * - Navegación de mes (‹ ›) con estado de mes compartido.
- * - Total gastado + comparación mes a mes.
+ * - KPI: gastado · restante · vs mes pasado.
  * - Consumo mensual: barras gastado vs Tope del sheet (columna L).
- * - Tramos de Super (solo el mes actual).
  */
 
 import { fmtK, esc } from '../format.js';
@@ -11,15 +10,11 @@ import { emptyState, gaugeRow } from '../ui.js';
 import {
   currentMonthKey,
   monthSpend,
-  envelopeScheme,
   monthsInData,
   prevMonth,
   nextMonth,
   monthDelta,
-  monthSpendBySlice,
   deriveSemaphore,
-  monthScore,
-  scoreStatus,
   fmtMonthLabel,
 } from '../../lib/calc.js';
 
@@ -38,7 +33,6 @@ export function render(root, state, ctx) {
   const canPrev = month > first;
   const canNext = month < currentMonthKey() && month < last;
 
-  const scheme = envelopeScheme(state.settings?.envelopes);
   const spent = monthSpend(raw, month);
   const spentPrev = monthSpend(raw, prevMonth(month));
 
@@ -52,8 +46,6 @@ export function render(root, state, ctx) {
   const delta = spentPrev > 0 ? monthDelta(spent, spentPrev) : null;
   const deltaCls = delta === null ? '' : (delta > 0 ? 'delta-up' : 'delta-down');
   const deltaText = delta === null ? '—' : `${delta > 0 ? '+' : ''}${delta}%`;
-  const { score, detalles } = monthScore(raw, month, topes, isCurrent ? new Date().getDate() : null);
-  const scoreCls = score === null ? '' : `score-${scoreStatus(score).key}`;
 
   const html = [];
 
@@ -64,16 +56,12 @@ export function render(root, state, ctx) {
     <button class="icon-btn small" id="month-next" aria-label="Mes siguiente" ${canNext ? '' : 'disabled'}>›</button>
   </div>`);
 
-  // KPI de 4 columnas: gastado · restante · vs mes pasado · puntuación.
-  html.push(`<div class="kpi kpi-4">
+  // KPI de 3 columnas: gastado · restante · vs mes pasado.
+  html.push(`<div class="kpi kpi-3">
     <div class="kpi-card"><span class="kpi-label">Gastado en ${esc(monthName)}</span><span class="kpi-value">${fmtK(spent)}</span></div>
     <div class="kpi-card"><span class="kpi-label">Restante en ${esc(monthName)}</span><span class="kpi-value ${restanteTotal !== null && restanteTotal < 0 ? 'delta-up' : ''}">${restanteTotal === null ? '—' : fmtK(restanteTotal)}</span></div>
     <div class="kpi-card"><span class="kpi-label">Vs mes pasado</span><span class="kpi-value ${deltaCls}">${deltaText}</span></div>
-    <div class="kpi-card"><span class="kpi-label">Puntuación</span><span class="kpi-value ${scoreCls}">${score === null ? '—' : score}</span></div>
   </div>`);
-  if (detalles.length) {
-    html.push(`<p class="note">${detalles.map((d) => `${esc(d.categoria)}: ${d.puntos > 0 ? '+' : ''}${d.puntos}`).join(' · ')}</p>`);
-  }
 
   // Consumo mensual: gastado vs el Tope del sheet (calculos, columna L),
   // por categoría. El Tope es un presupuesto fijo, así que funciona para
@@ -88,18 +76,6 @@ export function render(root, state, ctx) {
     html.push('<p class="empty">La hoja calculos no tiene valores Tope (columna L).</p>');
   }
   html.push('</section>');
-
-  // Super semanal (solo el mes actual; meses pasados viven en la pestaña Super).
-  if (isCurrent) {
-    const slices = monthSpendBySlice(raw, month, ['Super']);
-    const rule = scheme.super.weeklyRule;
-    html.push('<section class="card"><h3>Super semanal</h3>');
-    for (const s of slices) {
-      html.push(gaugeRow(s.slice.label, s.total, rule));
-    }
-    html.push('<p class="note">Semana 1: días 1–7 · semana 2: 8–14 · semana 3: 15–21 · semana 4: 22–fin de mes. Si la semana en curso (o las siguientes) está en 0, es porque apenas empieza.</p>');
-    html.push('</section>');
-  }
 
   root.innerHTML = html.join('');
 
