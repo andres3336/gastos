@@ -50,6 +50,7 @@ export function billGauge(label, pagado, montoPagado, promedio, estadoKey = 'gre
   const markerText = pagado ? fmtK(montoPagado) : '—';
   return `<div class="gauge-row status-${estadoKey}">
     <span class="gauge-label">${esc(label)}</span>
+    <span class="gauge-pct"></span>
     <div class="gauge-bar">
       <div class="gauge-fill" style="width:${pct}%"></div>
       <span class="gauge-value" style="left:${markerLeft}%">${markerText}</span>
