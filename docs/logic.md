@@ -185,3 +185,15 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - **KPI de Hoy**: tres columnas — gastado del mes, restante del mes
   (`Σ Tope − gastado`, con los mismos Tope de Consumo mensual; negativo en
   rojo si el mes se pasó) y el delta vs el mes pasado.
+
+## 13. Calendario de gasto (estilo GitHub)
+
+- Matriz de contribuciones en Hoy: columnas Lun–Dom, filas de semanas,
+  anclada al día real del 1°. Todos los meses se asumen de 31 días: la grilla
+  siempre tiene 31 celdas reales y el resto se rellena con celdas vacías.
+- Cada celda suma todo lo gastado ese día, sin separar por categoría.
+- Intensidad relativa: 5 niveles (0–4), donde 4 = el día de mayor gasto del
+  mes y los demás se reparten en cuartiles (`ceil(total/máximo × 4)`); sin
+  gasto = nivel 0 (celda apagada).
+- Tocar una celda muestra el detalle del día (fecha + monto exacto en CRC).
+- Sigue la navegación de mes (por defecto, el mes actual).

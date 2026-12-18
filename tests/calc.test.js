@@ -34,6 +34,8 @@ import {
   topMerchants,
   frequentMerchants,
   deriveSemaphore,
+  monthDayTotals,
+  calendarGrid,
 } from '../lib/calc.js';
 
 const row = (categoria, fecha, monto, extra = {}) => ({
@@ -336,5 +338,41 @@ describe('comparisons and breakdowns', () => {
     const s = deriveSemaphore(rows, '2026-06', { Super: 230000, Extras: 100000 });
     expect(s[0]).toMatchObject({ categoria: 'Super', tope: 230000, suma: 15000, restante: 215000 });
     expect(s[1]).toMatchObject({ categoria: 'Extras', suma: 0 });
+  });
+});
+
+describe('calendario de gasto', () => {
+  test('monthDayTotals sums per day and covers the real month length', () => {
+    const rows = [
+      row('Super', '2026-12-02T12:00', 10000),
+      row('Viajes', '2026-12-02T14:00', 5000),
+      row('Super', '2026-12-10T12:00', 7000),
+    ];
+    const totals = monthDayTotals(rows, '2026-12');
+    expect(totals).toHaveLength(31);
+    expect(totals.find((t) => t.day === 2).total).toBe(15000);
+    expect(totals.find((t) => t.day === 10).total).toBe(7000);
+    expect(totals.find((t) => t.day === 1).total).toBe(0);
+  });
+
+  test('calendarGrid anchors day 1 at its weekday and pads to 7 columns', () => {
+    // 1 dic 2026 es martes → 1 celda vacía de guía (lunes)
+    const totals = monthDayTotals([], '2026-12');
+    const grid = calendarGrid('2026-12', totals);
+    expect(grid[0].day).toBeNull();
+    expect(grid[1].day).toBe(1);
+    expect(grid.length % 7).toBe(0);
+    expect(grid.filter((c) => c.day !== null)).toHaveLength(31);
+  });
+
+  test('levels are relative to the max day of the month', () => {
+    const rows = [
+      row('Super', '2026-12-02T12:00', 10000),
+      row('Super', '2026-12-10T12:00', 100000),
+    ];
+    const grid = calendarGrid('2026-12', monthDayTotals(rows, '2026-12'));
+    expect(grid.find((c) => c.day === 10).level).toBe(4);
+    expect(grid.find((c) => c.day === 2).level).toBe(1); // 10k/100k → ceil(0.4) = 1
+    expect(grid.find((c) => c.day === 1).level).toBe(0);
   });
 });

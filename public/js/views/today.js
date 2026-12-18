@@ -5,7 +5,7 @@
  * - Consumo mensual: barras gastado vs Tope del sheet (columna L).
  */
 
-import { fmtK, esc } from '../format.js';
+import { fmtK, fmtCRC, esc } from '../format.js';
 import { emptyState, gaugeRow } from '../ui.js';
 import {
   currentMonthKey,
@@ -15,7 +15,10 @@ import {
   nextMonth,
   monthDelta,
   deriveSemaphore,
+  monthDayTotals,
+  calendarGrid,
   fmtMonthLabel,
+  fmtDayLabel,
 } from '../../lib/calc.js';
 
 export function render(root, state, ctx) {
@@ -77,7 +80,36 @@ export function render(root, state, ctx) {
   }
   html.push('</section>');
 
+  // Calendario de gasto (estilo GitHub): verde más profundo = día que más se
+  // gastó, sin separar por categoría. Todos los meses se asumen de 31 días.
+  const grid = calendarGrid(month, monthDayTotals(raw, month));
+  const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  html.push(`<section class="card"><h3>Calendario de gasto</h3>
+    <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
+    <div class="cal-grid">
+      ${grid.map((c) => {
+        const cls = c.empty ? 'cal-cell empty' : `cal-cell lv${c.level}`;
+        const dayAttr = c.empty ? '' : ` data-day="${c.day}" data-total="${c.total}"`;
+        return `<button type="button" class="${cls}"${dayAttr}>${c.day ?? ''}</button>`;
+      }).join('')}
+    </div>
+    <div class="cal-detail" id="cal-detail">Tocá un día para ver el gasto.</div>
+    <div class="cal-legend"><span class="muted">Menos</span><span class="cal-cell lv0"></span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="cal-cell lv4"></span><span class="muted">Más</span></div>
+  </section>`);
+
   root.innerHTML = html.join('');
+
+  root.querySelectorAll('.cal-cell[data-day]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const detail = root.querySelector('#cal-detail');
+      if (!detail) return;
+      const day = Number(btn.dataset.day);
+      const total = Number(btn.dataset.total);
+      detail.textContent = `${fmtDayLabel(`${month}-${String(day).padStart(2, '0')}`)}: ${fmtCRC(total)}`;
+      root.querySelectorAll('.cal-cell').forEach((b) => b.classList.remove('sel'));
+      btn.classList.add('sel');
+    });
+  });
 
   root.querySelector('#month-prev')?.addEventListener('click', () => {
     if (canPrev) ctx.setMonth(prevMonth(month));

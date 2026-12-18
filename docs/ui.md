@@ -34,6 +34,10 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   línea (escala de miles); relleno con el color de zona (verde hasta 50%
   gastado, amarillo hasta 75%, rojo al acercarse al presupuesto). Tope es un
   presupuesto fijo, así que la tarjeta funciona para cualquier mes.
+- **Tarjeta Calendario de gasto**: matriz estilo GitHub (Lun–Dom × semanas),
+  31 celdas fijas ancladas al día real del 1°; verde más profundo según el
+  gasto del día, relativo al máximo del mes y sin separar categorías; tocar
+  una celda muestra el detalle del día; leyenda Menos → Más.
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,

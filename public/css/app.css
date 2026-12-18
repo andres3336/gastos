@@ -508,6 +508,94 @@ body {
   font-size: 13px;
 }
 
+/* Calendario de gasto (estilo GitHub) */
+.cal-dows {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.cal-dows span {
+  font-size: 9px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.cal-cell {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: var(--card-2);
+  color: var(--text);
+  font-size: 10px;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.cal-cell.empty {
+  background: transparent;
+  border: none;
+  pointer-events: none;
+}
+
+.cal-cell.lv0 {
+  background: var(--card-2);
+  color: var(--muted);
+}
+
+.cal-cell.lv1 {
+  background: color-mix(in srgb, var(--green) 20%, var(--card-2));
+}
+
+.cal-cell.lv2 {
+  background: color-mix(in srgb, var(--green) 45%, var(--card-2));
+}
+
+.cal-cell.lv3 {
+  background: color-mix(in srgb, var(--green) 70%, var(--card-2));
+  color: #fff;
+}
+
+.cal-cell.lv4 {
+  background: var(--green);
+  color: #fff;
+}
+
+.cal-cell.sel {
+  outline: 2px solid var(--accent);
+}
+
+.cal-detail {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cal-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+}
+
+.cal-legend .cal-cell {
+  width: 14px;
+  height: 14px;
+  aspect-ratio: auto;
+  cursor: default;
+  pointer-events: none;
+}
+
 /* Theme helpers */
 .btn-outline {
   background: var(--card-2);
