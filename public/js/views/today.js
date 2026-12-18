@@ -21,7 +21,7 @@ import {
   fmtMonthLabel,
   fmtDayLabel,
 } from '../../lib/calc.js';
-import { CATEGORIES } from '../../lib/config.js';
+import { CATEGORIES, CONSUMABLE_CATEGORIES } from '../../lib/config.js';
 
 export function render(root, state, ctx) {
   const data = state.data;
@@ -38,13 +38,14 @@ export function render(root, state, ctx) {
   const canPrev = month > first;
   const canNext = month < currentMonthKey() && month < last;
 
-  const spent = monthSpend(raw, month);
-  const spentPrev = monthSpend(raw, prevMonth(month));
+  const spent = monthSpend(raw, month, CONSUMABLE_CATEGORIES);
+  const spentPrev = monthSpend(raw, prevMonth(month), CONSUMABLE_CATEGORIES);
 
-  // Topes del sheet (los mismos de Consumo mensual, columna L).
+  // Topes del sheet (columna L), solo consumibles — Recibos y Ahorros no
+  // tienen tope de control y quedan fuera del tracking.
   const topes = {};
   for (const r of data.calculos?.semaforo || []) {
-    if (r.tope && !['Ahorros', 'Queda'].includes(r.categoria)) topes[r.categoria] = r.tope;
+    if (r.tope && CONSUMABLE_CATEGORIES.includes(r.categoria)) topes[r.categoria] = r.tope;
   }
   const totalTope = Object.values(topes).reduce((s, v) => s + v, 0);
   const restanteTotal = totalTope ? totalTope - spent : null;
@@ -69,8 +70,9 @@ export function render(root, state, ctx) {
   </div>`);
 
   // Consumo mensual: gastado vs el Tope del sheet (calculos, columna L),
-  // por categoría. El Tope es un presupuesto fijo, así que funciona para
-  // cualquier mes — se saltan las filas Ahorros y Queda del sheet.
+  // solo categorías consumibles. El Tope es un presupuesto fijo, así que
+  // funciona para cualquier mes — Recibos y Ahorros quedan fuera: no son
+  // consumibles ni tienen tope de control.
   const consumo = deriveSemaphore(raw, month, topes);
   html.push('<section class="card"><h3>Consumo mensual</h3>');
   if (consumo.length) {
@@ -83,10 +85,11 @@ export function render(root, state, ctx) {
   html.push('</section>');
 
   // Calendario de gasto (estilo GitHub): verde-amarillo-rojo anclado al ritmo
-  // diario (Σ Tope ÷ 31), sin separar por categoría. El rojo = día que se
-  // comió el ritmo. Todos los meses se asumen de 31 días.
+  // diario (Σ Tope consumibles ÷ 31), solo categorías consumibles — los
+  // recibos son pagos fijos y no pintan el día. Todos los meses se asumen de
+  // 31 días.
   const dailyRef = totalTope ? totalTope / 31 : null;
-  const grid = calendarGrid(month, monthDayTotals(raw, month), dailyRef);
+  const grid = calendarGrid(month, monthDayTotals(raw, month, CONSUMABLE_CATEGORIES), dailyRef);
   const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   html.push(`<section class="card"><h3>Calendario de gasto</h3>
     <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
@@ -100,7 +103,7 @@ export function render(root, state, ctx) {
     <div class="cal-detail" id="cal-detail">Tocá un día para ver el gasto.</div>
     <div id="cal-rows"></div>
     <div class="cal-legend"><span class="muted">Bajo ritmo</span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="cal-cell lv4"></span><span class="muted">Sobre ritmo</span></div>
-    <p class="note">Ritmo diario = Σ Tope ÷ 31. Verde = bajo el ritmo · amarillo = levemente sobre · rojo = el día se comió el ritmo.</p>
+    <p class="note">Ritmo diario = Σ Tope consumibles ÷ 31 (Super, Comida, Viajes, Extras — sin Recibos). Verde = bajo el ritmo · amarillo = levemente sobre · rojo = el día se comió el ritmo.</p>
   </section>`);
 
   root.innerHTML = html.join('');

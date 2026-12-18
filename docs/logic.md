@@ -49,12 +49,12 @@ Todas las reglas están implementadas como funciones puras en `lib/calc.js`
 
 ## 5. Consumo mensual (barra de gasto)
 
-Una tarjeta en Hoy con **una barra por categoría**, comparada contra el
-**Tope del sheet (calculos, columna L)** — el presupuesto esperado de consumo
-mensual: Recibos 124, Extras 100, Comida 120, Super 230, Viajes 110
-(×1,000 CRC; se saltan las filas Ahorros y Queda). El Tope es un presupuesto
-fijo, así que la tarjeta funciona igual para cualquier mes: el gastado sale
-de la bitácora del mes seleccionado, restante = Tope − gastado.
+Una tarjeta en Hoy con **una barra por categoría consumible**, comparada
+contra el **Tope del sheet (calculos, columna L)**: Extras 100, Comida 120,
+Super 230, Viajes 110 (×1,000 CRC). Recibos y Ahorros quedan fuera: no son
+consumibles ni tienen tope de control — son lo que son. El Tope es un
+presupuesto fijo, así que la tarjeta funciona igual para cualquier mes: el
+gastado sale de la bitácora del mes seleccionado, restante = Tope − gastado.
 
 Cada fila es una sola línea, estilo PowerBI — etiqueta, porcentaje del
 presupuesto, barra con el valor del gastado como marcador dentro y el total
@@ -97,6 +97,9 @@ Un sobre por categoría; los montos se editan en Ajustes.
 
 - **Piso**: al menos 25,000 CRC se quedan en la cuenta principal del BCR;
   nunca se mueven a los sobres.
+- Recibos y Ahorros no son consumibles: no tienen tope de control, son lo
+  que son (pagos fijos y ahorro) — por eso quedan fuera del tracking de
+  consumo y del calendario.
 - Cada sobre usa la misma barra de una línea (gastado | barra | total).
 - Discrepancia conocida: el sheet presupuesta Recibos en ~124,000 (incl. AYA
   30,000 + SINPE 20,000). La app muestra ambos y no decide — decide el
@@ -181,19 +184,22 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - **Mes a mes**: `delta = (actual − anterior) / anterior`, redondeado a un
   porcentaje entero; se muestra en el total y por categoría. Rojo cuando el
   gasto subió, verde cuando bajó. Null cuando el mes anterior no tiene datos.
-- **KPI de Hoy**: tres columnas — gastado del mes, restante del mes
-  (`Σ Tope − gastado`, con los mismos Tope de Consumo mensual; negativo en
-  rojo si el mes se pasó) y el delta vs el mes pasado.
+- **KPI de Hoy**: tres columnas, solo categorías consumibles — gastado del
+  mes, restante del mes (`Σ Tope − gastado`, con los mismos Tope de Consumo
+  mensual; negativo en rojo si el mes se pasó) y el delta vs el mes pasado.
 
 ## 13. Calendario de gasto (estilo GitHub)
 
 - Matriz de contribuciones en Hoy: columnas Lun–Dom, filas de semanas,
   anclada al día real del 1°. Todos los meses se asumen de 31 días: la grilla
   siempre tiene 31 celdas reales y el resto se rellena con celdas vacías.
-- Cada celda suma todo lo gastado ese día, sin separar por categoría.
+- Cada celda suma todo lo gastado ese día **solo en categorías consumibles**
+  (Super, Comida, Viajes, Extras) — Recibos no pinta el día: son pagos fijos
+  que caen cuando caen.
 - Colores verde → amarillo → rojo, anclados al ritmo diario
-  (`ritmo = Σ Tope ÷ 31`): sin gasto = celda apagada, ≤50% del ritmo = verde
-  suave, 50–100% = verde, 100–150% = amarillo, >150% = rojo (el día se comió
-  el ritmo). Sin separar por categoría: cada celda suma todo el día.
+  (`ritmo = Σ Tope consumibles ÷ 31 ≈ 18`): sin gasto = celda apagada, ≤50%
+  del ritmo = verde suave, 50–100% = verde, 100–150% = amarillo, >150% =
+  rojo (el día se comió el ritmo). Sin separar por categoría: cada celda
+  suma todo el día.
 - Tocar una celda muestra el detalle del día (fecha + monto exacto en CRC).
 - Sigue la navegación de mes (por defecto, el mes actual).

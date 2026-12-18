@@ -25,24 +25,28 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 - **Navegación de mes**: flechas `‹ Dic 2026 ›`; un estado de mes compartido
   (también maneja Super y Sobres). Límites: primer mes con datos hasta el mes
   actual; los meses pasados se etiquetan "pasado".
-- KPI de 3 columnas: **Gastado en \<mes\>** · **Restante en \<mes\>**
-  (Σ Tope − gastado, negativo en rojo si el mes se pasó) · **Vs mes pasado**
-  (`+12%` rojo si subió, `−8%` verde si bajó). Todo en escala de miles.
-- **Tarjeta Consumo mensual**: una barra por categoría contra el Tope del
-  sheet (columna L), estilo PowerBI — etiqueta en mayúsculas, porcentaje,
-  barra con el gastado como marcador dentro y el total al final, todo en una
-  línea (escala de miles); relleno con el color de zona (verde hasta 50%
-  gastado, amarillo hasta 75%, rojo al acercarse al presupuesto). Tope es un
-  presupuesto fijo, así que la tarjeta funciona para cualquier mes.
+- KPI de 3 columnas (solo consumibles): **Gastado en \<mes\>** ·
+  **Restante en \<mes\>** (Σ Tope consumibles − gastado, negativo en rojo si
+  el mes se pasó) · **Vs mes pasado** (`+12%` rojo si subió, `−8%` verde si
+  bajó). Todo en escala de miles.
+- **Tarjeta Consumo mensual**: una barra por categoría consumible (Super,
+  Comida, Viajes, Extras) contra el Tope del sheet (columna L), estilo
+  PowerBI — etiqueta en mayúsculas, porcentaje, barra con el gastado como
+  marcador dentro y el total al final, todo en una línea (escala de miles);
+  relleno con el color de zona (verde hasta 50% gastado, amarillo hasta 75%,
+  rojo al acercarse al presupuesto). Tope es un presupuesto fijo, así que la
+  tarjeta funciona para cualquier mes. Recibos y Ahorros quedan fuera: no
+  son consumibles ni tienen tope de control.
 - **Tarjeta Calendario de gasto**: matriz estilo GitHub (Lun–Dom × semanas),
   31 celdas fijas ancladas al día real del 1°; verde-amarillo-rojo anclado
-  al ritmo diario (Σ Tope ÷ 31), sin separar categorías — rojo = día que se
-  comió el ritmo; leyenda Bajo ritmo → Sobre ritmo. **Interactivo**: tocar
-  una celda filtra los movimientos de ese día y los lista debajo (fecha +
-  total del día, luego cada fila con el timestamp crudo del sheet
-  `MM/DD/YY HH:mm tt`, chip de categoría, comercio/descripción y monto
-  exacto). En el mes actual se preselecciona hoy; días sin movimientos
-  muestran "Sin movimientos ese día".
+  al ritmo diario (Σ Tope consumibles ÷ 31), solo categorías consumibles —
+  Recibos no pinta el día — rojo = día que se comió el ritmo; leyenda Bajo
+  ritmo → Sobre ritmo. **Interactivo**: tocar una celda filtra los
+  movimientos de ese día y los lista debajo (fecha + total del día, luego
+  cada fila con el timestamp crudo del sheet `MM/DD/YY HH:mm tt`, chip de
+  categoría, comercio/descripción y monto exacto). En el mes actual se
+  preselecciona hoy; días sin movimientos muestran "Sin movimientos ese
+  día".
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,

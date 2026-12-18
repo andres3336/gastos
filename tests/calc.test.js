@@ -351,6 +351,15 @@ describe('calendario de gasto', () => {
     expect(totals.find((t) => t.day === 1).total).toBe(0);
   });
 
+  test('monthDayTotals can filter to consumable categories', () => {
+    const rows = [
+      row('Super', '2026-12-02T12:00', 10000),
+      row('Recibos', '2026-12-02T14:00', 50000), // pago fijo, no pinta el día
+    ];
+    const totals = monthDayTotals(rows, '2026-12', ['Super', 'Comida', 'Viajes', 'Extras']);
+    expect(totals.find((t) => t.day === 2).total).toBe(10000);
+  });
+
   test('calendarGrid anchors day 1 at its weekday and pads to 7 columns', () => {
     // 1 dic 2026 es martes → 1 celda vacía de guía (lunes)
     const totals = monthDayTotals([], '2026-12');
@@ -363,12 +372,12 @@ describe('calendario de gasto', () => {
 
   test('levels follow the daily pace (green-yellow-red)', () => {
     const rows = [
-      row('Super', '2026-12-02T12:00', 5000), // ratio 0.23 → verde suave
-      row('Super', '2026-12-10T12:00', 22000), // ratio ~1.0 → verde
-      row('Super', '2026-12-12T12:00', 30000), // ratio 1.36 → amarillo
-      row('Super', '2026-12-20T12:00', 40000), // ratio 1.81 → rojo
+      row('Super', '2026-12-02T12:00', 5000), // ratio 0.28 → verde suave
+      row('Super', '2026-12-10T12:00', 13000), // ratio 0.72 → verde
+      row('Super', '2026-12-12T12:00', 22000), // ratio 1.22 → amarillo
+      row('Super', '2026-12-20T12:00', 40000), // ratio 2.21 → rojo
     ];
-    const dailyRef = 684000 / 31; // Σ Tope ÷ 31 ≈ 22,064
+    const dailyRef = 560000 / 31; // Σ Tope consumibles ÷ 31 ≈ 18,064
     const grid = calendarGrid('2026-12', monthDayTotals(rows, '2026-12'), dailyRef);
     expect(grid.find((c) => c.day === 2).level).toBe(1);
     expect(grid.find((c) => c.day === 10).level).toBe(2);
