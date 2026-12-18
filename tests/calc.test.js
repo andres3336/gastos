@@ -18,6 +18,8 @@ import {
   billCheck,
   billAverage,
   estimatedBillDate,
+  savingsCycle,
+  savingsAccumulated,
   monthSpend,
   spendSince,
   groupByMonth,
@@ -305,6 +307,27 @@ describe('billAverage and estimatedBillDate', () => {
 
   test('estimated date uses the sheet raw format at 10:00 AM', () => {
     expect(estimatedBillDate('2026-12', 20)).toBe('12/20/26 10:00 AM');
+  });
+});
+
+describe('savings (acumulado del ciclo)', () => {
+  test('savingsCycle: December is month 1 of the next year', () => {
+    expect(savingsCycle('2026-12')).toEqual({ cycleYear: 2027, index: 1, start: '2026-12' });
+    expect(savingsCycle('2027-06')).toEqual({ cycleYear: 2027, index: 7, start: '2026-12' });
+    expect(savingsCycle('2027-01')).toEqual({ cycleYear: 2027, index: 2, start: '2026-12' });
+  });
+
+  test('savingsAccumulated sums only within the cycle', () => {
+    const carro = { comercio: 'Ahorros', descripcion: 'Carro', persona: 'Andres' };
+    const rows = [
+      row('Recibos', '2025-11-01T12:00', 99999, { comercio: 'Ahorros', descripcion: 'Carro', persona: 'Andres' }), // ciclo anterior → no cuenta
+      row('Recibos', '2026-12-01T12:00', 300000, { comercio: 'Ahorros', descripcion: 'Carro', persona: 'Andres' }),
+      row('Recibos', '2027-01-15T12:00', 300000, { comercio: 'Ahorros', descripcion: 'Carro', persona: 'Andres' }),
+      row('Recibos', '2027-01-15T12:00', 8333, { comercio: 'Ahorros', descripcion: 'Marchamo', persona: 'Doris' }),
+    ];
+    expect(savingsAccumulated(rows, carro, '2026-12')).toBe(300000);
+    expect(savingsAccumulated(rows, carro, '2027-01')).toBe(600000);
+    expect(savingsAccumulated(rows, { comercio: 'Ahorros', descripcion: 'Marchamo', persona: 'Doris' }, '2027-01')).toBe(8333);
   });
 });
 

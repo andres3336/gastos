@@ -206,19 +206,12 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - Tocar una celda muestra el detalle del día (fecha + monto exacto en CRC).
 - Sigue la navegación de mes (por defecto, el mes actual).
 
-## 14. Recibos del mes (checklist unificada: servicios + ahorros)
+## 14. Recibos del mes (checklist de servicios)
 
 - Los recibos no son consumibles: no pintan el calendario ni el detalle del
-  día. Su tracking es una **checklist única** en Hoy, alimentada por
-  `FIXED_BILLS` (const en `lib/config.js`).
-- **Servicios** (match por `comercio`): Kolbi 5, Telecable 6, IPTV 7,
-  Marvin 10, CNFL 11, AYA 20.
-- **Ahorros = recibos que te pagás a vos mismo** (match por
-  `comercio = Ahorros` + `descripcion` = motivo + `persona`): Carro, ASEIBM,
-  Marchamo (Andres y Doris) y Aguinaldos (Mari y Marvin), todos con
-  `dia: 1` — primero te pagás a vos, después los servicios. Cuando un motivo
-  se convierta en préstamo real (ej. el carro), la fila no cambia: cambia el
-  monto y a quién se le paga, no la lógica.
+  día. Su tracking es una **checklist** en Hoy, alimentada por `FIXED_BILLS`
+  (const en `lib/config.js`): Kolbi 5, Telecable 6, IPTV 7, Marvin 10,
+  CNFL 11, AYA 20.
 - `dia` es un estimado del día de facturación; el límite real es `dia + 3`
   (3 días de gracia).
 - Estados del mes actual: **pagado** (hay fila Recibos que matchea en el
@@ -231,11 +224,24 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
     `FIXED_BILLS` a las 10:00 AM (`12/20/26 10:00 AM`) y monto
     **estimado = promedio de los últimos 3 pagos del mismo bill** (los
     constantes dan siempre lo mismo, los variables se ajustan solos).
-- El monto no importa — es lo que es; solo importa que esté al día.
 
-## 15. Sobras del mes (meses cerrados)
+## 15. Ahorros del mes (checklist con acumulado)
+
+- Los ahorros son **recibos que te pagás a vos mismo**: filas Recibos con
+  `comercio = Ahorros`, motivo en `descripcion` y dueño en `persona`
+  (Carro, ASEIBM, Marchamo Andres/Doris, Aguinaldo Mari/Marvin), siempre el
+  día 1. Cuando un motivo se convierta en préstamo real (ej. el carro), la
+  fila no cambia: cambia el monto y a quién se le paga, no la lógica.
+- Mismo checklist que Recibos (✓ pagado / ✗ pendiente / atrasado, límite
+  día+3), pero el **monto mostrado es el acumulado del ciclo**: la suma de
+  todos los pagos del motivo+persona dentro del ciclo dic→nov
+  (`savingsAccumulated`). Diciembre es el mes 1 del año siguiente
+  (`savingsCycle`): el pote queda completo en noviembre, listo para la
+  temporada de marchamo/aguinaldo/navidad. Filas anteriores al ciclo no
+  cuentan (reinicio anual).
+- Pendiente = muestra lo acumulado hasta ahora, sin el mes que falta.
+
+## 16. Sobras del mes (meses cerrados)
 
 - Por categoría consumible con `Tope − gastado > 0`, muestra cuánto sobró
-  para mover a un sobre. El ahorro ya está cubierto como recibo fijo, así
-  que las sobras son plata libre con nombre pendiente: plata con nombre no
-  se gasta.
+  para mover a un sobre. Plata con nombre no se gasta.

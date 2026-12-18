@@ -22,10 +22,12 @@ import {
   billCheck,
   billAverage,
   estimatedBillDate,
+  savingsCycle,
+  savingsAccumulated,
   fmtMonthLabel,
   fmtDayLabel,
 } from '../../lib/calc.js';
-import { CATEGORIES, CONSUMABLE_CATEGORIES, FIXED_BILLS } from '../../lib/config.js';
+import { CATEGORIES, CONSUMABLE_CATEGORIES, FIXED_BILLS, FIXED_SAVINGS } from '../../lib/config.js';
 
 export function render(root, state, ctx) {
   const data = state.data;
@@ -136,7 +138,51 @@ export function render(root, state, ctx) {
       <span class="bill-monto">${esc(montoText)}</span>
     </div>`);
   }
-  html.push('<p class="note">Pagado = fecha y monto reales del sheet. [estimado] = día de facturación estimado (10:00 AM) y promedio de los últimos 3 pagos. Amarillo = dentro del límite (día+3) · rojo = atrasado. Los ahorros se pagan el 1°: primero vos, después los servicios.</p>');
+  html.push('<p class="note">Pagado = fecha y monto reales del sheet. [estimado] = día de facturación estimado (10:00 AM) y promedio de los últimos 3 pagos. Amarillo = dentro del límite (día+3) · rojo = atrasado.</p>');
+  html.push('</section>');
+
+  // Ahorros del mes: mismo checklist, pero el monto es el ACUMULADO del
+  // ciclo dic→nov (suma de todos los pagos del motivo).
+  const ciclo = savingsCycle(month);
+  html.push(`<section class="card"><h3>Ahorros del mes · ciclo ${ciclo.cycleYear}</h3>`);
+  for (const bill of FIXED_SAVINGS) {
+    const billName = `${bill.descripcion} ${bill.persona}`;
+    const check = billCheck(raw, month, bill, todayDay);
+    const acumulado = savingsAccumulated(raw, bill, month);
+    const est = estimatedBillDate(month, bill.dia);
+    let icon;
+    let dateText;
+    let nameText;
+    let cls;
+    if (check.estado === 'pagado') {
+      icon = '✓';
+      cls = 'bill-ok';
+      dateText = check.pago.fechaRaw;
+      nameText = billName;
+    } else if (check.estado === 'pendiente') {
+      icon = '✗';
+      cls = 'bill-pend';
+      dateText = est;
+      nameText = `${billName} [estimado]`;
+    } else if (check.estado === 'atrasado') {
+      icon = '✗';
+      cls = 'bill-late';
+      dateText = est;
+      nameText = `${billName} [estimado]`;
+    } else {
+      icon = '✗';
+      cls = 'bill-nopay';
+      dateText = '—';
+      nameText = billName;
+    }
+    html.push(`<div class="bill-row ${cls}">
+      <span class="bill-icon">${icon}</span>
+      <span class="bill-date">${esc(dateText)}</span>
+      <span class="bill-name">${esc(nameText)}</span>
+      <span class="bill-monto">${fmtCRC(acumulado)}</span>
+    </div>`);
+  }
+  html.push('<p class="note">Acumulado del ciclo dic→nov (dic = mes 1): suma de todos los pagos del motivo. El check marca si este mes ya te lo pagaste.</p>');
   html.push('</section>');
 
   // Sobras del mes (solo meses cerrados): lo que sobró del Tope por

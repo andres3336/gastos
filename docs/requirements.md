@@ -44,8 +44,8 @@ pantalla de inicio con Chrome.
 | FR-10 | **Ajustes**: actualizar ahora; modificar los montos de los sobres y la regla por tramo; meses con fuga a excluir (persistidos en localStorage); cambio de tema (oscuro/claro); ver las URLs de las fuentes y las notas de privacidad. |
 | FR-11 | **PWA**: instalable en Chrome de Android (manifest, íconos 192/512 + maskable), service worker con precache del shell y stale-while-revalidate para los datos, de modo que la app anclada funciona sin conexión con la última copia. |
 | FR-12 | Mostrar el estado de sincronización: última actualización, estado sin conexión, banners de error y de datos viejos. |
-| FR-13 | **Recibos del mes**: checklist única en Hoy con filas `icono | datetime | nombre | monto` — servicios (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) y ahorros como recibos que el usuario se paga a sí mismo (`Ahorros` + motivo + persona: Carro, ASEIBM, Marchamo Andres/Doris, Aguinaldo Mari/Marvin, día 1) — pagado (✓, fecha y monto reales) / pendiente (✗, fecha estimada día+10:00 AM, monto ≈ promedio de los últimos 3 pagos) / atrasado (✗ rojo, límite día+3); meses pasados pagado/no pagado. Los recibos no aparecen en el calendario ni en el detalle del día (no son consumibles). |
-| FR-14 | **Sobras del mes** (meses cerrados): categorías consumibles con Tope − gastado > 0, para mover a un sobre. |
+| FR-13 | **Recibos del mes**: checklist en Hoy con filas `icono | datetime | nombre | monto` para los servicios (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) — pagado (✓, fecha y monto reales) / pendiente (✗, fecha estimada día+10:00 AM, monto ≈ promedio de los últimos 3 pagos) / atrasado (✗ rojo, límite día+3); meses pasados pagado/no pagado. Los recibos no aparecen en el calendario ni en el detalle del día (no son consumibles). |
+| FR-14 | **Ahorros del mes · ciclo AAAA**: mismo checklist para los motivos (`Ahorros` + motivo + persona: Carro, ASEIBM, Marchamo Andres/Doris, Aguinaldo Mari/Marvin, día 1) con el monto = acumulado del ciclo dic→nov (suma de todos los pagos del motivo; diciembre = mes 1, reinicio anual). |
 
 ## Requisitos no funcionales
 
