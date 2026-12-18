@@ -108,8 +108,11 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 - **Tarjeta**: fondo `#171a21`, borde 1px `#262b36`, radio 14px.
 - **Tile KPI**: etiqueta (mayúsculas, muted) + valor (bold 18px).
 - **Barra (gauge, estilo PowerBI)**: una sola línea — etiqueta (mayúsculas)
-  · porcentaje · barra con el valor del gastado como marcador dentro · total
-  — el componente unificado de Consumo mensual, Sobres y Super semanal.
+  · porcentaje · barra con el valor del gastado como marcador dentro · total.
+  En períodos activos incluye una **rayita de ritmo ideal** en
+  `día ÷ días del mes` (misma posición en todas las barras: es el reloj del
+  período) — el componente unificado de Consumo mensual, Sobres y Super
+  semanal (Sobres, al ser vista absoluta, la omite).
 - **Chip**: etiqueta pequeña con borde para categorías y fechas.
 - **Navegación de mes**: header `‹ Mes ›` con estados deshabilitados en los
   límites de datos.

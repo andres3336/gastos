@@ -79,7 +79,9 @@ El color del relleno es **por ritmo** (pace-aware), no absoluto:
   - diff ≥ +10 pts → rojo (adelantado — vas a reventar el tope)
 - El % mostrado sigue siendo absoluto (cuánto del Tope te comiste); el color
   dice cómo vas. En meses cerrados (elapsed = 1): verde hasta 90%, amarillo
-  90–100%, rojo al pasarse. Presupuesto cero/desconocido: gris ("na"). La misma
+  90–100%, rojo al pasarse. Presupuesto cero/desconocido: gris ("na").
+  En períodos activos la barra muestra una rayita en el ritmo ideal
+  (`elapsed`), la misma posición en todas las filas. La misma
 barra de una línea se usa en la pestaña Sobres (número derecho = monto del
 sobre) y en el Super semanal (número derecho = regla de la semana).
 

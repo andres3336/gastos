@@ -795,6 +795,17 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.gauge-ideal {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  background: var(--text);
+  opacity: 0.45;
+  border-radius: 1px;
+}
+
 .status-green .gauge-fill {
   background: var(--green);
 }
