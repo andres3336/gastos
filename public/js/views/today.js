@@ -20,7 +20,6 @@ import {
   dayRows,
   monthProgress,
   billCheck,
-  billAverage,
   estimatedBillDate,
   savingsCycle,
   savingsAccumulated,
@@ -92,21 +91,33 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope y la rayita marca dónde deberías estar hoy.</p>');
   html.push('</section>');
 
-  // Recibos del mes: cada pago fijo es una barra binaria — llena = pagado,
-  // vacía = pendiente. La rayita marca el día límite (dia ÷ 31). El color
-  // viene del estado (pagado verde / pendiente amarillo / atrasado rojo).
+  // Recibos del mes como calendario de pagos: eje X = días del mes.
+  // ● pagado en el día real · ○ pendiente en el día límite (día+3),
+  // amarillo si hay tiempo / rojo si atrasado · línea vertical = hoy.
   const todayDay = isCurrent ? new Date().getDate() : null;
-  const BILL_COLORS = { pagado: 'green', pendiente: 'yellow', atrasado: 'red', 'no-pagado': 'na' };
+  const todayPct = isCurrent ? (new Date().getDate() / 31) * 100 : null;
   html.push('<section class="card"><h3>Recibos del mes</h3>');
+  html.push(`<div class="bc-axis"><span class="bc-name"></span><div class="bc-track bc-axis-track">
+    ${[1, 8, 15, 22, 31].map((d) => `<span class="bc-tick" style="left:${(d / 31) * 100}%">${d}</span>`).join('')}
+  </div></div>`);
   for (const bill of FIXED_BILLS) {
     const check = billCheck(raw, month, bill, todayDay);
-    const est = billAverage(raw, bill, month);
-    const pagado = check.estado === 'pagado';
-    const gastado = pagado ? check.pago.monto : 0;
-    const total = pagado ? check.pago.monto : est;
-    html.push(gaugeRow(bill.comercio, gastado, total, bill.dia / 31, { key: BILL_COLORS[check.estado] || 'na' }));
+    let dot;
+    if (check.estado === 'pagado') {
+      const day = Number(check.pago.fecha.slice(8, 10));
+      dot = `<span class="bc-dot bc-paid" style="left:${(day / 31) * 100}%" title="Pagado el día ${day}"></span>`;
+    } else {
+      const limitDay = Math.min(31, check.limite);
+      const cls = check.estado === 'atrasado' ? 'bc-late' : (check.estado === 'no-pagado' ? 'bc-nopay' : 'bc-pend');
+      dot = `<span class="bc-dot bc-ring ${cls}" style="left:${(limitDay / 31) * 100}%" title="Límite: día ${limitDay}"></span>`;
+    }
+    const todayLine = todayPct !== null ? `<span class="bc-today" style="left:${todayPct}%"></span>` : '';
+    html.push(`<div class="bc-row">
+      <span class="bc-name">${esc(bill.comercio)}</span>
+      <div class="bc-track">${dot}${todayLine}</div>
+    </div>`);
   }
-  html.push('<p class="note">Barra llena = pagado · vacía = pendiente. La rayita marca el día límite (día ÷ 31). Amarillo = dentro del límite (día+3) · rojo = atrasado.</p>');
+  html.push('<p class="note">● pagado (día real) · ○ pendiente (vence el día+3): amarillo = todavía hay tiempo · rojo = atrasado. La línea vertical es hoy.</p>');
   html.push('</section>');
 
   // Ahorros del mes: mismo checklist, pero el monto es el ACUMULADO del

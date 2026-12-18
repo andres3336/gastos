@@ -219,12 +219,12 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - Estados del mes actual: **pagado** (hay fila Recibos que matchea en el
   mes), **pendiente** (hoy ≤ día+3), **atrasado** (hoy > día+3). Meses
   pasados: pagado / no pagado.
-- Representación: **barras PowerBI** (como Consumo mensual) —
-  `RECIBOS DEL MES` con una barra por servicio: llena = pagado (100%,
-  marcador y total con el monto real), vacía = pendiente (0%, total ≈
-  promedio de los últimos 3 pagos). La **rayita** marca el día límite
-  (`día ÷ 31`). Color por estado: pagado verde · pendiente amarillo ·
-  atrasado rojo · meses pasados sin pagar muted.
+- Representación: **calendario de pagos** con eje X = días del mes
+  (1…31): una fila por servicio con ● verde en el **día real** de pago
+  (fecha del sheet) o ○ hueco en el **día límite** (día+3) — amarillo si
+  todavía hay tiempo, rojo si atrasado, muted en meses pasados sin pagar.
+  Una línea vertical marca el día de hoy. Sin montos (para recibos no
+  importan). `billCheck` sigue decidiendo el estado.
 
 ## 15. Ahorros del mes (checklist con acumulado)
 

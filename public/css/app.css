@@ -508,7 +508,7 @@ body {
   font-size: 13px;
 }
 
-/* Recibos del mes (tabla: icono · datetime · comercio · monto) */
+/* Ahorros del mes (checklist: icono · datetime · nombre · monto) */
 .bill-row {
   display: flex;
   align-items: baseline;
@@ -563,6 +563,94 @@ body {
 
 .bill-nopay {
   color: var(--muted);
+}
+
+/* Calendario de pagos (Recibos del mes, eje X = días) */
+.bc-axis,
+.bc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bc-name {
+  flex: 0 0 64px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bc-track {
+  position: relative;
+  flex: 1;
+  height: 18px;
+}
+
+.bc-axis-track {
+  height: 12px;
+}
+
+.bc-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.bc-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--border);
+}
+
+.bc-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+
+.bc-paid {
+  background: var(--green);
+}
+
+.bc-ring {
+  background: var(--card);
+  border: 2px solid var(--muted);
+  box-sizing: border-box;
+}
+
+.bc-ring.bc-pend {
+  border-color: var(--yellow);
+}
+
+.bc-ring.bc-late {
+  border-color: var(--red);
+}
+
+.bc-ring.bc-nopay {
+  border-color: var(--muted);
+}
+
+.bc-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--text);
+  opacity: 0.5;
+  z-index: 0;
 }
 
 /* Calendario de gasto (estilo GitHub) */
