@@ -102,7 +102,8 @@ Un sobre por categoría; los montos se editan en Ajustes.
   nunca se mueven a los sobres.
 - Recibos y Ahorros no son consumibles: no tienen tope de control, son lo
   que son (pagos fijos y ahorro) — por eso quedan fuera del tracking de
-  consumo y del calendario.
+  consumo y de Consumo mensual. La tabla del calendario sí los muestra
+  (muestra todo el raw).
 - Cada sobre usa la misma barra de una línea (gastado | barra | total).
 - Discrepancia conocida: el sheet presupuesta Recibos en ~124,000 (incl. AYA
   30,000 + SINPE 20,000). La app muestra ambos y no decide — decide el
@@ -144,15 +145,19 @@ Precedencia:
 Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 85,000 **no es** super — la clase `other` marca exactamente eso.
 
-## 9. Movimientos del día (calendario interactivo)
+## 9. Movimientos del mes (tabla del calendario)
 
-- El calendario de Hoy filtra por día: al tocar una celda, se listan las
-  filas crudas de ese día (`dayRows`), ordenadas por hora.
-- Cada fila muestra el timestamp crudo del sheet (`MM/DD/YY HH:mm tt`), la
-  categoría, el comercio/descripción y el monto exacto en CRC. Sin
-  agrupaciones ni tarjetas por día.
-- En el mes actual se preselecciona el día de hoy; días sin movimientos
-  muestran "Sin movimientos ese día."
+- La tabla del calendario lista **todo el raw** del mes (Recibos incluidos),
+  con `monthRows`: filas del mes ordenadas **Z-A por `fecha`** (más reciente
+  primero). Sin filtro ni agrupación por defecto.
+- Cada fila: icono de categoría (SVG inline de ancho fijo), fecha/hora
+  (`12 Dic · 2:35 p. m.` desde el `fecha` normalizado), comercio — descripción
+  y monto exacto en CRC.
+- Tocar un día del grid filtra a ese día (`monthRows(rows, month, day)`),
+  agrupa con un encabezado (día + total) y muestra el botón "Quitar filtro",
+  que limpia la selección y vuelve a la lista completa.
+- Días sin movimientos muestran "Sin movimientos ese día."; meses sin
+  movimientos, "Sin movimientos ese mes."
 
 ## 10. Formateo
 
@@ -193,27 +198,27 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
   mes, restante del mes (`Σ Tope − gastado`, con los mismos Tope de Consumo
   mensual; negativo en rojo si el mes se pasó) y el delta vs el mes pasado.
 
-## 13. Calendario de gasto (estilo GitHub)
+## 13. Calendario: selector de días + tabla
 
-- Matriz de contribuciones en Hoy: columnas Lun–Dom, filas de semanas,
-  anclada al día real del 1°. Todos los meses se asumen de 31 días: la grilla
-  siempre tiene 31 celdas reales y el resto se rellena con celdas vacías.
-- Cada celda suma todo lo gastado ese día **solo en categorías consumibles**
-  (Super, Comida, Viajes, Extras) — Recibos no pinta el día: son pagos fijos
-  que caen cuando caen.
-- **Tres tonos fijos** relativos al día de mayor gasto del mes (`max`):
-  sin gasto = celda apagada, `< 15% del max` = verde (tranquilo),
-  `15–50%` = amarillo (medio), `≥ 50%` = rojo (día de gasto fuerte — "hey,
-  gastaste mucho este día").
-- Tocar una celda muestra el detalle del día (fecha + monto exacto en CRC).
+- El grid de días es el selector (Lun–Dom, anclado al día real del 1°; la
+  grilla siempre tiene las celdas del mes real y rellena con vacías).
+- Cada celda suma **todo el gasto del raw** de ese día (Recibos incluidos,
+  para que coincida con la tabla). **Tres tonos** relativos al día de mayor
+  gasto del mes (`max`): sin gasto = celda apagada, `< 15% del max` = verde
+  (tranquilo), `15–50%` = amarillo (medio), `≥ 50%` = rojo (día fuerte).
+- Debajo, la tabla de datos con todo el raw del mes, Z-A por fecha; sin
+  filtro ni agrupación por defecto (ver §9).
+- Tocar una celda filtra la tabla a ese día, muestra el encabezado con la
+  fecha y el total del día, y el botón "Quitar filtro" (limpia la selección).
 - Sigue la navegación de mes (por defecto, el mes actual).
 
 ## 14. Recibos del mes (checklist de servicios)
 
-- Los recibos no son consumibles: no pintan el calendario ni el detalle del
-  día. Su tracking es una **checklist** en Hoy, alimentada por `FIXED_BILLS`
-  (const en `lib/config.js`): Kolbi 5, Telecable 6, IPTV 7, Marvin 10,
-  CNFL 11, AYA 20.
+- Los recibos no son consumibles: no entran en el KPI ni en Consumo mensual.
+  En el calendario siguen la regla del raw (pintan el día y aparecen en la
+  tabla, que muestra todo). Su tracking es una **checklist** en Hoy,
+  alimentada por `FIXED_BILLS` (const en `lib/config.js`): Kolbi 5,
+  Telecable 6, IPTV 7, Marvin 10, CNFL 11, AYA 20.
 - `dia` es un estimado del día de facturación; el límite real es `dia + 3`
   (3 días de gracia).
 - Estados del mes actual: **pagado** (hay fila Recibos que matchea en el

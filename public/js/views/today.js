@@ -17,15 +17,42 @@ import {
   deriveSemaphore,
   monthDayTotals,
   calendarGrid,
-  dayRows,
+  monthRows,
   monthProgress,
   billCheck,
   billAverage,
   savingsAccumulated,
   fmtMonthLabel,
   fmtDayLabel,
+  fmtDateTimeLabel,
 } from '../../lib/calc.js';
 import { CATEGORIES, CONSUMABLE_CATEGORIES, FIXED_BILLS, FIXED_SAVINGS } from '../../lib/config.js';
+
+/** Iconos de categoría: SVG inline (no emoji), mismo tamaño para todas. */
+const CAT_ICONS = {
+  Recibos: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+  Super: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.2a1 1 0 0 0 1-.8L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>',
+  Comida: '<svg viewBox="0 0 24 24"><path d="M8 3v6a2 2 0 0 0 4 0V3M10 3v18M17 3c-1.8 2.5-2 5.5 0 8v10"/></svg>',
+  Viajes: '<svg viewBox="0 0 24 24"><path d="M4 14.5 5.6 9.4A2 2 0 0 1 7.5 8h9a2 2 0 0 1 1.9 1.4L20 14.5"/><rect x="3" y="14" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="16.5" cy="18.5" r="1.5"/></svg>',
+  Extras: '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="1.5"/><path d="M3 7h18v3H3zM12 7v14M12 7C9.5 7 8 5.8 8 4.4S9.4 2.2 10.6 3 12 5.6 12 7zm0 0c2.5 0 4-1.2 4-2.6S14.6 2.2 13.4 3 12 5.6 12 7z"/></svg>',
+  _: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
+};
+
+/** Tabla de movimientos (fecha/hora · icono · detalle · monto). */
+function movTable(rows) {
+  return `<table class="cal-table"><tbody>${rows.map((r) => {
+    const meta = CATEGORIES[r.categoria] || {};
+    const where = r.comercio || r.descripcion || '—';
+    const extra = r.comercio && r.descripcion ? ` <span class="muted">— ${esc(r.descripcion)}</span>` : '';
+    const [datePart, timePart = ''] = fmtDateTimeLabel(r.fecha).split(' · ');
+    return `<tr>
+      <td class="ct-icon"><span class="cat-icon" style="color:${meta.color || 'var(--muted)'}">${CAT_ICONS[r.categoria] || CAT_ICONS._}</span></td>
+      <td class="ct-fecha"><span class="ct-d">${esc(datePart)}</span><span class="ct-t">${esc(timePart)}</span></td>
+      <td class="ct-detalle">${esc(where)}${extra}</td>
+      <td class="ct-monto">${fmtCRC(r.monto)}</td>
+    </tr>`;
+  }).join('')}</tbody></table>`;
+}
 
 export function render(root, state, ctx) {
   const data = state.data;
@@ -132,64 +159,62 @@ export function render(root, state, ctx) {
     }
   }
 
-  // Calendario de gasto (estilo GitHub): tres tonos fijos relativos al día
-  // de mayor gasto del mes — verde = tranquilo, amarillo = medio, rojo =
-  // gasto fuerte. Solo categorías consumibles: los recibos no pintan el día.
-  // Todos los meses se asumen de 31 días.
-  const grid = calendarGrid(month, monthDayTotals(raw, month, CONSUMABLE_CATEGORIES));
+  // Calendario: el grid de días es el selector y abajo va la tabla con todo
+  // el raw del mes. Por defecto no hay filtro (lista plana, sin agrupar) y el
+  // orden es Z-A por fecha. Tocar un día agrupa ese día (encabezado + total)
+  // y filtra la tabla; "Quitar filtro" vuelve a la lista completa. Los tonos
+  // de las celdas son relativos al día de mayor gasto (todo el raw).
+  const grid = calendarGrid(month, monthDayTotals(raw, month));
   const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   html.push(`<section class="card"><h3>Calendario</h3>
     <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
     <div class="cal-grid">
       ${grid.map((c) => {
         const cls = c.empty ? 'cal-cell empty' : `cal-cell lv${c.level}`;
-        const dayAttr = c.empty ? '' : ` data-day="${c.day}" data-total="${c.total}"`;
+        const dayAttr = c.empty ? '' : ` data-day="${c.day}"`;
         return `<button type="button" class="${cls}"${dayAttr}>${c.day ?? ''}</button>`;
       }).join('')}
     </div>
-    <div class="cal-detail" id="cal-detail">Tocá un día para ver el gasto.</div>
-    <div id="cal-rows"></div>
-    <div class="cal-legend"><span class="muted">Menos</span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="muted">Más</span></div>
+    <div id="cal-filter"></div>
+    <div id="cal-table"></div>
   </section>`);
 
   root.innerHTML = html.join('');
 
-  const detailEl = root.querySelector('#cal-detail');
-  const rowsEl = root.querySelector('#cal-rows');
-  const showDay = (btn) => {
-    const day = Number(btn.dataset.day);
-    const total = Number(btn.dataset.total);
-    if (detailEl) {
-      detailEl.textContent = `${fmtDayLabel(`${month}-${String(day).padStart(2, '0')}`)} · ${fmtCRC(total)}`;
+  const filterEl = root.querySelector('#cal-filter');
+  const tableEl = root.querySelector('#cal-table');
+  let selectedDay = null;
+
+  const renderTable = () => {
+    if (selectedDay === null) {
+      filterEl.innerHTML = '';
+      const rows = monthRows(raw, month);
+      tableEl.innerHTML = rows.length ? movTable(rows) : '<p class="note">Sin movimientos ese mes.</p>';
+      return;
     }
-    if (rowsEl) {
-      const rows = dayRows(raw, month, day, CONSUMABLE_CATEGORIES);
-      if (!rows.length) {
-        rowsEl.innerHTML = '<p class="note">Sin movimientos ese día.</p>';
-      } else {
-        rowsEl.innerHTML = `<ul class="entry-list">${rows.map((r) => {
-          const meta = CATEGORIES[r.categoria] || {};
-          const where = r.comercio || r.descripcion;
-          return `<li>
-            <span class="chip" style="border-color:${meta.color}">${esc(meta.label || r.categoria)}</span>
-            <div class="entry-main"><span class="muted">${esc(r.fechaRaw)}</span> ${esc(where)}${r.descripcion && r.comercio ? ` <span class="muted">— ${esc(r.descripcion)}</span>` : ''}</div>
-            <strong>${fmtCRC(r.monto)}</strong>
-          </li>`;
-        }).join('')}</ul>`;
-      }
-    }
-    root.querySelectorAll('.cal-cell').forEach((b) => b.classList.remove('sel'));
-    btn.classList.add('sel');
+    const rows = monthRows(raw, month, selectedDay);
+    const total = rows.reduce((s, r) => s + (r.monto || 0), 0);
+    const dayKey = `${month}-${String(selectedDay).padStart(2, '0')}`;
+    filterEl.innerHTML = '<button type="button" class="filter-chip" id="cal-clear">✕ Quitar filtro</button>';
+    filterEl.querySelector('#cal-clear').addEventListener('click', () => {
+      selectedDay = null;
+      root.querySelectorAll('.cal-cell').forEach((b) => b.classList.remove('sel'));
+      renderTable();
+    });
+    const head = `<div class="cal-day-head"><span>${esc(fmtDayLabel(dayKey))}</span><strong>${fmtCRC(total)}</strong></div>`;
+    tableEl.innerHTML = head + (rows.length ? movTable(rows) : '<p class="note">Sin movimientos ese día.</p>');
   };
 
   root.querySelectorAll('.cal-cell[data-day]').forEach((btn) => {
-    btn.addEventListener('click', () => showDay(btn));
+    btn.addEventListener('click', () => {
+      selectedDay = Number(btn.dataset.day);
+      root.querySelectorAll('.cal-cell').forEach((b) => b.classList.remove('sel'));
+      btn.classList.add('sel');
+      renderTable();
+    });
   });
 
-  // En el mes actual, preseleccionar hoy.
-  if (isCurrent) {
-    root.querySelector(`.cal-cell[data-day="${new Date().getDate()}"]`)?.click();
-  }
+  renderTable();
 
   root.querySelector('#month-prev')?.addEventListener('click', () => {
     if (canPrev) ctx.setMonth(prevMonth(month));

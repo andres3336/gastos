@@ -14,7 +14,7 @@ import {
   classifyPali,
   findLeakMonths,
   billsMonthlyAverage,
-  dayRows,
+  monthRows,
   billCheck,
   billAverage,
   estimatedBillDate,
@@ -29,6 +29,7 @@ import {
   fmtMonthLabel,
   fmtDayLabel,
   fmtTimeLabel,
+  fmtDateTimeLabel,
   prevMonth,
   nextMonth,
   monthsInData,
@@ -218,25 +219,31 @@ describe('bills', () => {
   });
 });
 
-describe('dayRows', () => {
-  test('filters and sorts the rows of one day', () => {
+describe('monthRows', () => {
+  test('lists the whole month newest first (Z-A by fecha)', () => {
     const rows = [
       row('Comida', '2026-06-07T21:15', 6500, { descripcion: 'Salidas' }),
       row('Viajes', '2026-06-07T19:58', 2804, { descripcion: 'Casa - Rhomoser' }),
       row('Comida', '2026-06-08T10:00', 3000),
+      row('Super', '2026-05-31T10:00', 1000),
     ];
-    const day = dayRows(rows, '2026-06', 7);
-    expect(day).toHaveLength(2);
-    expect(day[0]).toMatchObject({ categoria: 'Viajes', descripcion: 'Casa - Rhomoser' });
-    expect(day[1]).toMatchObject({ categoria: 'Comida' });
+    const month = monthRows(rows, '2026-06');
+    expect(month).toHaveLength(3);
+    expect(month[0]).toMatchObject({ categoria: 'Comida', fecha: '2026-06-08T10:00' });
+    expect(month[1]).toMatchObject({ categoria: 'Comida', descripcion: 'Salidas' });
+    expect(month[2]).toMatchObject({ categoria: 'Viajes' });
   });
 
-  test('dayRows can filter categories (consumables only)', () => {
+  test('monthRows can filter one day (also newest first)', () => {
     const rows = [
-      row('Super', '2026-06-07T12:00', 5000),
-      row('Recibos', '2026-06-07T14:00', 27677),
+      row('Comida', '2026-06-07T21:15', 6500),
+      row('Recibos', '2026-06-07T09:00', 27677, { comercio: 'Telecable' }),
+      row('Comida', '2026-06-08T10:00', 3000),
     ];
-    expect(dayRows(rows, '2026-06', 7, ['Super', 'Comida', 'Viajes', 'Extras'])).toHaveLength(1);
+    const day = monthRows(rows, '2026-06', 7);
+    expect(day).toHaveLength(2);
+    expect(day[0]).toMatchObject({ categoria: 'Comida' });
+    expect(day[1]).toMatchObject({ categoria: 'Recibos' });
   });
 });
 
@@ -377,6 +384,7 @@ describe('formatting helpers', () => {
     expect(fmtMonthLabel('2026-06')).toBe('Jun 2026');
     expect(fmtDayLabel('2026-12-17')).toBe('Jue, 17 Dic');
     expect(fmtTimeLabel('2026-06-01T14:35')).toBe('2:35 p. m.');
+    expect(fmtDateTimeLabel('2026-12-12T14:35')).toBe('12 Dic · 2:35 p. m.');
   });
 });
 
