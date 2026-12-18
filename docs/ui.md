@@ -40,8 +40,10 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   helper debajo.
 - **Tarjeta Calendario**: chips de categoría (**Todo · Recibos · Super ·
   Comida · Viajes · Extras**, cada uno con su icono SVG) y de persona
-  (**Todo** + las personas con movimientos en el mes, con `PERSONA_LABELS`)
-  que filtran **colores y tabla** a la vez (se combinan entre sí). El grid
+  (**Todo** + los buckets del mes según la máscara: **Andrés**
+  [Andres/Salidas/Trabajo], **Mari** [Mari/Médico], **Casa**
+  [Casa/Express], **Otros** [el resto]) que filtran **colores y tabla** a la
+  vez (se combinan entre sí). El grid
   de días (Lun–Dom × semanas, 31 celdas fijas ancladas al día real del 1°)
   es el selector; tres tonos relativos al día de mayor gasto de la
   selección — verde (tranquilo), amarillo (medio), rojo (gasto fuerte),

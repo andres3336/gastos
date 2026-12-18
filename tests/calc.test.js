@@ -15,6 +15,7 @@ import {
   findLeakMonths,
   billsMonthlyAverage,
   monthRows,
+  personaBucket,
   billCheck,
   billAverage,
   estimatedBillDate,
@@ -219,6 +220,20 @@ describe('bills', () => {
   });
 });
 
+describe('personaBucket (máscara de personas)', () => {
+  test('groups sheet personas into a few owners, rest to Otros', () => {
+    expect(personaBucket('Andres')).toBe('Andres');
+    expect(personaBucket('Salidas')).toBe('Andres');
+    expect(personaBucket('Trabajo')).toBe('Andres');
+    expect(personaBucket('Mari')).toBe('Mari');
+    expect(personaBucket('Medico')).toBe('Mari');
+    expect(personaBucket('Casa')).toBe('Casa');
+    expect(personaBucket('Express')).toBe('Casa');
+    expect(personaBucket('Marvin')).toBe('Otros');
+    expect(personaBucket('')).toBeNull();
+  });
+});
+
 describe('monthRows', () => {
   test('lists the whole month newest first (Z-A by fecha)', () => {
     const rows = [
@@ -267,6 +282,17 @@ describe('monthRows', () => {
     expect(monthRows(rows, '2026-06', null, null, 'Mari')).toHaveLength(2);
     expect(monthRows(rows, '2026-06', 7, ['Super'], 'Andres')).toHaveLength(1);
     expect(monthRows(rows, '2026-06', 7, ['Super'], 'Mari')).toHaveLength(0);
+  });
+
+  test('monthRows persona filter uses the persona mask (mask buckets)', () => {
+    const rows = [
+      row('Comida', '2026-06-07T12:00', 5000, { persona: 'Salidas' }),
+      row('Comida', '2026-06-07T13:00', 4000, { persona: 'Trabajo' }),
+      row('Comida', '2026-06-07T14:00', 3000, { persona: 'Marvin' }),
+      row('Comida', '2026-06-07T15:00', 2000, { persona: '' }),
+    ];
+    expect(monthRows(rows, '2026-06', null, null, 'Andres')).toHaveLength(2);
+    expect(monthRows(rows, '2026-06', null, null, 'Otros')).toHaveLength(1);
   });
 });
 

@@ -18,6 +18,7 @@ import {
   monthDayTotals,
   calendarGrid,
   monthRows,
+  personaBucket,
   monthProgress,
   billCheck,
   billAverage,
@@ -169,11 +170,13 @@ export function render(root, state, ctx) {
   // total ya filtrado) y filtra por día; "Quitar filtro" limpia solo el día.
   const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   const tagCats = [null, ...CATEGORY_ORDER];
-  // Personas del mes visible (solo las que tienen movimientos), en orden
+  // Personas del mes visible agrupadas por la mask (Salidas/Trabajo →
+  // Andrés, Médico → Mari, Express → Casa, resto → Otros), en orden
   // alfabético por su etiqueta.
   const personas = [...new Set(
-    raw.filter((r) => r && r.fecha && r.fecha.startsWith(`${month}-`) && r.persona).map((r) => r.persona)
-  )].sort((a, b) => (PERSONA_LABELS[a] || a).localeCompare(PERSONA_LABELS[b] || b, 'es'));
+    raw.filter((r) => r && r.fecha && r.fecha.startsWith(`${month}-`)).map((r) => personaBucket(r.persona))
+  )].filter(Boolean)
+    .sort((a, b) => (PERSONA_LABELS[a] || a).localeCompare(PERSONA_LABELS[b] || b, 'es'));
   html.push(`<section class="card"><h3>Calendario</h3>
     <div class="cal-tags" id="cal-tags">${tagCats.map((c) => {
       const label = c === null ? 'Todo' : (CATEGORIES[c]?.label || c);

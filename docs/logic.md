@@ -156,12 +156,12 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
   `comercio — persona — descripción` (partes vacías se omiten; persona vía
   `PERSONA_LABELS`, fallback al valor crudo) y monto exacto en CRC.
 - Los chips **Todo / Recibos / Super / Comida / Viajes / Extras** (con icono
-  SVG) y los de **persona** (Todo + las personas con movimientos en el mes,
-  ordenadas por `PERSONA_LABELS`) filtran tabla y colores del grid a la vez y
-  se combinan entre sí. Tocar un día filtra además por día
-  (`monthRows(rows, month, day, [categoria], persona)` — todos los filtros
-  se combinan), agrupa con un encabezado (día + total ya filtrado) y muestra
-  "Quitar filtro", que limpia solo el día; los chips se mantienen.
+  SVG) y los de **persona** (Todo + los buckets del mes, ver §13) filtran
+  tabla y colores del grid a la vez y se combinan entre sí. Tocar un día
+  filtra además por día (`monthRows(rows, month, day, [categoria], persona)`
+  — todos los filtros se combinan), agrupa con un encabezado (día + total ya
+  filtrado) y muestra "Quitar filtro", que limpia solo el día; los chips se
+  mantienen.
 - Días sin movimientos muestran "Sin movimientos ese día."; meses sin
   movimientos, "Sin movimientos ese mes."
 
@@ -211,6 +211,11 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - Chips de categoría (con icono) y de persona: **Todo** (por defecto)
   colorea solo con consumibles (Recibos no pintan el día, como antes);
   categoría y/o persona colorean solo con esa selección (combinación AND).
+- **Máscara de personas** (`personaBucket` + `PERSONA_MASK` en
+  `lib/config.js`): agrupa los valores del sheet en pocos dueños para que
+  los chips no se llenen — Andres/Salidas/Trabajo → **Andrés**,
+  Mari/Medico → **Mari**, Casa/Express → **Casa**, cualquier otro →
+  **Otros**. Persona vacía no entra en los chips.
   **Tres tonos** relativos al día de mayor gasto de la selección (`max`):
   sin gasto = celda apagada, `< 15% del max` = verde (tranquilo),
   `15–50%` = amarillo (medio), `≥ 50%` = rojo (día fuerte).
