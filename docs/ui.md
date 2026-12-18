@@ -47,12 +47,12 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   categoría, comercio/descripción y monto exacto). En el mes actual se
   preselecciona hoy; días sin movimientos muestran "Sin movimientos ese
   día". El detalle del día solo lista consumibles (Recibos queda fuera).
-- **Tarjeta Pagos fijos** (un solo card): primero los servicios (Kolbi,
-  Telecable, IPTV, Marvin, CNFL, AYA) con barra binaria — llena = pagado,
-  vacía = pendiente (amarillo/rojo/muted), data-label = monto pagado, última
-  etiqueta = promedio de los últimos 3 meses; luego el separador
-  "Ahorros · ciclo AAAA" con las barras de ahorro (acumulado vs meta anual,
-  rayita n/12, verde al día o adelantado).
+- **Tarjeta Pagos fijos** (un solo card): grid 3×2 de tiles para los
+  servicios (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) — monto grande
+  arriba y comercio abajo; pagado → monto real + ✓ verde, sin registro →
+  estimado (promedio 3 pagos) en gris, atrasado → gris con etiqueta roja.
+  Separador "Ahorros · ciclo AAAA" y otro grid 3×2 con el acumulado del
+  ciclo por motivo (✓ verde si se pagó este mes, gris si no).
 - **Tarjeta Sobras para mover a un sobre** (meses cerrados): categorías
   consumibles con Tope − gastado > 0.
 

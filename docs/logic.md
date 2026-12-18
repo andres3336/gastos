@@ -219,12 +219,10 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 - Estados del mes actual: **pagado** (hay fila Recibos que matchea en el
   mes), **pendiente** (hoy ≤ día+3), **atrasado** (hoy > día+3). Meses
   pasados: pagado / no pagado.
-- Representación: **barra binaria** (estilo Consumo mensual pero sin % ni
-  rayita) — llena = pagado (verde), vacía = pendiente (amarillo dentro del
-  límite día+3 / rojo atrasado / muted meses pasados). Data-label dentro de
-  la barra = monto pagado (o `—`) y **última etiqueta = promedio de los
-  últimos 3 meses** del recibo (escala ×1,000). `billCheck` decide el
-  estado y `billAverage` el promedio.
+- Representación: **grid 3×2 de tiles** — monto grande arriba, comercio
+  abajo. Pagado → monto real + ✓ verde · sin registro → estimado (promedio
+  de los últimos 3 pagos) en gris · atrasado → gris con la etiqueta en
+  rojo. Sin progreso: para un pago fijo es un check (sí/no).
 
 ## 15. Ahorros del mes (barras con progreso del ciclo)
 
@@ -233,17 +231,14 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
   (Carro, ASEIBM, Marchamo Andres/Doris, Aguinaldo Mari/Marvin), siempre el
   día 1. Cuando un motivo se convierta en préstamo real (ej. el carro), la
   fila no cambia: cambia el monto y a quién se le paga, no la lógica.
-- Representación: **mismas barras que Consumo mensual** — el progreso es
-  `acumulado real / meta anual` (columna Anual del sheet, ×1,000), el
-  data-label es el acumulado y el total la meta anual. La rayita marca el
-  mes del ciclo (`n/12`, diciembre = 1) y el objetivo a fin de año es 100%.
+- Representación: **grid 3×2 de tiles** — monto grande arriba (acumulado
+  del ciclo), etiqueta `descripcion persona` abajo. Pagado este mes → + ✓
+  verde · sin registro este mes → acumulado en gris · atrasado → rojo. Es
+  un check (sí/no), no un progreso.
 - **Acumulado real** = suma de los pagos del motivo+persona dentro del ciclo
   dic→nov (`savingsAccumulated`); filas antes del ciclo no cuentan (reinicio
-  anual).
-- Colores invertidos respecto al gasto (adelantarse es bueno), según
-  `savingsStatus`: 🟢 al día o adelantado · 🟡 levemente atrás (<10 pts) ·
-  🔴 muy atrás (≥10 pts). Sin meta → gris.
-- El motivo del raw puede diferir del sheet: `FIXED_SAVINGS` mapea con
+  anual). El ciclo (`savingsCycle`) también da el año en el separador del
+  card. El motivo del raw puede diferir del sheet: `FIXED_SAVINGS` mapea con
   `meta` (ej. raw "Carro" ↔ sheet "Auto").
 
 ## 16. Sobras del mes (meses cerrados)

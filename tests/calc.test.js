@@ -20,7 +20,6 @@ import {
   estimatedBillDate,
   savingsCycle,
   savingsAccumulated,
-  savingsStatus,
   monthSpend,
   spendSince,
   groupByMonth,
@@ -329,15 +328,6 @@ describe('savings (acumulado del ciclo)', () => {
     expect(savingsAccumulated(rows, carro, '2026-12')).toBe(300000);
     expect(savingsAccumulated(rows, carro, '2027-01')).toBe(600000);
     expect(savingsAccumulated(rows, { comercio: 'Ahorros', descripcion: 'Marchamo', persona: 'Doris' }, '2027-01')).toBe(8333);
-  });
-
-  test('savingsStatus: ahead or on pace green, slightly behind yellow, far behind red', () => {
-    expect(savingsStatus(3600000, 3600000, 6 / 12).key).toBe('green'); // adelantado
-    expect(savingsStatus(1800000, 3600000, 6 / 12).key).toBe('green'); // al día
-    expect(savingsStatus(1600000, 3600000, 6 / 12).key).toBe('yellow'); // −5.6 pts
-    expect(savingsStatus(1000000, 3600000, 6 / 12).key).toBe('red'); // −22 pts
-    expect(savingsStatus(0, 0).key).toBe('na');
-    expect(savingsStatus(0, 3600000, null).key).toBe('na');
   });
 });
 

@@ -44,7 +44,7 @@ pantalla de inicio con Chrome.
 | FR-10 | **Ajustes**: actualizar ahora; modificar los montos de los sobres y la regla por tramo; meses con fuga a excluir (persistidos en localStorage); cambio de tema (oscuro/claro); ver las URLs de las fuentes y las notas de privacidad. |
 | FR-11 | **PWA**: instalable en Chrome de Android (manifest, íconos 192/512 + maskable), service worker con precache del shell y stale-while-revalidate para los datos, de modo que la app anclada funciona sin conexión con la última copia. |
 | FR-12 | Mostrar el estado de sincronización: última actualización, estado sin conexión, banners de error y de datos viejos. |
-| FR-13 | **Pagos fijos** (un solo card en Hoy): servicios (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) con barra binaria — llena = pagado, vacía = pendiente (amarillo dentro del límite día+3 / rojo atrasado / muted meses pasados), data-label = monto pagado, última etiqueta = promedio de los últimos 3 meses; luego el separador "Ahorros · ciclo AAAA" con las barras de ahorro (acumulado vs meta anual, rayita n/12, verde al día o adelantado). Los recibos no aparecen en el calendario de gasto ni en el detalle del día (no son consumibles). |
+| FR-13 | **Pagos fijos** (un solo card en Hoy): grid 3×2 de tiles para los servicios (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) — monto grande arriba, comercio abajo; pagado → monto real + ✓ verde, sin registro → estimado (promedio de los últimos 3 pagos) en gris, atrasado → gris con etiqueta roja. Separador "Ahorros · ciclo AAAA" y otro grid 3×2 con el acumulado del ciclo por motivo (✓ verde si se pagó este mes, gris si no). Los recibos no aparecen en el calendario de gasto ni en el detalle del día (no son consumibles). |
 
 ## Requisitos no funcionales
 
