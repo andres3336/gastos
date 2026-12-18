@@ -92,53 +92,21 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope y la rayita marca dónde deberías estar hoy.</p>');
   html.push('</section>');
 
-  // Recibos del mes: filas icono | datetime | nombre | monto — servicios y
-  // ahorros en una sola lista (los ahorros son recibos que te pagás a vos).
+  // Recibos del mes: cada pago fijo es una barra binaria — llena = pagado,
+  // vacía = pendiente. La rayita marca el día límite (dia ÷ 31). El color
+  // viene del estado (pagado verde / pendiente amarillo / atrasado rojo).
   const todayDay = isCurrent ? new Date().getDate() : null;
+  const BILL_COLORS = { pagado: 'green', pendiente: 'yellow', atrasado: 'red', 'no-pagado': 'na' };
   html.push('<section class="card"><h3>Recibos del mes</h3>');
   for (const bill of FIXED_BILLS) {
-    const billName = bill.descripcion ? `${bill.descripcion} ${bill.persona}` : bill.comercio;
     const check = billCheck(raw, month, bill, todayDay);
-    const est = estimatedBillDate(month, bill.dia);
-    const avg = billAverage(raw, bill, month);
-    let icon;
-    let dateText;
-    let nameText;
-    let montoText;
-    let cls;
-    if (check.estado === 'pagado') {
-      icon = '✓';
-      cls = 'bill-ok';
-      dateText = check.pago.fechaRaw;
-      nameText = billName;
-      montoText = fmtCRC(check.pago.monto);
-    } else if (check.estado === 'pendiente') {
-      icon = '✗';
-      cls = 'bill-pend';
-      dateText = est;
-      nameText = `${billName} [estimado]`;
-      montoText = `≈ ${avg === null ? '—' : fmtCRC(avg)}`;
-    } else if (check.estado === 'atrasado') {
-      icon = '✗';
-      cls = 'bill-late';
-      dateText = est;
-      nameText = `${billName} [estimado]`;
-      montoText = `≈ ${avg === null ? '—' : fmtCRC(avg)}`;
-    } else {
-      icon = '✗';
-      cls = 'bill-nopay';
-      dateText = '—';
-      nameText = billName;
-      montoText = '—';
-    }
-    html.push(`<div class="bill-row ${cls}">
-      <span class="bill-icon">${icon}</span>
-      <span class="bill-date">${esc(dateText)}</span>
-      <span class="bill-name">${esc(nameText)}</span>
-      <span class="bill-monto">${esc(montoText)}</span>
-    </div>`);
+    const est = billAverage(raw, bill, month);
+    const pagado = check.estado === 'pagado';
+    const gastado = pagado ? check.pago.monto : 0;
+    const total = pagado ? check.pago.monto : est;
+    html.push(gaugeRow(bill.comercio, gastado, total, bill.dia / 31, { key: BILL_COLORS[check.estado] || 'na' }));
   }
-  html.push('<p class="note">Pagado = fecha y monto reales del sheet. [estimado] = día de facturación estimado (10:00 AM) y promedio de los últimos 3 pagos. Amarillo = dentro del límite (día+3) · rojo = atrasado.</p>');
+  html.push('<p class="note">Barra llena = pagado · vacía = pendiente. La rayita marca el día límite (día ÷ 31). Amarillo = dentro del límite (día+3) · rojo = atrasado.</p>');
   html.push('</section>');
 
   // Ahorros del mes: mismo checklist, pero el monto es el ACUMULADO del

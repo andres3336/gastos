@@ -19,19 +19,20 @@ export function emptyState(message = 'Aún no hay datos. Tocá el botón de actu
  * Fill color: green ≤50% spent, yellow ≤75%, red approaching the budget.
  * Over budget the percentage exceeds 100 (e.g. `105%`).
  */
-export function gaugeRow(label, gastado, presupuesto, elapsed = 1) {
-  const status = spendStatus(gastado, presupuesto, elapsed);
+export function gaugeRow(label, gastado, presupuesto, elapsed = 1, statusOverride = null) {
+  const status = statusOverride || spendStatus(gastado, presupuesto, elapsed);
   const pct = presupuesto ? Math.min(100, Math.max(0, (gastado / presupuesto) * 100)) : 0;
   const pctSpent = presupuesto ? Math.round((gastado / presupuesto) * 100) : null;
   const markerLeft = Math.min(Math.max(pct, 8), 92);
   const idealPct = elapsed !== null && elapsed !== undefined ? Math.min(100, Math.max(0, elapsed * 100)) : null;
+  const markerText = gastado > 0 ? fmtK(gastado) : '—';
   return `<div class="gauge-row status-${status.key}">
     <span class="gauge-label">${esc(label)}</span>
     <span class="gauge-pct">${pctSpent !== null ? `${pctSpent}%` : '—'}</span>
     <div class="gauge-bar">
       <div class="gauge-fill" style="width:${pct}%"></div>
       ${idealPct !== null && idealPct > 0 && idealPct < 100 ? `<span class="gauge-ideal" style="left:${idealPct}%"></span>` : ''}
-      <span class="gauge-value" style="left:${markerLeft}%">${fmtK(gastado)}</span>
+      <span class="gauge-value" style="left:${markerLeft}%">${markerText}</span>
     </div>
     <span class="gauge-total">${presupuesto ? fmtK(presupuesto) : '—'}</span>
   </div>`;
