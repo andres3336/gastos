@@ -38,10 +38,11 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   fijo, así que la tarjeta funciona para cualquier mes. Recibos y Ahorros
   quedan fuera: no son consumibles ni tienen tope de control.
 - **Tarjeta Calendario de gasto**: matriz estilo GitHub (Lun–Dom × semanas),
-  31 celdas fijas ancladas al día real del 1°; verde-amarillo-rojo anclado
-  al ritmo diario (Σ Tope consumibles ÷ 31), solo categorías consumibles —
-  Recibos no pinta el día — rojo = día que se comió el ritmo; leyenda Bajo
-  ritmo → Sobre ritmo. **Interactivo**: tocar una celda filtra los
+  31 celdas fijas ancladas al día real del 1°; color por ritmo acumulado
+  (gasto consumible acumulado vs Σ Tope × día/31) — verde = ibas atrás del
+  ritmo, amarillo = al día, rojo = adelantado o pasado del tope; solo
+  categorías consumibles — Recibos no pinta el día; leyenda Atrás del ritmo
+  → Adelantado. **Interactivo**: tocar una celda filtra los
   movimientos de ese día y los lista debajo (fecha + total del día, luego
   cada fila con el timestamp crudo del sheet `MM/DD/YY HH:mm tt`, chip de
   categoría, comercio/descripción y monto exacto). En el mes actual se

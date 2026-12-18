@@ -87,12 +87,11 @@ export function render(root, state, ctx) {
   html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope.</p>');
   html.push('</section>');
 
-  // Calendario de gasto (estilo GitHub): verde-amarillo-rojo anclado al ritmo
-  // diario (Σ Tope consumibles ÷ 31), solo categorías consumibles — los
-  // recibos son pagos fijos y no pintan el día. Todos los meses se asumen de
-  // 31 días.
-  const dailyRef = totalTope ? totalTope / 31 : null;
-  const grid = calendarGrid(month, monthDayTotals(raw, month, CONSUMABLE_CATEGORIES), dailyRef);
+  // Calendario de gasto (estilo GitHub): color por ritmo acumulado — cada día
+  // compara el gasto consumible acumulado contra el ritmo ideal (Σ Tope ×
+  // día/31). Solo categorías consumibles: los recibos no pintan el día.
+  // Todos los meses se asumen de 31 días.
+  const grid = calendarGrid(month, monthDayTotals(raw, month, CONSUMABLE_CATEGORIES), totalTope);
   const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   html.push(`<section class="card"><h3>Calendario de gasto</h3>
     <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
@@ -105,8 +104,8 @@ export function render(root, state, ctx) {
     </div>
     <div class="cal-detail" id="cal-detail">Tocá un día para ver el gasto.</div>
     <div id="cal-rows"></div>
-    <div class="cal-legend"><span class="muted">Bajo ritmo</span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="cal-cell lv4"></span><span class="muted">Sobre ritmo</span></div>
-    <p class="note">Ritmo diario = Σ Tope consumibles ÷ 31 (Super, Comida, Viajes, Extras — sin Recibos). Verde = bajo el ritmo · amarillo = levemente sobre · rojo = el día se comió el ritmo.</p>
+    <div class="cal-legend"><span class="muted">Atrás del ritmo</span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="cal-cell lv4"></span><span class="muted">Adelantado</span></div>
+    <p class="note">Color por ritmo acumulado (solo consumibles): verde = ibas atrás del ritmo · amarillo = al día · rojo = adelantado o pasado del tope. Celdas apagadas = sin gasto ese día.</p>
   </section>`);
 
   root.innerHTML = html.join('');

@@ -388,19 +388,20 @@ describe('calendario de gasto', () => {
     expect(grid.filter((c) => c.day !== null)).toHaveLength(31);
   });
 
-  test('levels follow the daily pace (green-yellow-red)', () => {
+  test('levels follow the cumulative pace (green-yellow-red)', () => {
+    const tope = 620000;
     const rows = [
-      row('Super', '2026-12-02T12:00', 5000), // ratio 0.28 → verde suave
-      row('Super', '2026-12-10T12:00', 13000), // ratio 0.72 → verde
-      row('Super', '2026-12-12T12:00', 22000), // ratio 1.22 → amarillo
-      row('Super', '2026-12-20T12:00', 40000), // ratio 2.21 → rojo
+      row('Super', '2026-12-02T12:00', 5000),
+      row('Super', '2026-12-03T12:00', 200000),
+      row('Super', '2026-12-18T12:00', 50000),
+      row('Super', '2026-12-20T12:00', 10000),
+      row('Super', '2026-12-25T12:00', 20000),
     ];
-    const dailyRef = 560000 / 31; // Σ Tope consumibles ÷ 31 ≈ 18,064
-    const grid = calendarGrid('2026-12', monthDayTotals(rows, '2026-12'), dailyRef);
-    expect(grid.find((c) => c.day === 2).level).toBe(1);
-    expect(grid.find((c) => c.day === 10).level).toBe(2);
-    expect(grid.find((c) => c.day === 12).level).toBe(3);
-    expect(grid.find((c) => c.day === 20).level).toBe(4);
-    expect(grid.find((c) => c.day === 1).level).toBe(0);
+    const grid = calendarGrid('2026-12', monthDayTotals(rows, '2026-12'), tope);
+    expect(grid.find((c) => c.day === 2).level).toBe(3); // al día → amarillo
+    expect(grid.find((c) => c.day === 3).level).toBe(4); // adelantado → rojo
+    expect(grid.find((c) => c.day === 10).level).toBe(0); // sin gasto → apagada
+    expect(grid.find((c) => c.day === 18).level).toBe(2); // 10-20 atrás → verde
+    expect(grid.find((c) => c.day === 20).level).toBe(1); // >20 atrás → verde suave
   });
 });
