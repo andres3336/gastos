@@ -565,16 +565,6 @@ body {
   color: var(--muted);
 }
 
-/* Separador interno del card Pagos fijos */
-.pf-divider {
-  border-top: 1px solid var(--border);
-  padding-top: 8px;
-  margin-top: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  font-size: 10px;
-}
-
 /* Pagos fijos: grids 3x2 de tiles */
 .fix-grid {
   display: grid;
@@ -803,7 +793,7 @@ body {
 }
 
 .gauge-label {
-  flex: 0 0 100px;
+  flex: 0 0 auto;
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;

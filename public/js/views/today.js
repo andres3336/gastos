@@ -21,7 +21,6 @@ import {
   monthProgress,
   billCheck,
   billAverage,
-  savingsCycle,
   savingsAccumulated,
   fmtMonthLabel,
   fmtDayLabel,
@@ -88,15 +87,12 @@ export function render(root, state, ctx) {
   } else {
     html.push('<p class="empty">La hoja calculos no tiene valores Tope (columna L).</p>');
   }
-  html.push('<p class="note">Color por ritmo: verde = vas atrás del ritmo del mes · amarillo = al día · rojo = adelantado (o ya te pasaste). El % es del Tope y la rayita marca dónde deberías estar hoy.</p>');
   html.push('</section>');
 
-  // Pagos fijos: grids 3x2 de tiles — recibos (monto real si pagado,
-  // estimado gris si no) y ahorros (acumulado del ciclo). Sin progreso:
-  // es un check (pagado / sin registro).
+  // Recibos y Ahorros: grids 3x2 de tiles (un card cada uno). Sin progreso:
+  // un pago fijo es un check (pagado / sin registro).
   const todayDay = isCurrent ? new Date().getDate() : null;
-  html.push('<section class="card"><h3>Pagos fijos</h3>');
-  html.push('<div class="fix-grid">');
+  html.push('<section class="card"><h3>Recibos</h3><div class="fix-grid">');
   for (const bill of FIXED_BILLS) {
     const check = billCheck(raw, month, bill, todayDay);
     const pagado = check.estado === 'pagado';
@@ -108,10 +104,9 @@ export function render(root, state, ctx) {
       <span class="fix-label">${esc(bill.comercio)}</span>
     </div>`);
   }
-  html.push('</div>');
-  const ciclo = savingsCycle(month);
-  html.push(`<p class="note pf-divider">Ahorros · ciclo ${ciclo.cycleYear}</p>`);
-  html.push('<div class="fix-grid">');
+  html.push('</div></section>');
+
+  html.push('<section class="card"><h3>Ahorros</h3><div class="fix-grid">');
   for (const bill of FIXED_SAVINGS) {
     const check = billCheck(raw, month, bill, todayDay);
     const pagado = check.estado === 'pagado';
@@ -122,20 +117,17 @@ export function render(root, state, ctx) {
       <span class="fix-label">${esc(`${bill.descripcion} ${bill.persona}`)}</span>
     </div>`);
   }
-  html.push('</div>');
-  html.push('<p class="note">✓ = pagado este mes · gris = sin registro (estimado del recibo / acumulado pendiente). Los ahorros muestran el acumulado del ciclo dic→nov.</p>');
-  html.push('</section>');
+  html.push('</div></section>');
 
   // Sobras del mes (solo meses cerrados): lo que sobró del Tope por
   // categoría consumible, disponible para mover a un sobre.
   if (!isCurrent) {
     const sobras = consumo.filter((r) => r.restante > 0);
     if (sobras.length) {
-      html.push('<section class="card"><h3>Sobras para mover a un sobre</h3>');
+      html.push('<section class="card"><h3>Sobras</h3>');
       for (const s of sobras) {
         html.push(`<div class="row-main"><span>${esc(s.categoria)}</span><span class="row-value delta-down">+${fmtCRC(s.restante)}</span></div>`);
       }
-      html.push('<p class="note">Lo que sobró del Tope este mes — movelo al sobre que querás. El ahorro ya está cubierto como recibo fijo.</p>');
       html.push('</section>');
     }
   }
@@ -146,7 +138,7 @@ export function render(root, state, ctx) {
   // Todos los meses se asumen de 31 días.
   const grid = calendarGrid(month, monthDayTotals(raw, month, CONSUMABLE_CATEGORIES));
   const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-  html.push(`<section class="card"><h3>Calendario de gasto</h3>
+  html.push(`<section class="card"><h3>Calendario</h3>
     <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
     <div class="cal-grid">
       ${grid.map((c) => {
@@ -158,7 +150,6 @@ export function render(root, state, ctx) {
     <div class="cal-detail" id="cal-detail">Tocá un día para ver el gasto.</div>
     <div id="cal-rows"></div>
     <div class="cal-legend"><span class="muted">Menos</span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="muted">Más</span></div>
-    <p class="note">Tres tonos fijos según el día de mayor gasto del mes: verde = tranquilo · amarillo = medio · rojo = gasto fuerte. Apagada = sin gasto consumible ese día.</p>
   </section>`);
 
   root.innerHTML = html.join('');

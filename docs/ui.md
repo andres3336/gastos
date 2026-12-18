@@ -31,13 +31,14 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   bajó). Todo en escala de miles.
 - **Tarjeta Consumo mensual**: una barra por categoría consumible (Super,
   Comida, Viajes, Extras) contra el Tope del sheet (columna L), estilo
-  PowerBI — etiqueta en mayúsculas, porcentaje, barra con el gastado como
-  marcador dentro y el total al final, todo en una línea (escala de miles);
+  PowerBI — etiqueta, porcentaje, barra con el gastado como marcador dentro,
+  rayita de ritmo y el total al final, todo en una línea (escala de miles);
   el color es por ritmo (verde atrás del ritmo, amarillo al día, rojo
   adelantado o pasado del Tope) y el % es absoluto. Tope es un presupuesto
   fijo, así que la tarjeta funciona para cualquier mes. Recibos y Ahorros
-  quedan fuera: no son consumibles ni tienen tope de control.
-- **Tarjeta Calendario de gasto**: matriz estilo GitHub (Lun–Dom × semanas),
+  quedan fuera: no son consumibles ni tienen tope de control. Sin textos
+  helper debajo.
+- **Tarjeta Calendario**: matriz estilo GitHub (Lun–Dom × semanas),
   31 celdas fijas ancladas al día real del 1°; tres tonos fijos relativos al
   día de mayor gasto del mes — verde (tranquilo), amarillo (medio), rojo
   (gasto fuerte), apagada = sin gasto; solo categorías consumibles — Recibos
@@ -47,14 +48,15 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   categoría, comercio/descripción y monto exacto). En el mes actual se
   preselecciona hoy; días sin movimientos muestran "Sin movimientos ese
   día". El detalle del día solo lista consumibles (Recibos queda fuera).
-- **Tarjeta Pagos fijos** (un solo card): grid 3×2 de tiles para los
-  servicios (Kolbi, Telecable, IPTV, Marvin, CNFL, AYA) — monto grande
-  arriba y comercio abajo; pagado → monto real + ✓ verde, sin registro →
-  estimado (promedio 3 pagos) en gris, atrasado → gris con etiqueta roja.
-  Separador "Ahorros · ciclo AAAA" y otro grid 3×2 con el acumulado del
-  ciclo por motivo (✓ verde si se pagó este mes, gris si no).
-- **Tarjeta Sobras para mover a un sobre** (meses cerrados): categorías
-  consumibles con Tope − gastado > 0.
+- **Tarjeta Recibos**: grid 3×2 de tiles para los servicios (Kolbi,
+  Telecable, IPTV, Marvin, CNFL, AYA) — monto grande arriba y comercio
+  abajo; pagado → monto real + ✓ verde, sin registro → estimado (promedio
+  3 pagos) en gris, atrasado → gris con etiqueta roja.
+- **Tarjeta Ahorros**: grid 3×2 de tiles con el acumulado del ciclo por
+  motivo (`descripcion persona` abajo) — ✓ verde si se pagó este mes, gris
+  si no, rojo si atrasado.
+- **Tarjeta Sobras** (meses cerrados): categorías consumibles con
+  Tope − gastado > 0.
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,
