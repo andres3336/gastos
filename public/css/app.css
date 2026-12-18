@@ -631,6 +631,9 @@ body {
 }
 
 .cal-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   background: var(--card-2);
   color: var(--muted);
   border: 1px solid var(--border);
@@ -639,6 +642,11 @@ body {
   font-size: 10px;
   font-family: inherit;
   cursor: pointer;
+}
+
+.cal-tag .cat-icon {
+  width: 12px;
+  height: 12px;
 }
 
 .cal-tag.active {

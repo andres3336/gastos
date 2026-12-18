@@ -161,18 +161,28 @@ export function render(root, state, ctx) {
     }
   }
 
-  // Calendario: chips de categoría + grid de días como selector + tabla.
-  // Por defecto "Todo": los colores usan solo consumibles (los Recibos no
-  // pintan el día, como antes) y la tabla muestra todo el raw. Elegir una
-  // categoría filtra colores (3 tonos relativos al máximo de esa categoría)
-  // y tabla a la vez. Tocar un día agrupa (encabezado + total ya filtrado) y
-  // filtra por día; "Quitar filtro" limpia solo el día.
+  // Calendario: chips de categoría y de persona + grid de días como selector
+  // + tabla. Por defecto "Todo": los colores usan solo consumibles (los
+  // Recibos no pintan el día, como antes) y la tabla muestra todo el raw.
+  // Elegir categoría y/o persona filtra colores (3 tonos relativos al máximo
+  // de la selección) y tabla a la vez. Tocar un día agrupa (encabezado +
+  // total ya filtrado) y filtra por día; "Quitar filtro" limpia solo el día.
   const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   const tagCats = [null, ...CATEGORY_ORDER];
+  // Personas del mes visible (solo las que tienen movimientos), en orden
+  // alfabético por su etiqueta.
+  const personas = [...new Set(
+    raw.filter((r) => r && r.fecha && r.fecha.startsWith(`${month}-`) && r.persona).map((r) => r.persona)
+  )].sort((a, b) => (PERSONA_LABELS[a] || a).localeCompare(PERSONA_LABELS[b] || b, 'es'));
   html.push(`<section class="card"><h3>Calendario</h3>
     <div class="cal-tags" id="cal-tags">${tagCats.map((c) => {
       const label = c === null ? 'Todo' : (CATEGORIES[c]?.label || c);
-      return `<button type="button" class="cal-tag${c === null ? ' active' : ''}" data-cat="${c ?? ''}">${esc(label)}</button>`;
+      const icon = c === null ? '' : `<span class="cat-icon">${CAT_ICONS[c] || CAT_ICONS._}</span>`;
+      return `<button type="button" class="cal-tag${c === null ? ' active' : ''}" data-cat="${c ?? ''}">${icon}${esc(label)}</button>`;
+    }).join('')}</div>
+    <div class="cal-tags" id="cal-personas">${[null, ...personas].map((p) => {
+      const label = p === null ? 'Todo' : (PERSONA_LABELS[p] || p);
+      return `<button type="button" class="cal-tag${p === null ? ' active' : ''}" data-persona="${esc(p ?? '')}">${esc(label)}</button>`;
     }).join('')}</div>
     <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
     <div class="cal-grid" id="cal-grid"></div>
@@ -183,17 +193,19 @@ export function render(root, state, ctx) {
   root.innerHTML = html.join('');
 
   const tagsEl = root.querySelector('#cal-tags');
+  const personasEl = root.querySelector('#cal-personas');
   const gridEl = root.querySelector('#cal-grid');
   const filterEl = root.querySelector('#cal-filter');
   const tableEl = root.querySelector('#cal-table');
   let catSel = null;       // null = Todo
+  let personaSel = null;   // null = Todo
   let selectedDay = null;
 
   const tableCats = () => (catSel ? [catSel] : null);
   const colorCats = () => (catSel ? [catSel] : CONSUMABLE_CATEGORIES);
 
   const renderGrid = () => {
-    const grid = calendarGrid(month, monthDayTotals(raw, month, colorCats()));
+    const grid = calendarGrid(month, monthDayTotals(raw, month, colorCats(), personaSel));
     gridEl.innerHTML = grid.map((c) => {
       if (c.empty) return '<button type="button" class="cal-cell empty"></button>';
       const selCls = c.day === selectedDay ? ' sel' : '';
@@ -204,11 +216,11 @@ export function render(root, state, ctx) {
   const renderTable = () => {
     if (selectedDay === null) {
       filterEl.innerHTML = '';
-      const rows = monthRows(raw, month, null, tableCats());
+      const rows = monthRows(raw, month, null, tableCats(), personaSel);
       tableEl.innerHTML = rows.length ? movTable(rows) : '<p class="note">Sin movimientos ese mes.</p>';
       return;
     }
-    const rows = monthRows(raw, month, selectedDay, tableCats());
+    const rows = monthRows(raw, month, selectedDay, tableCats(), personaSel);
     const total = rows.reduce((s, r) => s + (r.monto || 0), 0);
     const dayKey = `${month}-${String(selectedDay).padStart(2, '0')}`;
     filterEl.innerHTML = '<button type="button" class="filter-chip" id="cal-clear">✕ Quitar filtro</button>';
@@ -226,6 +238,15 @@ export function render(root, state, ctx) {
     if (!btn) return;
     catSel = btn.dataset.cat || null;
     tagsEl.querySelectorAll('.cal-tag').forEach((b) => b.classList.toggle('active', b === btn));
+    renderGrid();
+    renderTable();
+  });
+
+  personasEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.cal-tag');
+    if (!btn) return;
+    personaSel = btn.dataset.persona || null;
+    personasEl.querySelectorAll('.cal-tag').forEach((b) => b.classList.toggle('active', b === btn));
     renderGrid();
     renderTable();
   });

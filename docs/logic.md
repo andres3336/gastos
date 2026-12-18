@@ -155,11 +155,13 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
   (`12 Dic · 2:35 p. m.` desde el `fecha` normalizado), detalle
   `comercio — persona — descripción` (partes vacías se omiten; persona vía
   `PERSONA_LABELS`, fallback al valor crudo) y monto exacto en CRC.
-- Los chips **Todo / Recibos / Super / Comida / Viajes / Extras** filtran
-  tabla y colores del grid a la vez. Tocar un día filtra además por día
-  (`monthRows(rows, month, day, [categoria])` — ambos filtros se combinan),
-  agrupa con un encabezado (día + total ya filtrado) y muestra "Quitar
-  filtro", que limpia solo el día; el chip de categoría se mantiene.
+- Los chips **Todo / Recibos / Super / Comida / Viajes / Extras** (con icono
+  SVG) y los de **persona** (Todo + las personas con movimientos en el mes,
+  ordenadas por `PERSONA_LABELS`) filtran tabla y colores del grid a la vez y
+  se combinan entre sí. Tocar un día filtra además por día
+  (`monthRows(rows, month, day, [categoria], persona)` — todos los filtros
+  se combinan), agrupa con un encabezado (día + total ya filtrado) y muestra
+  "Quitar filtro", que limpia solo el día; los chips se mantienen.
 - Días sin movimientos muestran "Sin movimientos ese día."; meses sin
   movimientos, "Sin movimientos ese mes."
 
@@ -206,10 +208,11 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
 
 - El grid de días es el selector (Lun–Dom, anclado al día real del 1°; la
   grilla siempre tiene las celdas del mes real y rellena con vacías).
-- Chips de categoría: **Todo** (por defecto) colorea solo con consumibles
-  (Recibos no pintan el día, como antes); una categoría colorea solo con
-  esa. **Tres tonos** relativos al día de mayor gasto de la selección
-  (`max`): sin gasto = celda apagada, `< 15% del max` = verde (tranquilo),
+- Chips de categoría (con icono) y de persona: **Todo** (por defecto)
+  colorea solo con consumibles (Recibos no pintan el día, como antes);
+  categoría y/o persona colorean solo con esa selección (combinación AND).
+  **Tres tonos** relativos al día de mayor gasto de la selección (`max`):
+  sin gasto = celda apagada, `< 15% del max` = verde (tranquilo),
   `15–50%` = amarillo (medio), `≥ 50%` = rojo (día fuerte).
 - Debajo, la tabla de datos (ver §9); con Todo muestra todo el raw del mes,
   con una categoría solo esa; Z-A por fecha, sin agrupación por defecto.

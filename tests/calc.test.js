@@ -257,6 +257,17 @@ describe('monthRows', () => {
     expect(day).toHaveLength(1);
     expect(day[0].categoria).toBe('Super');
   });
+
+  test('monthRows can filter persona (and combine with day + category)', () => {
+    const rows = [
+      row('Super', '2026-06-07T12:00', 5000, { persona: 'Andres' }),
+      row('Comida', '2026-06-07T14:00', 3000, { persona: 'Mari' }),
+      row('Super', '2026-06-08T12:00', 2000, { persona: 'Mari' }),
+    ];
+    expect(monthRows(rows, '2026-06', null, null, 'Mari')).toHaveLength(2);
+    expect(monthRows(rows, '2026-06', 7, ['Super'], 'Andres')).toHaveLength(1);
+    expect(monthRows(rows, '2026-06', 7, ['Super'], 'Mari')).toHaveLength(0);
+  });
 });
 
 describe('billCheck', () => {
@@ -500,6 +511,15 @@ describe('calendario de gasto', () => {
     ];
     const totals = monthDayTotals(rows, '2026-12', ['Super', 'Comida', 'Viajes', 'Extras']);
     expect(totals.find((t) => t.day === 2).total).toBe(10000);
+  });
+
+  test('monthDayTotals can filter persona', () => {
+    const rows = [
+      row('Super', '2026-12-02T12:00', 10000, { persona: 'Andres' }),
+      row('Comida', '2026-12-02T14:00', 5000, { persona: 'Mari' }),
+    ];
+    const totals = monthDayTotals(rows, '2026-12', null, 'Mari');
+    expect(totals.find((t) => t.day === 2).total).toBe(5000);
   });
 
   test('calendarGrid anchors day 1 at its weekday and pads to 7 columns', () => {
