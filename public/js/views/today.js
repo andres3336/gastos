@@ -80,9 +80,11 @@ export function render(root, state, ctx) {
   }
   html.push('</section>');
 
-  // Calendario de gasto (estilo GitHub): verde más profundo = día que más se
-  // gastó, sin separar por categoría. Todos los meses se asumen de 31 días.
-  const grid = calendarGrid(month, monthDayTotals(raw, month));
+  // Calendario de gasto (estilo GitHub): verde-amarillo-rojo anclado al ritmo
+  // diario (Σ Tope ÷ 31), sin separar por categoría. El rojo = día que se
+  // comió el ritmo. Todos los meses se asumen de 31 días.
+  const dailyRef = totalTope ? totalTope / 31 : null;
+  const grid = calendarGrid(month, monthDayTotals(raw, month), dailyRef);
   const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
   html.push(`<section class="card"><h3>Calendario de gasto</h3>
     <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
@@ -94,7 +96,8 @@ export function render(root, state, ctx) {
       }).join('')}
     </div>
     <div class="cal-detail" id="cal-detail">Tocá un día para ver el gasto.</div>
-    <div class="cal-legend"><span class="muted">Menos</span><span class="cal-cell lv0"></span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="cal-cell lv4"></span><span class="muted">Más</span></div>
+    <div class="cal-legend"><span class="muted">Bajo ritmo</span><span class="cal-cell lv1"></span><span class="cal-cell lv2"></span><span class="cal-cell lv3"></span><span class="cal-cell lv4"></span><span class="muted">Sobre ritmo</span></div>
+    <p class="note">Ritmo diario = Σ Tope ÷ 31. Verde = bajo el ritmo · amarillo = levemente sobre · rojo = el día se comió el ritmo.</p>
   </section>`);
 
   root.innerHTML = html.join('');

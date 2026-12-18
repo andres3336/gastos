@@ -365,14 +365,19 @@ describe('calendario de gasto', () => {
     expect(grid.filter((c) => c.day !== null)).toHaveLength(31);
   });
 
-  test('levels are relative to the max day of the month', () => {
+  test('levels follow the daily pace (green-yellow-red)', () => {
     const rows = [
-      row('Super', '2026-12-02T12:00', 10000),
-      row('Super', '2026-12-10T12:00', 100000),
+      row('Super', '2026-12-02T12:00', 5000), // ratio 0.23 → verde suave
+      row('Super', '2026-12-10T12:00', 22000), // ratio ~1.0 → verde
+      row('Super', '2026-12-12T12:00', 30000), // ratio 1.36 → amarillo
+      row('Super', '2026-12-20T12:00', 40000), // ratio 1.81 → rojo
     ];
-    const grid = calendarGrid('2026-12', monthDayTotals(rows, '2026-12'));
-    expect(grid.find((c) => c.day === 10).level).toBe(4);
-    expect(grid.find((c) => c.day === 2).level).toBe(1); // 10k/100k → ceil(0.4) = 1
+    const dailyRef = 684000 / 31; // Σ Tope ÷ 31 ≈ 22,064
+    const grid = calendarGrid('2026-12', monthDayTotals(rows, '2026-12'), dailyRef);
+    expect(grid.find((c) => c.day === 2).level).toBe(1);
+    expect(grid.find((c) => c.day === 10).level).toBe(2);
+    expect(grid.find((c) => c.day === 12).level).toBe(3);
+    expect(grid.find((c) => c.day === 20).level).toBe(4);
     expect(grid.find((c) => c.day === 1).level).toBe(0);
   });
 });

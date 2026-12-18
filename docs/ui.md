@@ -35,9 +35,10 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   gastado, amarillo hasta 75%, rojo al acercarse al presupuesto). Tope es un
   presupuesto fijo, así que la tarjeta funciona para cualquier mes.
 - **Tarjeta Calendario de gasto**: matriz estilo GitHub (Lun–Dom × semanas),
-  31 celdas fijas ancladas al día real del 1°; verde más profundo según el
-  gasto del día, relativo al máximo del mes y sin separar categorías; tocar
-  una celda muestra el detalle del día; leyenda Menos → Más.
+  31 celdas fijas ancladas al día real del 1°; verde-amarillo-rojo anclado
+  al ritmo diario (Σ Tope ÷ 31), sin separar categorías — rojo = día que se
+  comió el ritmo; tocar una celda muestra el detalle del día; leyenda Bajo
+  ritmo → Sobre ritmo.
 
 ### 2. Categorías (`#categories`)
 - **Tarjeta Totales mensuales**: gráfico de barras apilado, últimos 6 meses,
