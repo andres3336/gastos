@@ -20,7 +20,6 @@ import {
   deriveSemaphore,
   fmtMonthLabel,
 } from '../../lib/calc.js';
-import { FLOOR_MIN_CRC } from '../../lib/config.js';
 
 export function render(root, state, ctx) {
   const data = state.data;
@@ -77,11 +76,9 @@ export function render(root, state, ctx) {
     for (const r of consumo) {
       html.push(gaugeRow(r.categoria, r.suma, r.tope));
     }
-    html.push('<p class="note">Porcentaje del Tope · valor dentro de la barra · total al final. Verde hasta 50% gastado, amarillo hasta 75%, rojo al acercarte al presupuesto.</p>');
   } else {
     html.push('<p class="empty">La hoja calculos no tiene valores Tope (columna L).</p>');
   }
-  html.push(`<p class="note">Mantené al menos ${fmtK(FLOOR_MIN_CRC)} (×1,000) en la cuenta principal del BCR — ese piso nunca se toca ni se mueve a los sobres.</p>`);
   html.push('</section>');
 
   // Super semanal (solo el mes actual; meses pasados viven en la pestaña Super).

@@ -32,9 +32,8 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   sheet (columna L), estilo PowerBI — etiqueta en mayúsculas, porcentaje,
   barra con el gastado como marcador dentro y el total al final, todo en una
   línea (escala de miles); relleno con el color de zona (verde hasta 50%
-  gastado, amarillo hasta 75%, rojo al acercarse al presupuesto) — más la
-  nota del piso. Tope es un presupuesto fijo, así que la tarjeta funciona
-  para cualquier mes.
+  gastado, amarillo hasta 75%, rojo al acercarse al presupuesto). Tope es un
+  presupuesto fijo, así que la tarjeta funciona para cualquier mes.
 - **Tarjeta Super semanal** (solo mes actual): SEMANA 1–4 como barras de una
   línea contra la regla de la semana; la semana en curso no se marca — si
   está en 0, es porque apenas empieza.
@@ -77,7 +76,6 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   Comida 56,000, Viajes 101,000 — barra de una línea (etiqueta, gastado,
   barra, total) + nota.
 - Tarjetas informativas de Bloqueado / Abogado / Ahorros (sin monto mensual).
-- **Tarjeta Piso**: regla de los 25,000 CRC en la cuenta principal.
 - **Tarjeta Sobres del sheet**: filas del bloque de sobres del sheet
   agrupadas por sobre, con totales mensuales, más la nota de discrepancia de
   Recibos (124,000 vs 70,000).

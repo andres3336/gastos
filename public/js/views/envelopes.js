@@ -6,7 +6,7 @@
 import { fmtK, esc } from '../format.js';
 import { emptyState, gaugeRow } from '../ui.js';
 import { currentMonthKey, monthSpend, envelopeScheme } from '../../lib/calc.js';
-import { ENVELOPE_ORDER, FLOOR_MIN_CRC } from '../../lib/config.js';
+import { ENVELOPE_ORDER } from '../../lib/config.js';
 
 export function render(root, state) {
   const data = state.data;
@@ -31,9 +31,7 @@ export function render(root, state) {
     }
   }
 
-  html.push(`<section class="card"><h3>Piso</h3><p class="note">Mantené ${fmtK(FLOOR_MIN_CRC)} (×1,000) en la cuenta principal del BCR — nunca se toca, nunca se mueve a los sobres.</p></section>`);
-
-  // Sheet sobres (calculos block A-E) for comparison.
+  // Sobres del sheet (bloque A-E de calculos) para comparar.
   const sobres = data.calculos?.sobres || [];
   if (sobres.length) {
     const bySobre = new Map();
