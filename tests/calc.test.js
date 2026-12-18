@@ -134,16 +134,16 @@ describe('parseCalculosSheet', () => {
 });
 
 describe('spendStatus (gauge zones, spent-based)', () => {
-  test('0-50% green, >50-75% yellow, >75% red', () => {
+  test('0-25% green, 25-85% yellow, >85% red', () => {
     expect(spendStatus(0, 100).key).toBe('green');
-    expect(spendStatus(50, 100).key).toBe('green');
-    expect(spendStatus(51, 100).key).toBe('yellow');
-    expect(spendStatus(75, 100).key).toBe('yellow');
-    expect(spendStatus(76, 100).key).toBe('red');
+    expect(spendStatus(25, 100).key).toBe('green');
+    expect(spendStatus(26, 100).key).toBe('yellow');
+    expect(spendStatus(85, 100).key).toBe('yellow');
+    expect(spendStatus(86, 100).key).toBe('red');
     expect(spendStatus(100, 100).key).toBe('red');
   });
-  test('overspent stays red; zero budget is na', () => {
-    expect(spendStatus(150, 100).key).toBe('red');
+  test('overspent (200%) stays red; zero budget is na', () => {
+    expect(spendStatus(200, 100).key).toBe('red');
     expect(spendStatus(50, 0).key).toBe('na');
   });
 });

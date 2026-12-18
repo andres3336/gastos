@@ -33,7 +33,7 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
   Comida, Viajes, Extras) contra el Tope del sheet (columna L), estilo
   PowerBI — etiqueta en mayúsculas, porcentaje, barra con el gastado como
   marcador dentro y el total al final, todo en una línea (escala de miles);
-  relleno con el color de zona (verde hasta 50% gastado, amarillo hasta 75%,
+  relleno con el color de zona (verde hasta 25% gastado, amarillo hasta 85%,
   rojo al acercarse al presupuesto). Tope es un presupuesto fijo, así que la
   tarjeta funciona para cualquier mes. Recibos y Ahorros quedan fuera: no
   son consumibles ni tienen tope de control.
@@ -107,9 +107,9 @@ del primer pintado para evitar parpadeo). Barra de pestañas inferior.
 
 ## Colores de la barra (según lo gastado)
 
-- Verde `#2ecc71` — hasta 50% del presupuesto gastado.
-- Amarillo `#f1c40f` — >50–75% gastado.
-- Rojo `#e74c3c` — >75% gastado (acercándose/pasado del presupuesto).
+- Verde `#2ecc71` — hasta 25% del presupuesto gastado.
+- Amarillo `#f1c40f` — >25–85% gastado.
+- Rojo `#e74c3c` — >85% gastado (acercándose/pasado del presupuesto).
 
 ## Estados
 

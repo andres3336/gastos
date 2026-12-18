@@ -73,12 +73,12 @@ El color del relleno depende de cuánto del presupuesto se ha gastado
 
 | Gastado | Color |
 |---------|-------|
-| 0–50% | verde |
-| >50–75% | amarillo |
-| >75% | rojo |
+| 0–25% | verde |
+| >25–85% | amarillo |
+| >85% | rojo |
 
-Acercarse al 100% del presupuesto lo pone rojo para llamar la atención; si
-se pasó, sigue rojo. Presupuesto cero/desconocido es gris ("na"). La misma
+Acercarse o pasarse del 85% del presupuesto lo pone rojo para llamar la
+atención (200%+ sigue rojo). Presupuesto cero/desconocido es gris ("na"). La misma
 barra de una línea se usa en la pestaña Sobres (número derecho = monto del
 sobre) y en el Super semanal (número derecho = regla de la semana).
 
