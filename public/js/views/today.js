@@ -169,7 +169,7 @@ export function render(root, state, ctx) {
       const alDia = f.meta === null || f.real >= f.meta;
       const cls = alDia ? 'bill-ok' : 'bill-pend';
       const icon = alDia ? '✓' : '✗';
-      const montoText = f.meta === null ? fmtCRC(f.real) : `${fmtCRC(f.real)} | ${fmtCRC(f.meta)}`;
+      const montoText = fmtCRC(f.real);
       html.push(`<div class="bill-row ${cls}">
         <span class="bill-icon">${icon}</span>
         <span class="bill-date">${esc(f.lastRaw || '—')}</span>
@@ -177,7 +177,7 @@ export function render(root, state, ctx) {
         <span class="bill-monto">${esc(montoText)}</span>
       </div>`);
     }
-    html.push('<p class="note">Acumulado real (registro manual, incluye abonos extraordinarios) | meta = mensual × mes del ciclo (dic = mes 1). Verde = al día · amarillo = vas atrás.</p>');
+    html.push('<p class="note">Acumulado real del ciclo (registro manual, incluye abonos extraordinarios). Verde = al día con la meta · amarillo = vas atrás.</p>');
   } else {
     html.push('<p class="empty">Sin filas de ahorros todavía.</p>');
   }

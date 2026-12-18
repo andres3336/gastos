@@ -240,9 +240,10 @@ Ejemplo de gastos.md: una factura de 100,000 con un teclado mecánico de
   (`savingsTotals`, agrupado por motivo+persona). Incluye abonos
   extraordinarios.
 - **Meta** = mensual (columna Mensual del sheet, ×1,000) × mes del ciclo.
-- La tarjeta muestra `real | meta` por fila con estado: ✓ verde al día
-  (real ≥ meta), ✗ amarillo si vas atrás. La fecha de la fila es la del
-  último depósito del motivo.
+- La tarjeta muestra **solo el acumulado real** por fila, con estado:
+  ✓ verde al día (real ≥ meta), ✗ amarillo si vas atrás (la meta se usa solo
+  para el estado, no se muestra). La fecha de la fila es la del último
+  depósito del motivo.
 - **Sobras para abonos extraordinarios** (solo meses cerrados): por
   categoría consumible con `Tope − gastado > 0`, muestra cuánto sobró para
   mover a un sobre y registrarlo como Abono Extraordinario — plata con nombre
