@@ -1,0 +1,175 @@
+/* Mes (formerly Mes 2) — summary-first tab. Scoped to this view. */
+
+/* ---------- Recibos / Ahorros: one card, table ---------- */
+.mes2-stat-card {
+  gap: 8px;
+}
+
+.mes2-statgrid {
+  display: grid;
+  gap: 3px;
+}
+
+.mes2-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mes2-stat-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--prev);
+}
+
+.mes2-stat-bar.is-paid {
+  background: var(--green);
+}
+
+.mes2-stat-bar.is-pending {
+  background: var(--yellow);
+}
+
+.mes2-stat-bar.is-late {
+  background: var(--yellow);
+}
+
+.mes2-stat-bar.is-over {
+  background: var(--red);
+}
+
+.mes2-stat-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 20px;
+  max-width: 100%;
+  color: var(--text);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mes2-stat-person {
+  display: block;
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.mes2-stat-amount {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* ---------- Categorías ---------- */
+.mes2-cat-card {
+  gap: 8px;
+}
+
+.mes2-cat-track > span.is-green {
+  background: var(--green);
+}
+
+.mes2-cat-track > span.is-yellow {
+  background: var(--yellow);
+}
+
+.mes2-cat-track > span.is-red {
+  background: var(--red);
+}
+
+.mes2-cat-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mes2-cat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mes2-cat-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mes2-cat-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mes2-cat-nums {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.mes2-cat-nums strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.mes2-cat-delta {
+  width: 42px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mes2-cat-delta.is-over {
+  color: var(--red);
+}
+
+.mes2-cat-track {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card-2);
+}
+
+.mes2-cat-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+@media (max-width: 380px) {
+  .mes2-statgrid {
+    gap: 2px;
+  }
+
+  .mes2-stat-name {
+    font-size: 8px;
+  }
+
+  .mes2-stat-person {
+    font-size: 7px;
+  }
+}

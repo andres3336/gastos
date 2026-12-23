@@ -4,12 +4,15 @@ Billetera personal de referencia para Andrés (Costa Rica), **solo lectura**.
 Lee tres CSVs publicados de Google Sheets, analiza los datos y los muestra
 como una PWA servida desde la PC de la casa en la red local. Sin pagos, sin
 escrituras, sin nube. Interfaz en español; los datos del sheet se muestran
-tal cual.
+tal cual (solo se normalizan mayúsculas de descripciones para lectura).
 
 - Runtime: **solo Bun** (sin Node.js) — `Bun.serve` + cliente sin
   dependencias.
 - Datos: `raw` (bitácora de gastos), `calculos` (presupuestos/Tope) y `pali`
   (detalle ítem por ítem del super).
+- Categorías: `Recibos`, `Ahorros`, `Super`, `Comida`, `Viajes` y `Extras`.
+  `Ahorros` es derivada: sale de las filas `Recibos` cuyo comercio es
+  `BCR`, `Ahorros` o `Sobres` (más el alias legado `Ahorro`).
 - Sin conexión: el service worker cachea el shell y la última copia de datos.
 
 ## Inicio rápido (PC)
@@ -76,7 +79,7 @@ docs/       requisitos, lógica, ui, restricciones, arquitectura
 | Doc | Contenido |
 |-----|-----------|
 | [docs/requirements.md](docs/requirements.md) | Propósito, listas FR/NFR, fuera de alcance, glosario |
-| [docs/logic.md](docs/logic.md) | Cada regla de cálculo (barra de consumo, sobres, fugas, clasificación Pali, eventos) |
+| [docs/logic.md](docs/logic.md) | Cada regla de cálculo (barra de consumo, sobres, fugas, grupos Pali, eventos) |
 | [docs/ui.md](docs/ui.md) | Especificación pantalla por pantalla, componentes, estados |
 | [docs/constraints.md](docs/constraints.md) | Límites de dominio/técnicos, quirks de datos, cosas a vigilar |
 | [docs/architecture.md](docs/architecture.md) | Módulos, flujo de datos, capas de caché, portabilidad a Kotlin |

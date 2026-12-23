@@ -57,12 +57,21 @@ cuenta.
 - **Bloque 4 de calculos.** Escalas mixtas (montos CRC completos) — se trata
   como solo exhibición, nunca se multiplica.
 - **Grupo "Casa" en pali.csv.** Filas recientes traen `Casa` en la columna
-  Grupo (copy-paste de la otra hoja). Se conservan y se clasifican por
-  palabras clave; los ítems realmente desconocidos caen en "Sin clasificar".
+  Grupo (copy-paste de la otra hoja). Se conservan y se muestran como un grupo
+  propio en las barras por grupo, sin reclasificar.
 - **Fuga de agua de AYA (ago–oct 2026).** Distorsiona el promedio de agua;
   los meses con fuga se detectan por la descripción ("fuga") y se excluyen
   de los colchones. La casa además pasó por un proceso de desahucio — no leer
   demasiado en los últimos 12 meses de agua.
+- **Sin filtros Pali en la PWA.** El detalle del super se muestra tal cual
+  viene del sheet: el `Grupo` no se interpreta ni se reescriben las
+  descripciones. Las mayúsculas se normalizan solo al mostrarlas
+  (`humanizeText`), el dato crudo queda intacto. Cualquier limpieza de grupos o
+  ítems se hace en Google Sheets.
+- **Iconos de grupo (SVG).** El icono que identifica cada grupo de producto es
+  solo presentación: no reclasifica, no filtra y no reescribe el `Grupo`. Los
+  grupos desconocidos usan un fallback (carrito) y el nombre real sigue
+  disponible en `title`/`aria-label` y en la leyenda sticky de Facturas.
 - **Suposición de formato de fecha.** El parser espera `MM/DD/YY hh:mm
   AM/PM`. Si cambia el export por locale del sheet, hay que actualizar
   `parseFecha`.
@@ -76,9 +85,9 @@ cuenta.
 - Ediciones de layout del sheet (encabezados renombrados, bloques movidos)
   pueden romper silenciosamente el parser de `calculos` — el parser se guía
   por encabezados, pero los offsets de los bloques son fijos.
-- Las listas de clasificación en `lib/config.js` son heurísticas; productos
-  nuevos pueden necesitar palabras clave nuevas (revisá "Sin clasificar" en
-  la pestaña Super periódicamente).
+- Las listas o reglas de la PWA no deberían duplicar la limpieza del sheet:
+  si un grupo o descripción está mal, se corrige en Google Sheets y la app lo
+  refleja en la siguiente actualización.
 - Caché del service worker: subí `VERSION` en `public/sw.js` cada vez que
   cambien los archivos del shell, o el teléfono seguirá sirviendo el shell
   viejo.

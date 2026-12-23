@@ -27,5 +27,9 @@ export function themeColors() {
     muted: v('--muted') || '#8b93a7',
     grid: v('--border') || '#262b36',
     card: v('--card') || '#171a21',
+    text: v('--text') || '#e8eaf0',
+    green: v('--green') || '#27ae60',
+    red: v('--red') || '#e74c3c',
+    prev: v('--prev') || '#4a5160',
   };
 }

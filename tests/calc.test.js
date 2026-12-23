@@ -11,16 +11,27 @@ import {
   parseCalculosSheet,
   spendStatus,
   monthProgress,
-  classifyPali,
+  paliGroupTotals,
+  paliGroupBreakdown,
+  sortPaliItems,
+  paliReceipts,
+  paliProductRankings,
+  humanizeText,
+  monthKeysInData,
+  fmtLongMonthLabel,
+  budgetTone,
+  categoryBudget,
   findLeakMonths,
   billsMonthlyAverage,
   monthRows,
   personaBucket,
   billCheck,
   billAverage,
+  billExpected,
   estimatedBillDate,
   savingsCycle,
   savingsAccumulated,
+  savingsTarget,
   monthSpend,
   spendSince,
   groupByMonth,
@@ -34,14 +45,16 @@ import {
   prevMonth,
   nextMonth,
   monthsInData,
-  monthSlices,
-  sliceOf,
-  monthSpendBySlice,
   monthDelta,
   monthCategoryBreakdown,
   topMerchants,
   frequentMerchants,
   deriveSemaphore,
+  monthDistribution,
+  monthDistributionBreakdown,
+  groupByQuincena,
+  budgetDistribution,
+  balanceCategories,
   monthDayTotals,
   calendarGrid,
 } from '../lib/calc.js';
@@ -110,6 +123,25 @@ describe('cleanRaw', () => {
       persona: 'Salidas',
     });
   });
+
+  test('reclassifies Recibos savings merchants as Ahorros', () => {
+    const rows = [
+      ['Categoria', 'Fecha', 'Persona', 'Comercio', 'Descripcion', 'Monto', 'Mes'],
+      ['Recibos', '12/01/26 10:00 AM', 'Andres', 'BCR', 'Carro', '300000', 'Dic'],
+      ['Recibos', '12/01/26 10:00 AM', 'Andres', 'Sobres', 'Marchamo', '8333', 'Dic'],
+      ['Recibos', '12/01/26 10:00 AM', 'Mari', 'Ahorro', 'Aguinaldo', '5000', 'Dic'],
+      ['Recibos', '12/01/26 10:00 AM', 'Casa', 'Telecable', 'Internet', '27677', 'Dic'],
+      ['Comida', '12/02/26 10:00 AM', 'Andres', 'BCR', 'Almuerzo', '4000', 'Dic'],
+    ];
+    const out = cleanRaw(rows);
+    expect(out.map((r) => [r.categoria, r.comercio])).toEqual([
+      ['Ahorros', 'BCR'],
+      ['Ahorros', 'Sobres'],
+      ['Ahorros', 'Ahorro'],
+      ['Recibos', 'Telecable'],
+      ['Comida', 'BCR'],
+    ]);
+  });
 });
 
 describe('cleanPali', () => {
@@ -173,26 +205,145 @@ describe('monthProgress', () => {
   });
 });
 
-describe('classifyPali', () => {
-  test('treat keywords override group base', () => {
-    expect(classifyPali({ grupo: 'Harinas', descripcion: 'GALLETAS OREO' })).toBe('treat');
+describe('paliGroupTotals', () => {
+  test('sums by grupo verbatim, sorted desc with A-Z ties', () => {
+    const items = [
+      { grupo: 'Carnes', monto: 1000 },
+      { grupo: 'Casa', monto: 500 },
+      { grupo: 'Carnes', monto: 2000 },
+      { grupo: 'Bebidas', monto: 500 },
+    ];
+    expect(paliGroupTotals(items)).toEqual([
+      { grupo: 'Carnes', total: 3000 },
+      { grupo: 'Bebidas', total: 500 },
+      { grupo: 'Casa', total: 500 },
+    ]);
   });
-  test('postres are treats', () => {
-    expect(classifyPali({ grupo: 'Postres', descripcion: 'HELADOS' })).toBe('treat');
+
+  test('keeps unknown or blank groups instead of reclassifying them', () => {
+    const items = [
+      { grupo: 'Casa', monto: 100 },
+      { grupo: '', monto: 50 },
+    ];
+    expect(paliGroupTotals(items)).toEqual([
+      { grupo: 'Casa', total: 100 },
+      { grupo: '?', total: 50 },
+    ]);
   });
-  test('hogar is household', () => {
-    expect(classifyPali({ grupo: 'Hogar', descripcion: 'PAPEL HIGIENICO' })).toBe('household');
+});
+
+describe('pali breakdown and receipts', () => {
+  const items = [
+    { fecha: '2026-12-09T10:49', grupo: 'Harinas', descripcion: 'HARINA', monto: 1000 },
+    { fecha: '2026-12-09T10:49', grupo: 'Harinas', descripcion: 'HARINA', monto: 2000 },
+    { fecha: '2026-12-09T10:49', grupo: 'Carnes', descripcion: 'POLLO', monto: 5000 },
+    { fecha: '2026-12-09T10:49', grupo: 'Bebidas', descripcion: 'JUGO', monto: 500 },
+    { fecha: '2026-12-01T12:24', grupo: 'Casa', descripcion: 'JABON', monto: 700 },
+  ];
+
+  test('breakdown adds item counts and keeps total order', () => {
+    expect(paliGroupBreakdown(items.slice(0, 4))).toEqual([
+      { grupo: 'Carnes', total: 5000, count: 1 },
+      { grupo: 'Harinas', total: 3000, count: 2 },
+      { grupo: 'Bebidas', total: 500, count: 1 },
+    ]);
   });
-  test('unknown "Casa" group falls back to keywords', () => {
-    expect(classifyPali({ grupo: 'Casa', descripcion: 'PAPEL HIGIENICO' })).toBe('household');
-    expect(classifyPali({ grupo: 'Casa', descripcion: 'HELADOS' })).toBe('treat');
-    expect(classifyPali({ grupo: 'Casa', descripcion: 'SALCHICHON' })).toBe('grocery');
+
+  test('sorts items by group A-Z then description A-Z', () => {
+    const sorted = sortPaliItems(items.slice(0, 4));
+    expect(sorted.map((i) => `${i.grupo}:${i.descripcion}`)).toEqual([
+      'Bebidas:JUGO',
+      'Carnes:POLLO',
+      'Harinas:HARINA',
+      'Harinas:HARINA',
+    ]);
   });
-  test('non-grocery items are flagged', () => {
-    expect(classifyPali({ grupo: 'X', descripcion: 'TECLADO MECANICO' })).toBe('other');
+
+  test('groups receipts newest first with sorted items', () => {
+    const receipts = paliReceipts(items);
+    expect(receipts.map((r) => r.fecha)).toEqual([
+      '2026-12-09T10:49',
+      '2026-12-01T12:24',
+    ]);
+    expect(receipts[0].items.map((i) => i.grupo)).toEqual(['Bebidas', 'Carnes', 'Harinas', 'Harinas']);
   });
-  test('meat is grocery', () => {
-    expect(classifyPali({ grupo: 'Carnes', descripcion: 'PECHUGA' })).toBe('grocery');
+});
+
+describe('humanizeText', () => {
+  test('turns ALL CAPS into readable sentence case', () => {
+    expect(humanizeText('LECHE  DELACTOMY')).toBe('Leche delactomy');
+    expect(humanizeText('MANTEQUILLA')).toBe('Mantequilla');
+  });
+
+  test('keeps mixed-case text and digit tokens intact', () => {
+    expect(humanizeText('Pali Select')).toBe('Pali Select');
+    expect(humanizeText('LECHE 1L')).toBe('Leche 1L');
+    expect(humanizeText('')).toBe('');
+  });
+});
+
+describe('monthKeysInData', () => {
+  test('returns sorted unique month keys', () => {
+    expect(monthKeysInData([
+      { fecha: '2026-12-09T10:49' },
+      { fecha: '2026-06-01T12:00' },
+      { fecha: '2026-12-01T12:00' },
+      { fecha: null },
+    ])).toEqual(['2026-06', '2026-12']);
+  });
+});
+
+describe('shared budget snapshot', () => {
+  test('formats long month labels', () => {
+    expect(fmtLongMonthLabel('2026-12')).toBe('Diciembre 2026');
+    expect(fmtLongMonthLabel('')).toBe('');
+  });
+
+  test('uses the 60/80 tones', () => {
+    expect(budgetTone(60, 100)).toBe('green');
+    expect(budgetTone(61, 100)).toBe('yellow');
+    expect(budgetTone(80, 100)).toBe('yellow');
+    expect(budgetTone(81, 100)).toBe('red');
+    expect(budgetTone(100, 0)).toBe('green');
+  });
+
+  test('categoryBudget reads the sheet Tope and the month spend', () => {
+    const rows = [
+      row('Super', '2026-12-01T10:00', 100000),
+      row('Super', '2026-12-02T10:00', 50000),
+      row('Comida', '2026-12-03T10:00', 99999),
+    ];
+    const calculos = { semaforo: [{ categoria: 'Super', tope: 230000 }] };
+    expect(categoryBudget(rows, calculos, '2026-12', 'Super')).toEqual({
+      categoria: 'Super',
+      tope: 230000,
+      gastado: 150000,
+      over: false,
+      restante: 80000,
+      pct: 65.21739130434783,
+      tone: 'yellow',
+    });
+  });
+});
+
+describe('paliProductRankings', () => {
+  const items = [
+    { descripcion: 'HUEVOS', monto: 1000 },
+    { descripcion: 'HUEVOS', monto: 1200 },
+    { descripcion: 'LECHE', monto: 1500 },
+    { descripcion: 'LECHE', monto: 1500 },
+    { descripcion: 'CARNE', monto: 8000 },
+    { descripcion: 'PAN', monto: 500 },
+  ];
+
+  test('ranks by count and by average price', () => {
+    const { byCount, byPrice } = paliProductRankings(items, 3);
+    expect(byCount.map((p) => [p.descripcion, p.count])).toEqual([
+      ['LECHE', 2],
+      ['HUEVOS', 2],
+      ['CARNE', 1],
+    ]);
+    expect(byPrice[0]).toMatchObject({ descripcion: 'CARNE', average: 8000, count: 1 });
   });
 });
 
@@ -228,6 +379,7 @@ describe('personaBucket (máscara de personas)', () => {
     expect(personaBucket('Mari')).toBe('Mari');
     expect(personaBucket('Medico')).toBe('Mari');
     expect(personaBucket('Casa')).toBe('Casa');
+    expect(personaBucket('Delivery')).toBe('Casa');
     expect(personaBucket('Express')).toBe('Casa');
     expect(personaBucket('Marvin')).toBe('Otros');
     expect(personaBucket('')).toBeNull();
@@ -293,6 +445,28 @@ describe('monthRows', () => {
     ];
     expect(monthRows(rows, '2026-06', null, null, 'Andres')).toHaveLength(2);
     expect(monthRows(rows, '2026-06', null, null, 'Otros')).toHaveLength(1);
+  });
+
+  test('monthRows can filter multiple personas and an amount range', () => {
+    const rows = [
+      row('Super', '2026-06-07T12:00', 5000, { persona: 'Andres' }),
+      row('Comida', '2026-06-07T13:00', 3000, { persona: 'Mari' }),
+      row('Comida', '2026-06-07T14:00', 2000, { persona: 'Marvin' }),
+    ];
+    expect(monthRows(rows, '2026-06', null, null, ['Andres', 'Mari'])).toHaveLength(2);
+    expect(monthRows(rows, '2026-06', null, null, ['Andres', 'Mari'], { min: 1, max: 4000 })).toHaveLength(1);
+    expect(monthRows(rows, '2026-06', 7, ['Super', 'Comida'], ['Andres', 'Mari'], { min: 1, max: 4000 })).toHaveLength(1);
+  });
+
+  test('amount ranges are inclusive at both ends', () => {
+    const rows = [9999, 10000, 10001, 24999, 25000, 30000, 30001, 50000]
+      .map((monto) => row('Comida', '2026-06-07T12:00', monto));
+    const amounts = (range) => monthRows(rows, '2026-06', null, null, null, range)
+      .map((r) => r.monto)
+      .sort((a, b) => a - b);
+    expect(amounts({ min: 1, max: 10000 })).toEqual([9999, 10000]);
+    expect(amounts({ min: 10001, max: 30000 })).toEqual([10001, 24999, 25000, 30000]);
+    expect(amounts({ min: 30001, max: null })).toEqual([30001, 50000]);
   });
 });
 
@@ -364,6 +538,22 @@ describe('billAverage and estimatedBillDate', () => {
   test('estimated date uses the sheet raw format at 10:00 AM', () => {
     expect(estimatedBillDate('2026-12', 20)).toBe('12/20/26 10:00 AM');
   });
+
+  test('billExpected reads the sheet monthly Recibos amount (meta alias)', () => {
+    const calculos = {
+      sobres: [
+        { sobre: 'Recibos', persona: 'Andres', descripcion: 'Kolbi', mensual: 10000 },
+        { sobre: 'Recibos', persona: 'Casa', descripcion: 'Telecable', mensual: 30000 },
+        { sobre: 'Recibos', persona: 'Marvin', descripcion: 'SINPE', mensual: 20000 },
+        { sobre: 'Ahorros', persona: 'Andres', descripcion: 'Marchamo', mensual: 25000 },
+      ],
+    };
+    expect(billExpected(calculos, { comercio: 'Kolbi' })).toBe(10000);
+    expect(billExpected(calculos, { comercio: 'Telecable' })).toBe(30000);
+    expect(billExpected(calculos, { comercio: 'Marvin', meta: 'SINPE' })).toBe(20000);
+    expect(billExpected(calculos, { comercio: 'AYA' })).toBeNull();
+    expect(billExpected(null, { comercio: 'Kolbi' })).toBeNull();
+  });
 });
 
 describe('savings (acumulado del ciclo)', () => {
@@ -384,6 +574,32 @@ describe('savings (acumulado del ciclo)', () => {
     expect(savingsAccumulated(rows, carro, '2026-12')).toBe(300000);
     expect(savingsAccumulated(rows, carro, '2027-01')).toBe(600000);
     expect(savingsAccumulated(rows, { comercio: 'Ahorros', descripcion: 'Marchamo', persona: 'Doris' }, '2027-01')).toBe(8333);
+  });
+
+  test('treats BCR, Sobres and Ahorro rows as Ahorros', () => {
+    const carro = { comercio: 'Ahorros', descripcion: 'Carro', persona: 'Andres', dia: 1 };
+    const rows = [
+      row('Ahorros', '2026-12-01T12:00', 300000, { comercio: 'BCR', descripcion: 'Carro', persona: 'Andres' }),
+      row('Recibos', '2026-12-01T12:00', 200000, { comercio: 'Sobres', descripcion: 'Carro', persona: 'Andres' }),
+      row('Recibos', '2026-12-01T12:00', 100000, { comercio: 'Ahorro', descripcion: 'Carro', persona: 'Andres' }),
+    ];
+    expect(billCheck(rows, '2026-12', carro, 1).estado).toBe('pagado');
+    expect(savingsAccumulated(rows, carro, '2026-12')).toBe(600000);
+  });
+
+  test('savingsTarget is 12 x the sheet monthly amount, by motivo and persona', () => {
+    const calculos = {
+      sobres: [
+        { sobre: 'Ahorros', persona: 'Andres', descripcion: 'Marchamo', mensual: 25000, anual: 300000 },
+        { sobre: 'Ahorros', persona: 'Doris', descripcion: 'Marchamo', mensual: 8000, anual: 100000 },
+        { sobre: 'Ahorros', persona: 'Andres', descripcion: 'Auto', mensual: 300000, anual: 3600000 },
+      ],
+    };
+    expect(savingsTarget(calculos, { meta: 'Marchamo', persona: 'Andres' })).toBe(300000);
+    expect(savingsTarget(calculos, { meta: 'Marchamo', persona: 'Doris' })).toBe(96000);
+    expect(savingsTarget(calculos, { meta: 'Auto', persona: 'Andres' })).toBe(3600000);
+    expect(savingsTarget(calculos, { meta: 'Carro', persona: 'Andres' })).toBeNull();
+    expect(savingsTarget(null, { meta: 'Marchamo', persona: 'Andres' })).toBeNull();
   });
 });
 
@@ -418,10 +634,9 @@ describe('aggregations', () => {
 });
 
 test('envelopeScheme applies overrides', () => {
-  const s = envelopeScheme({ recibos: 80000, weekly: 50000 });
+  const s = envelopeScheme({ recibos: 80000, super: 250000 });
   expect(s.recibos.amount).toBe(80000);
-  expect(s.super.amount).toBe(240000);
-  expect(s.super.weeklyRule).toBe(50000);
+  expect(s.super.amount).toBe(250000);
   expect(s.extras.amount).toBe(70000);
   expect(s.comida.amount).toBe(56000);
   expect(s.viajes.amount).toBe(101000);
@@ -447,40 +662,6 @@ describe('month navigation', () => {
   test('monthsInData', () => {
     const rows = [row('Super', '2026-06-01T12:00', 100), row('Super', '2026-12-01T12:00', 200)];
     expect(monthsInData(rows)).toEqual({ first: '2026-06', last: '2026-12' });
-  });
-});
-
-describe('month slices (fixed day-of-month weeks)', () => {
-  test('31-day month: 1-7, 8-14, 15-21, 22-31', () => {
-    const slices = monthSlices('2026-12');
-    expect(slices.map((s) => [s.start, s.end])).toEqual([[1, 7], [8, 14], [15, 21], [22, 31]]);
-    expect(slices[0].label).toBe('Semana 1');
-  });
-
-  test('February: last slice ends at 28', () => {
-    expect(monthSlices('2026-02')[3].end).toBe(28);
-  });
-
-  test('sliceOf lands each day in its slice', () => {
-    expect(sliceOf('2026-12-07T12:00').key).toBe('2026-12-s1');
-    expect(sliceOf('2026-12-08T12:00').key).toBe('2026-12-s2');
-    expect(sliceOf('2026-12-21T12:00').key).toBe('2026-12-s3');
-    expect(sliceOf('2026-12-31T12:00').key).toBe('2026-12-s4');
-  });
-
-  test('a Saturday 31st and Sunday 1st land in different month slices', () => {
-    expect(sliceOf('2026-01-31T23:59').key).toBe('2026-01-s4');
-    expect(sliceOf('2026-02-01T00:01').key).toBe('2026-02-s1');
-  });
-
-  test('monthSpendBySlice sums per slice', () => {
-    const rows = [
-      row('Super', '2026-12-02T12:00', 10000),
-      row('Super', '2026-12-10T12:00', 5000),
-      row('Super', '2026-12-30T12:00', 7000),
-    ];
-    const totals = monthSpendBySlice(rows, '2026-12', ['Super']);
-    expect(totals.map((t) => t.total)).toEqual([10000, 5000, 0, 7000]);
   });
 });
 
@@ -513,6 +694,100 @@ describe('comparisons and breakdowns', () => {
     const s = deriveSemaphore(rows, '2026-06', { Super: 230000, Extras: 100000 });
     expect(s[0]).toMatchObject({ categoria: 'Super', tope: 230000, suma: 15000, restante: 215000 });
     expect(s[1]).toMatchObject({ categoria: 'Extras', suma: 0 });
+  });
+
+  test('monthDistribution counts Recibos BCR/Sobres/Ahorros as Ahorros', () => {
+    const rows = [
+      row('Recibos', '2026-12-01T12:00', 300000, { comercio: 'BCR', descripcion: 'Carro' }),
+      row('Recibos', '2026-12-01T12:00', 90000, { comercio: 'Sobres', descripcion: 'ASEIBM' }),
+      row('Recibos', '2026-12-01T12:00', 25000, { comercio: 'Ahorros', descripcion: 'Marchamo' }),
+      row('Recibos', '2026-12-05T12:00', 10560, { comercio: 'Kolbi' }),
+      row('Super', '2026-12-02T12:00', 15000),
+      row('Comida', '2026-12-03T12:00', 5000),
+    ];
+    expect(monthDistribution(rows, '2026-12')).toEqual({
+      consumo: 20000,
+      recibos: 10560,
+      ahorros: 415000,
+      total: 445560,
+    });
+    expect(monthDistributionBreakdown(rows, '2026-12')).toEqual({
+      Super: 15000,
+      Comida: 5000,
+      Viajes: 0,
+      Extras: 0,
+      recibos: 10560,
+      ahorros: 415000,
+      total: 445560,
+    });
+  });
+
+  test('budgetDistribution splits Topes into consumo/recibos/ahorros/restante', () => {
+    const calculos = {
+      semaforo: [
+        { categoria: 'Ahorros', tope: 440000 },
+        { categoria: 'Recibos', tope: 125000 },
+        { categoria: 'Extras', tope: 100000 },
+        { categoria: 'Comida', tope: 100000 },
+        { categoria: 'Super', tope: 230000 },
+        { categoria: 'Viajes', tope: 110000 },
+        { categoria: 'Queda', tope: 145000 },
+      ],
+    };
+    expect(budgetDistribution(calculos)).toEqual({
+      consumo: 540000,
+      recibos: 125000,
+      ahorros: 440000,
+      restante: 145000,
+      total: 1250000,
+      topes: {
+        Ahorros: 440000,
+        Recibos: 125000,
+        Extras: 100000,
+        Comida: 100000,
+        Super: 230000,
+        Viajes: 110000,
+        Queda: 145000,
+      },
+    });
+  });
+
+  test('balanceCategories returns spend and Tope per category in display order', () => {
+    const calculos = {
+      semaforo: [
+        { categoria: 'Ahorros', tope: 440000 },
+        { categoria: 'Recibos', tope: 125000 },
+        { categoria: 'Extras', tope: 100000 },
+        { categoria: 'Comida', tope: 100000 },
+        { categoria: 'Super', tope: 230000 },
+        { categoria: 'Viajes', tope: 110000 },
+        { categoria: 'Queda', tope: 145000 },
+      ],
+    };
+    const rows = [
+      row('Super', '2026-12-02T12:00', 15000),
+      row('Comida', '2026-12-03T12:00', 5000),
+      row('Recibos', '2026-12-01T12:00', 10560, { comercio: 'Kolbi' }),
+      row('Recibos', '2026-12-01T12:00', 440000, { comercio: 'BCR', descripcion: 'Carro' }),
+    ];
+    expect(balanceCategories(calculos, rows, '2026-12')).toEqual([
+      { categoria: 'Super', gastado: 15000, presupuesto: 230000 },
+      { categoria: 'Comida', gastado: 5000, presupuesto: 100000 },
+      { categoria: 'Viajes', gastado: 0, presupuesto: 110000 },
+      { categoria: 'Extras', gastado: 0, presupuesto: 100000 },
+      { categoria: 'Recibos', gastado: 10560, presupuesto: 125000 },
+      { categoria: 'Ahorros', gastado: 440000, presupuesto: 440000 },
+    ]);
+  });
+
+  test('balanceCategories ignores other months and missing Topes', () => {
+    const rows = [
+      row('Super', '2026-11-02T12:00', 9000),
+      row('Super', '2026-12-02T12:00', 3000),
+    ];
+    const out = balanceCategories({ semaforo: [] }, rows, '2026-12');
+    expect(out[0]).toEqual({ categoria: 'Super', gastado: 3000, presupuesto: 0 });
+    expect(out).toHaveLength(6);
   });
 });
 
@@ -548,6 +823,17 @@ describe('calendario de gasto', () => {
     expect(totals.find((t) => t.day === 2).total).toBe(5000);
   });
 
+  test('monthDayTotals can combine multiple personas with an amount range', () => {
+    const rows = [
+      row('Super', '2026-12-02T12:00', 10000, { persona: 'Andres' }),
+      row('Comida', '2026-12-02T14:00', 5000, { persona: 'Mari' }),
+      row('Comida', '2026-12-03T14:00', 20000, { persona: 'Mari' }),
+    ];
+    const totals = monthDayTotals(rows, '2026-12', null, ['Andres', 'Mari'], { min: 5001, max: 20000 });
+    expect(totals.find((t) => t.day === 2).total).toBe(10000);
+    expect(totals.find((t) => t.day === 3).total).toBe(20000);
+  });
+
   test('calendarGrid anchors day 1 at its weekday and pads to 7 columns', () => {
     // 1 dic 2026 es martes → 1 celda vacía de guía (lunes)
     const totals = monthDayTotals([], '2026-12');
@@ -558,19 +844,47 @@ describe('calendario de gasto', () => {
     expect(grid.filter((c) => c.day !== null)).toHaveLength(31);
   });
 
-  test('levels are three fixed tones relative to the max day', () => {
+  test('levels use absolute daily totals, not relative to the max day', () => {
     const rows = [
-      row('Super', '2026-12-06T12:00', 1510), // verde (tranquilo)
-      row('Super', '2026-12-09T12:00', 56000), // máximo del mes → rojo
-      row('Super', '2026-12-11T12:00', 11000), // amarillo (medio)
-      row('Super', '2026-12-14T12:00', 14000), // amarillo (medio)
+      row('Super', '2026-12-06T12:00', 1510), // verde
+      row('Super', '2026-12-09T12:00', 56000), // rojo
+      row('Super', '2026-12-11T12:00', 11000), // amarillo
+      row('Super', '2026-12-14T12:00', 14000), // amarillo
+      row('Super', '2026-12-15T12:00', 7000), // verde
     ];
     const grid = calendarGrid('2026-12', monthDayTotals(rows, '2026-12'));
-    // max = 56,000; verde < 8,400 · amarillo 8,400–28,000 · rojo ≥ 28,000
     expect(grid.find((c) => c.day === 6).level).toBe(1);
     expect(grid.find((c) => c.day === 9).level).toBe(3);
     expect(grid.find((c) => c.day === 11).level).toBe(2);
     expect(grid.find((c) => c.day === 14).level).toBe(2);
+    expect(grid.find((c) => c.day === 15).level).toBe(1);
     expect(grid.find((c) => c.day === 10).level).toBe(0); // sin gasto → apagada
+  });
+
+  test('level boundaries switch at 10,000 / 30,000', () => {
+    const totals = [
+      { day: 1, total: 9999 },
+      { day: 2, total: 10000 },
+      { day: 3, total: 10001 },
+      { day: 4, total: 30000 },
+      { day: 5, total: 30001 },
+    ];
+    const grid = calendarGrid('2026-12', totals);
+    const level = (day) => grid.find((c) => c.day === day).level;
+    expect([1, 2, 3, 4, 5].map(level)).toEqual([1, 1, 2, 2, 3]);
+  });
+
+  test('groupByQuincena splits days 1–15 and 16–end, skipping invalid dates', () => {
+    const items = [
+      { fecha: '2026-12-01T10:00' },
+      { fecha: '2026-12-15T10:00' },
+      { fecha: '2026-12-16T10:00' },
+      { fecha: '2026-12-31T10:00' },
+      { fecha: null },
+    ];
+    const groups = groupByQuincena(items);
+    expect(groups[0].rows).toHaveLength(2);
+    expect(groups[1].rows).toHaveLength(2);
+    expect(groups[1].rows[0].fecha).toBe('2026-12-16T10:00');
   });
 });

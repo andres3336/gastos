@@ -22,10 +22,37 @@ export function relativeTime(iso) {
   return `hace ${Math.round(h / 24)} d`;
 }
 
+const updatedFmt = new Intl.DateTimeFormat('es-CR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Absolute local date-time for the sync line, e.g. "21/12/2026, 17:19". */
+export function fmtUpdatedAt(iso) {
+  if (!iso) return 'nunca';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'desconocido';
+  return updatedFmt.format(d);
+}
+
 /** Thousands scale, rounded up, no suffix: 91,000 -> "91", 26,654 -> "27". */
 export function fmtK(n) {
   if (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) return '—';
   return String(Math.ceil(Number(n) / 1000));
+}
+
+/**
+ * Restante label in thousands: "+5" when the budget was exceeded, "-12" when
+ * there is room left, "0" exactly at the limit. Mirrors the Mes hero.
+ */
+export function fmtRestanteK(diff) {
+  const k = Math.round(Math.abs(Number(diff) || 0) / 1000);
+  if (diff < 0) return `+${Math.max(1, k)}`;
+  return k > 0 ? `-${k}` : '0';
 }
 
 /** Percentage of part over total, clamped to 100. */

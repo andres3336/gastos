@@ -1,27 +1,59 @@
 /**
- * Super: item-level Pali data for the selected month.
- * Fixed day-of-month slices (1-7, 8-14, 15-21, 22-end) vs the 60k rule,
- * real-vs-treats split, product-group breakdown and per-receipt detail.
+ * Super: month-scoped Pali detail.
+ *
+ * - Presupuesto: mismo hero que Mes (Tope del sheet, consumo del mes, restante,
+ *   tono y delta vs mes pasado). Mes y Super comparten `budgetHero`.
+ * - Grupos: barras ordenadas de mayor a menor, relativas al grupo más alto,
+ *   con monto exacto y porcentaje del total.
+ * - Productos: dos divisiones — Frecuentes (cantidad) y Valor (precio promedio
+ *   por compra), con el cálculo cantidad × promedio = total alineado a la
+ *   derecha.
+ * - Facturas: dos bloques colapsables por quincena (como Calendario). Dentro,
+ *   todas las facturas se muestran expandidas; el encabezado y la leyenda de
+ *   grupos quedan sticky. La columna Grupo usa solo un icono SVG.
  */
 
-import { fmtCRC, fmtK, esc } from '../format.js';
-import { emptyState, gaugeRow } from '../ui.js';
-import { loadChart, themeColors } from '../charts.js';
+import { fmtK, fmtCRC, esc } from '../format.js';
+import { groupIconSvg, groupColor } from '../icons.js';
 import {
-  currentMonthKey,
-  classifyPali,
-  paliClassTotals,
-  monthSpendBySlice,
-  fmtMonthLabel,
-  fmtDateLabel,
-  fmtTimeLabel,
+  emptyState,
+  monthNav,
+  bindMonthNav,
+  monthNavigator,
+  budgetHero,
+  cardHead,
+  currentQuincena,
+  quincenaOpenState,
+  sortQuincenas,
+} from '../ui.js';
+import {
+  monthSpend,
+  prevMonth,
+  categoryBudget,
+  paliGroupBreakdown,
+  paliProductRankings,
+  paliReceipts,
+  humanizeText,
+  fmtDateTimeLabel,
+  fmtLongMonthLabel,
+  groupByQuincena,
 } from '../../lib/calc.js';
-import { PALI_CLASSES } from '../../lib/config.js';
 
-let donut = null;
-let bar = null;
+/** Group name for labels/tooltips: verbatim from the sheet, humanized for reading. */
+function groupLabel(grupo) {
+  return humanizeText(String(grupo || '?').trim() || '?');
+}
 
-export function render(root, state) {
+/** "1 artículo" / "N artículos". */
+function articlesLabel(count) {
+  return `${count} ${count === 1 ? 'artículo' : 'artículos'}`;
+}
+
+function receiptTotal(receipt) {
+  return receipt.items.reduce((sum, item) => sum + (item.monto || 0), 0);
+}
+
+export function render(root, state, ctx) {
   const data = state.data;
   if (!data) {
     root.innerHTML = emptyState();
@@ -29,139 +61,152 @@ export function render(root, state) {
   }
 
   const pali = data.pali || [];
-  const month = state.month || currentMonthKey();
-  const isCurrent = month === currentMonthKey();
-  const monthItems = pali
-    .filter((p) => p.fecha.startsWith(`${month}-`))
-    .map((p) => ({ ...p, cls: classifyPali(p) }));
-  const allItems = pali.map((p) => ({ ...p, cls: classifyPali(p) }));
-  const totals = paliClassTotals(monthItems);
-  const monthTotal = Object.values(totals).reduce((s, v) => s + v, 0);
+  const raw = data.raw || [];
+  const nav = monthNavigator([...pali, ...raw], state.month);
+  const month = nav.month;
+  const monthItems = pali.filter((p) => p.fecha && p.fecha.startsWith(`${month}-`));
 
   const html = [];
-  html.push(`<h2 class="page-title">Super · ${esc(fmtMonthLabel(month))}</h2>`);
+  html.push(monthNav(month, { ...nav, prefix: 'Super' }));
 
-  // Super semanal vs la regla, con color por ritmo dentro de la semana:
-  // semanas pasadas cerradas (elapsed 1), la actual con su fracción, las
-  // futuras grises.
-  const rule = state.settings?.envelopes?.weekly ?? 60000;
-  const slices = monthSpendBySlice(data.raw, month, ['Super']);
-  const todayDay = new Date().getDate();
-  html.push('<section class="card"><h3>Super semanal</h3>');
-  for (const s of slices) {
-    let elapsed;
-    if (!isCurrent || todayDay < s.slice.start) {
-      elapsed = null; // futura → gris
-    } else if (todayDay > s.slice.end) {
-      elapsed = 1; // cerrada
-    } else {
-      elapsed = (todayDay - s.slice.start + 1) / (s.slice.end - s.slice.start + 1);
-    }
-    html.push(gaugeRow(s.slice.label, s.total, rule, elapsed));
-  }
-  html.push('<p class="note">Semana 1: días 1–7 · semana 2: 8–14 · semana 3: 15–21 · semana 4: 22–fin de mes — un sábado 31 y un domingo 1 nunca dividen una semana. Si la semana en curso está en 0, es porque apenas empieza. Color por ritmo dentro de la semana.</p>');
-  html.push('</section>');
-
-  // Totales por clase + dona.
-  html.push(`<section class="card"><h3>Total del mes: ${fmtK(monthTotal)}</h3><div class="kpi">`);
-  for (const cls of ['grocery', 'household', 'treat', 'other', 'unknown']) {
-    const v = totals[cls] || 0;
-    html.push(`<div class="kpi-card"><span class="kpi-label">${esc(PALI_CLASSES[cls].label)}</span><span class="kpi-value color-${cls}">${fmtK(v)}</span></div>`);
-  }
-  html.push('</div><div class="chart-box"><canvas id="super-donut"></canvas></div></section>');
-
-  // Desglose por grupo de productos.
-  html.push('<section class="card"><h3>Por grupo de productos</h3><div class="chart-box"><canvas id="super-groups"></canvas></div></section>');
-
-  // Artículos que no son super (histórico).
-  const other = allItems.filter((p) => p.cls === 'other');
-  if (other.length) {
-    html.push('<section class="card"><h3>No es super (histórico)</h3><ul class="entry-list">');
-    for (const p of other) {
-      html.push(`<li><span class="chip">${esc(fmtDateLabel(p.fecha))}</span><div class="entry-main">${esc(p.descripcion)}</div><strong>${fmtCRC(p.monto)}</strong></li>`);
-    }
-    html.push('</ul><p class="note">Estos inflan el total del Super (juguetes, electrónica, etc. en una factura del supermercado).</p></section>');
+  if (!monthItems.length) {
+    html.push(`<section class="card">${cardHead('Super')}<p class="empty">Sin detalle de Super este mes.</p></section>`);
+    root.innerHTML = html.join('');
+    bindMonthNav(root, ctx, nav);
+    return;
   }
 
-  // Facturas del mes seleccionado.
-  html.push('<section class="card"><h3>Facturas</h3>');
-  const byReceipt = new Map();
-  for (const p of monthItems) {
-    if (!byReceipt.has(p.fechaRaw)) byReceipt.set(p.fechaRaw, []);
-    byReceipt.get(p.fechaRaw).push(p);
-  }
-  const receipts = [...byReceipt.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
-  if (!receipts.length) html.push('<p class="empty">Sin detalle por producto este mes.</p>');
-  for (const [, ps] of receipts) {
-    const total = ps.reduce((s, p) => s + p.monto, 0);
-    html.push(`<details class="invoice"><summary><span>${esc(fmtDateLabel(ps[0].fecha))} · ${esc(fmtTimeLabel(ps[0].fecha))} · ${ps.length} artículos</span><strong>${fmtCRC(total)}</strong></summary><ul>`);
-    for (const p of ps) {
-      html.push(`<li><span>${esc(p.descripcion)} <span class="muted">${esc(p.grupo || '?')}</span></span><span class="muted">${fmtCRC(p.monto)}</span></li>`);
-    }
-    html.push('</ul></details>');
-  }
-  html.push('</section>');
+  const groups = paliGroupBreakdown(monthItems);
+  const total = groups.reduce((sum, group) => sum + group.total, 0);
+  const maxGroup = groups.reduce((max, group) => Math.max(max, group.total), 0);
+  const snapshot = categoryBudget(raw, data.calculos, month, 'Super');
+  const previousSpent = monthSpend(raw, prevMonth(month), ['Super']);
+  const attentionHtml = snapshot.over
+    ? `<div class="budget-attention"><span class="budget-chip is-red">Super +${fmtK(-snapshot.restante)}</span></div>`
+    : '';
+
+  html.push(budgetHero({
+    title: 'Consumo',
+    hint: 'Restante',
+    periodLabel: fmtLongMonthLabel(month),
+    spent: snapshot.gastado,
+    budget: snapshot.tope,
+    previousSpent,
+    attentionHtml,
+  }));
+
+  html.push(`<section class="card">
+    ${cardHead('Grupos', { hint: `Grupos ${groups.length}` })}
+    <p class="note">Barra relativa al grupo más alto; el porcentaje es del total del mes.</p>
+    <ul class="super-group-bars">
+      ${groups.map((group) => {
+        const width = maxGroup > 0 ? Math.max(1.5, Math.min(100, (group.total / maxGroup) * 100)) : 0;
+        return `<li class="super-group-row">
+          <div class="super-group-head">
+            <span class="super-group-name"><span class="group-icon" aria-hidden="true" style="color:${groupColor(group.grupo)}">${groupIconSvg(group.grupo)}</span> ${esc(groupLabel(group.grupo))}</span>
+            <span class="super-group-amount">${fmtCRC(group.total)}</span>
+            <span class="super-group-share">${shareLabel(group.total, total)}</span>
+          </div>
+          <div class="super-group-bar"><span style="width:${width}%"></span></div>
+        </li>`;
+      }).join('')}
+    </ul>
+  </section>`);
+
+  html.push(productsCardHtml(paliProductRankings(monthItems)));
+
+  const receipts = paliReceipts(monthItems);
+  html.push(invoicesCardHtml(receipts, groups, nav.isCurrent));
 
   root.innerHTML = html.join('');
-  renderCharts(monthItems);
+  bindMonthNav(root, ctx, nav);
 }
 
-async function renderCharts(monthItems) {
-  try {
-    const Chart = await loadChart();
-    const tc = themeColors();
+/** Month product rankings: two divisions, value formatted as count × avg = total. */
+function productsCardHtml({ byCount, byPrice }) {
+  return `<section class="card">
+    ${cardHead('Productos', { hint: 'Top 5' })}
+    <div class="product-rankings">
+      ${rankingHtml('Frecuentes', byCount)}
+      ${rankingHtml('Valor', byPrice)}
+    </div>
+  </section>`;
+}
 
-    const donutEl = document.getElementById('super-donut');
-    if (donutEl) {
-      const totals = paliClassTotals(monthItems);
-      const classes = Object.keys(PALI_CLASSES).filter((c) => totals[c]);
-      if (donut) donut.destroy();
-      donut = new Chart(donutEl, {
-        type: 'doughnut',
-        data: {
-          labels: classes.map((c) => PALI_CLASSES[c].label),
-          datasets: [{
-            data: classes.map((c) => totals[c]),
-            backgroundColor: classes.map((c) => PALI_CLASSES[c].color),
-            borderColor: tc.card,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom', labels: { color: tc.muted, boxWidth: 10, font: { size: 10 } } } },
-        },
-      });
-    }
+function rankingHtml(title, products) {
+  return `<div class="product-ranking">
+    <span class="ranking-title">${esc(title)}</span>
+    <ul class="ranking-list">
+      ${products.map((product) => {
+        const name = humanizeText(product.descripcion);
+        return `<li>
+          <span class="ranking-name" title="${esc(name)}">${esc(name)}</span>
+          <span class="ranking-value"><span class="ranking-qty">${product.count} ×</span> ${fmtCRC(product.average)} <span class="ranking-eq">=</span> <strong>${fmtCRC(product.total)}</strong></span>
+        </li>`;
+      }).join('')}
+    </ul>
+  </div>`;
+}
 
-    const barEl = document.getElementById('super-groups');
-    if (barEl) {
-      const byGroup = new Map();
-      for (const p of monthItems) {
-        const g = p.grupo || '?';
-        byGroup.set(g, (byGroup.get(g) || 0) + p.monto);
-      }
-      const groups = [...byGroup.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-      if (bar) bar.destroy();
-      bar = new Chart(barEl, {
-        type: 'bar',
-        data: {
-          labels: groups.map(([g]) => g),
-          datasets: [{ data: groups.map(([, v]) => v), backgroundColor: '#3b82f6' }],
-        },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: tc.muted, font: { size: 10 }, callback: (v) => `${Math.round(v / 1000)}k` }, grid: { color: tc.grid } },
-            y: { ticks: { color: tc.muted, font: { size: 10 } }, grid: { display: false } },
-          },
-        },
-      });
-    }
-  } catch {
-    /* charting is optional */
+/** Facturas: quincenas colapsables con todas las facturas expandidas dentro. */
+function invoicesCardHtml(receipts, groups, isCurrent) {
+  const legend = `<div class="group-legend" aria-label="Leyenda de grupos de productos">
+    ${groups.map((group) => `<span class="group-legend-item"><span class="group-icon" aria-hidden="true" style="color:${groupColor(group.grupo)}">${groupIconSvg(group.grupo)}</span>${esc(groupLabel(group.grupo))}</span>`).join('')}
+  </div>`;
+
+  if (!receipts.length) {
+    return `<section class="card invoices-card">
+      ${cardHead('Facturas', { hint: 'Cantidad 0', extra: legend })}
+      <p class="note">Sin facturas este mes.</p>
+    </section>`;
   }
+
+  const currentQ = currentQuincena();
+  const qOpen = quincenaOpenState(isCurrent);
+  const qGroups = sortQuincenas(groupByQuincena(receipts), currentQ);
+
+  return `<section class="card invoices-card">
+    ${cardHead('Facturas', { hint: `Cantidad ${receipts.length}`, extra: legend })}
+    ${qGroups.map((group) => {
+      const groupTotal = group.rows.reduce((sum, receipt) => sum + receiptTotal(receipt), 0);
+      return `<details class="collapse-group"${qOpen[group.n] ? ' open' : ''}>
+        <summary><span>${group.label}</span><strong>${fmtCRC(groupTotal)}</strong></summary>
+        ${group.rows.length
+          ? group.rows.map(invoiceHtml).join('')
+          : '<p class="note">Sin facturas en esta quincena.</p>'}
+      </details>`;
+    }).join('')}
+  </section>`;
+}
+
+function invoiceHtml(receipt) {
+  const [datePart, timePart = ''] = fmtDateTimeLabel(receipt.fecha).split(' · ');
+  return `<div class="invoice">
+    <div class="invoice-head">
+      <span class="inv-when"><span class="ct-d">${esc(datePart)}</span><span class="ct-t">${esc(timePart)}</span></span>
+      <span class="inv-count">${articlesLabel(receipt.items.length)}</span>
+      <strong>${fmtCRC(receiptTotal(receipt))}</strong>
+    </div>
+    <table class="invoice-table">
+      <thead><tr><th aria-label="Grupo"></th><th>Descripción</th><th class="num">Monto</th></tr></thead>
+      <tbody>
+        ${receipt.items.map((item) => {
+          const label = groupLabel(item.grupo);
+          return `<tr>
+            <td class="inv-group" title="${esc(label)}" aria-label="${esc(label)}"><span class="group-icon" aria-hidden="true" style="color:${groupColor(item.grupo)}">${groupIconSvg(item.grupo)}</span></td>
+            <td class="inv-desc">${esc(humanizeText(item.descripcion))}</td>
+            <td class="num">${fmtCRC(item.monto)}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+/** "21%" / "<1%" (0 when there is no total). */
+function shareLabel(part, whole) {
+  if (!whole) return '—';
+  const pct = (part / whole) * 100;
+  if (pct > 0 && pct < 1) return '<1%';
+  return `${Math.round(pct)}%`;
 }

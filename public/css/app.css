@@ -11,10 +11,23 @@
   --accent: #3b82f6;
   --blue: #3498db;
   --orange: #f39c12;
-  --green: #2ecc71;
+  --green: #27ae60;
   --yellow: #f1c40f;
   --red: #e74c3c;
   --tab-h: 62px;
+  --status-h: 18px;
+  --app-header-h: 62px;
+  --prev: #4a5160;
+  --group-green: #2ecc71;
+  --group-red: #e74c3c;
+  --group-orange: #f39c12;
+  --group-yellow: #d4ac0d;
+  --group-sky: #38bdf8;
+  --group-pink: #ec4899;
+  --group-teal: #14b8a6;
+  --group-tomato: #f97316;
+  --group-brown: #b07d48;
+  --group-purple: #a855f7;
 }
 
 html[data-theme='light'] {
@@ -28,9 +41,20 @@ html[data-theme='light'] {
   --accent: #2563eb;
   --blue: #2563eb;
   --orange: #b45309;
-  --green: #1f9d55;
+  --green: #27ae60;
   --yellow: #c99809;
   --red: #d0342c;
+  --prev: #6b7280;
+  --group-green: #1e8449;
+  --group-red: #c0392b;
+  --group-orange: #b45309;
+  --group-yellow: #8a6d00;
+  --group-sky: #0284c7;
+  --group-pink: #be185d;
+  --group-teal: #0f766e;
+  --group-tomato: #c2410c;
+  --group-brown: #92400e;
+  --group-purple: #7e22ce;
 }
 
 * {
@@ -48,7 +72,7 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
-  padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 24px);
+  padding-bottom: calc(var(--tab-h) + var(--status-h) + env(safe-area-inset-bottom) + 24px);
   line-height: 1.45;
 }
 
@@ -63,13 +87,27 @@ body {
   gap: 12px;
   padding: 12px 16px 10px;
   padding-top: calc(12px + env(safe-area-inset-top));
-  background: linear-gradient(var(--bg) 82%, transparent);
+  background: var(--bg);
 }
 
 .app-header-text h1 {
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.2px;
+}
+
+.app-header-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.header-month {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
 }
 
 .app-header-text p {
@@ -90,7 +128,25 @@ body {
   cursor: pointer;
 }
 
+.header-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .icon-btn:active {
+  background: var(--card-2);
+}
+
+.icon-btn.active {
+  border-color: var(--accent, var(--text));
+  color: var(--text);
   background: var(--card-2);
 }
 
@@ -156,6 +212,189 @@ body {
 .card h4 {
   font-size: 13px;
   font-weight: 600;
+}
+
+/* Shared card header (Mes, Super) */
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Sticky card header: the title (plus optional chips/legend) stays under the
+   fixed app header while the card content scrolls. The negative bottom margin
+   offsets the extra padding so the visual gap to the content is unchanged. */
+.card-sticky-head {
+  position: sticky;
+  top: calc(var(--app-header-h) + env(safe-area-inset-top) - 1px);
+  z-index: 6;
+  margin: -14px -14px -8px;
+  padding: 14px 14px 8px;
+  border-radius: 14px 14px 0 0;
+  background: var(--card);
+}
+
+.card-hint {
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Shared budget hero (Mes, Super) */
+.budget-hero {
+  gap: 10px;
+}
+
+.budget-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.budget-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.budget-nums {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.budget-nums strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.budget-restante {
+  width: 42px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.budget-restante.is-over {
+  color: var(--red);
+}
+
+.budget-bar {
+  position: relative;
+  height: 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+
+.budget-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--green);
+}
+
+.budget-fill.is-green {
+  background: var(--green);
+}
+
+.budget-fill.is-yellow {
+  background: var(--yellow);
+}
+
+.budget-fill.is-red {
+  background: var(--red);
+}
+
+.budget-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.budget-delta {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.budget-delta.is-up {
+  color: var(--red);
+}
+
+.budget-delta.is-down {
+  color: var(--green);
+}
+
+.budget-muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.budget-attention {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.budget-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.budget-chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.budget-chip.is-red {
+  color: var(--red);
+}
+
+.budget-chip.is-yellow {
+  color: var(--yellow);
+}
+
+.budget-chip.is-muted {
+  color: var(--muted);
+}
+
+@media (max-width: 380px) {
+  .budget-legend {
+    gap: 3px 9px;
+    font-size: 9px;
+  }
 }
 
 .dot {
@@ -308,6 +547,28 @@ body {
   white-space: nowrap;
 }
 
+/* Status line: tiny helper pinned above the bottom tabs */
+.status-line {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tab-h) + env(safe-area-inset-bottom));
+  z-index: 19;
+  height: var(--status-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 9px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
 /* Bottom tabs */
 .tabs {
   position: fixed;
@@ -315,14 +576,34 @@ body {
   right: 0;
   bottom: 0;
   z-index: 20;
-  display: flex;
   background: var(--card);
   border-top: 1px solid var(--border);
   padding-bottom: env(safe-area-inset-bottom);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+
+.tabs-inner {
+  display: flex;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+  margin: 0 auto;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 64px;
+  max-width: 120px;
+  padding: 0 8px;
+  scroll-snap-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -341,8 +622,15 @@ body {
   color: var(--text);
 }
 
+.tab-label {
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
 .tab-icon {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .tab-icon svg {
@@ -423,33 +711,466 @@ body {
   overflow: hidden;
 }
 
-.invoice summary {
+.invoice + .invoice {
+  margin-top: 8px;
+}
+
+.collapse-group > .invoice:first-of-type {
+  margin-top: 6px;
+}
+
+.invoice-head {
   padding: 10px 12px;
-  cursor: pointer;
   font-size: 13px;
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 10px;
 }
 
-.invoice ul {
-  list-style: none;
-  padding: 0 12px 10px;
+.inv-when {
   display: flex;
   flex-direction: column;
+  flex: none;
+  min-width: 62px;
+  line-height: 1.15;
 }
 
-.invoice li {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
+.inv-count {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.invoice-head strong {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.invoice-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
   font-size: 12px;
-  padding: 3px 0;
+}
+
+.invoice-table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 9px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 12px 4px;
   border-bottom: 1px solid var(--border);
 }
 
-.invoice li:last-child {
+.invoice-table td {
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.invoice-table tbody tr:last-child td {
   border-bottom: none;
+}
+
+.invoice-table th:first-child {
+  width: 32px;
+}
+
+.invoice-table td.inv-group {
+  width: 32px;
+  padding-left: 6px;
+  padding-right: 6px;
+  color: var(--muted);
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.invoice-table td.inv-desc {
+  overflow-wrap: anywhere;
+}
+
+.invoice-table th.num,
+.invoice-table td.num {
+  width: 84px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Product group icon (inline SVG; presentation only) */
+.group-icon {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+}
+
+.group-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.group-legend .group-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.super-group-name .group-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 3px;
+}
+
+/* Facturas: sticky legend of icon -> group name */
+.group-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.group-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+/* Super: group ranking */
+.super-group-bars {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.super-group-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.super-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.super-group-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.super-group-amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.super-group-share {
+  min-width: 34px;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.super-group-bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+
+.super-group-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+/* Super: month product rankings (stacked divisions) */
+.product-rankings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.product-ranking {
+  min-width: 0;
+}
+
+.product-ranking + .product-ranking {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.ranking-title {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.ranking-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ranking-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  font-size: 11px;
+}
+
+.ranking-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranking-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ranking-qty,
+.ranking-eq {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ranking-value strong {
+  font-weight: 700;
+}
+
+/* Viajes: meta de personas y chips de motivos */
+.trip-person-meta {
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-motive-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.trip-motive-chip {
+  background: var(--card-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 7px;
+  color: var(--muted);
+  font-size: 9px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-motive-chip strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Viajes: piso necesario */
+.trip-floor-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trip-floor-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.trip-floor-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.trip-floor-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-floor-avg {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trip-floor-meta {
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.trip-floor-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.trip-floor-total .trip-floor-name,
+.trip-floor-total .trip-floor-avg {
+  font-weight: 700;
+}
+
+.trip-floor-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+
+.trip-floor-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+/* Viajes: tendencias */
+.trip-motive-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.trip-motive-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.trip-motive-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.trip-motive-name {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-motive-spend {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.trip-motive-meta {
+  color: var(--muted);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.trip-motive-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--card-2);
+  overflow: hidden;
+}
+
+.trip-motive-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.trip-person-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.trip-month-table th,
+.trip-month-table td {
+  font-size: 11px;
+}
+
+.trip-month-count {
+  margin-left: 3px;
+  color: var(--muted);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Viajes: trayectos */
+.trip-route-motive {
+  margin-left: 5px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+/* Viajes: detalle por quincena */
+.trip-route {
+  display: block;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trip-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Forms */
@@ -565,156 +1286,465 @@ body {
   color: var(--muted);
 }
 
-/* Pagos fijos: grids 3x2 de tiles */
-.fix-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+/* Recibos/Ahorros: filas gauge como Consumo, con etiqueta más ancha */
+.gauge-row.gauge-receipts {
+  grid-template-columns: 72px 38px minmax(0, 1fr) 34px;
 }
 
-.fix-tile {
-  background: var(--card-2);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  text-align: center;
-  min-width: 0;
-}
-
-.fix-monto {
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.fix-check {
-  color: var(--green);
-  font-weight: 700;
-}
-
-.fix-label {
+.gauge-row.gauge-receipts .gauge-label {
   font-size: 9px;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
 }
 
-.tile-gray .fix-monto {
-  color: var(--muted);
-  font-weight: 400;
+/* Pendiente: mismo gris oscuro que el marcador de mes anterior de Consumo.
+   Consumo lo pinta con opacity .55, así que acá se replica igual para que
+   el color renderizado sea idéntico (no un --prev sólido). */
+.gauge-row.gauge-receipts.status-na .gauge-fill {
+  background: var(--prev);
+  opacity: 0.55;
 }
 
-.tile-late .fix-monto {
-  color: var(--muted);
-  font-weight: 400;
+.gauge-row.gauge-savings {
+  grid-template-columns: 96px 38px minmax(0, 1fr) 34px;
 }
 
-.tile-late .fix-label {
+.gauge-row.gauge-savings .gauge-label {
+  font-size: 9px;
+  line-height: 1.15;
+  overflow: visible;
+  white-space: normal;
+}
+
+.gauge-label-line {
+  display: block;
+}
+
+.gauge-label-line.is-sub {
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 500;
+}
+
+.gauge-row.gauge-savings.is-late .gauge-label-line.is-sub {
   color: var(--red);
 }
 
-/* Chips de categoría del calendario (todos del mismo ancho) */
-.cal-tags {
+/* Distribución: dos donuts (gastado vs presupuesto) */
+.donut-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.donut-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.donut-box {
+  position: relative;
+  height: 150px;
+}
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.donut-center strong {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.donut-center span {
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  list-style: none;
+}
+
+.donut-legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9px;
+}
+
+.donut-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.donut-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.donut-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .donut-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .donut-box {
+    height: 170px;
+  }
+}
+
+/* Balance: gastado vs presupuesto por categoría */
+.balance-box {
+  height: 240px;
+}
+
+/* Filtros del calendario: 3 columnas iguales + espacio fijo para la ✕ */
+.cal-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 24px;
+  align-items: center;
   gap: 4px;
   margin-bottom: 8px;
 }
 
-.cal-tag {
-  display: flex;
+.cal-filter {
+  position: relative;
+  min-width: 0;
+}
+
+.cal-filter-trigger {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  width: 100%;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: var(--card-2);
   color: var(--muted);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: 3px 6px;
+  padding: 3px 8px;
   font-size: 9px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cal-filter-trigger.has-value,
+.cal-filter-trigger[aria-expanded="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.cal-filter-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 5;
+  min-width: 150px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* El último filtro abre hacia la izquierda para no salirse de la tarjeta. */
+.cal-filter-menu[data-menu="monto"] {
+  left: auto;
+  right: 0;
+}
+
+.cal-filter-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cal-filter-option:active {
+  background: var(--card-2);
+}
+
+.cal-filter-option input {
+  accent-color: var(--accent);
+}
+
+.cal-filter-option .opt-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-filter-option.is-disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cal-filter-option.is-disabled input {
+  cursor: default;
+}
+
+.filter-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: var(--card-2);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 11px;
   font-family: inherit;
   cursor: pointer;
 }
 
-.cal-tag .cat-icon {
-  width: 11px;
-  height: 11px;
-  flex: 0 0 auto;
+.filter-clear:disabled {
+  border-color: var(--border);
+  color: var(--muted);
+  cursor: default;
 }
 
-.tag-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* Categorías: flujo por categoría/persona (4 meses) */
+.flow-card {
+  gap: 12px;
 }
 
-/* Categorías: resumen gráfico por categoría */
-.cat-sum {
-  display: grid;
-  grid-template-columns: 8px 46px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--border);
+.flow-table {
+  table-layout: fixed;
+  font-size: 11px;
 }
 
-.cat-sum:last-child {
-  border-bottom: none;
+.flow-table th,
+.flow-table td {
+  padding: 5px 4px;
 }
 
-.cat-sum-label {
+.flow-table thead th {
+  font-size: 10px;
+  letter-spacing: 0.2px;
+  text-transform: none;
+}
+
+.flow-table thead th:first-child {
+  width: 30%;
+  text-align: left;
+}
+
+.flow-table thead th:not(:first-child),
+.flow-table tbody td {
+  text-align: right;
+}
+
+.flow-table tbody th {
+  color: var(--text);
   font-size: 11px;
   font-weight: 600;
-}
-
-.cat-sum-bar {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--card-2);
-  overflow: hidden;
-}
-
-.cat-sum-fill {
-  height: 100%;
-  border-radius: 999px;
-}
-
-.cat-sum-nums {
-  text-align: right;
-  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
   white-space: nowrap;
 }
 
-.cat-sum-value {
-  display: block;
-  font-size: 12px;
-  font-weight: 700;
+.flow-table .num {
   font-variant-numeric: tabular-nums;
 }
 
-.cat-sum-nums .delta {
+.flow-table .flow-tope {
+  color: var(--muted);
+}
+
+.flow-card .is-yellow {
+  color: var(--yellow);
+}
+
+.flow-card .is-red {
+  color: var(--red);
+}
+
+.flow-table .flow-rest-row th,
+.flow-table .flow-rest-row td {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+}
+
+.flow-table .flow-rest-row th {
+  color: var(--text);
+}
+
+.flow-table .flow-rest-row td {
+  color: var(--text);
+}
+
+.flow-table .flow-rest-row td.is-red {
+  color: var(--red);
+}
+
+.flow-scale {
+  font-size: 10px;
+}
+
+/* Calendario: distribución del mes — 7 columnas tipo Recibos */
+.dist-card {
+  gap: 10px;
+}
+
+.dist-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.dist-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dist-value {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dist-track {
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--card-2);
+}
+
+.dist-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.dist-fill.is-green {
+  background: var(--green);
+}
+
+.dist-fill.is-yellow {
+  background: var(--yellow);
+}
+
+.dist-fill.is-red {
+  background: var(--red);
+}
+
+.dist-name {
+  color: var(--text);
   font-size: 9px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 380px) {
+  .dist-value {
+    font-size: 10px;
+  }
+
+  .dist-name {
+    font-size: 8px;
+  }
+}
+
+/* Sobres: amortización de recibos y ciclo de ahorros */
+.sobres-table thead th.num {
+  text-align: right;
+}
+
+.sobres-table tbody th {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.sobres-table .sobres-kind {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.sobres-total {
+  color: var(--text);
   font-weight: 600;
 }
 
-.cat-sum-nums .muted {
-  display: block;
-  font-size: 9px;
+.sobres-table-scroll {
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
 }
 
-.cal-tag.active {
-  color: var(--accent);
-  border-color: var(--accent);
+.sobres-pivot {
+  width: max-content;
+  min-width: 100%;
+}
+
+.sobres-pivot th,
+.sobres-pivot td {
+  padding-left: 5px;
+  padding-right: 5px;
+  white-space: nowrap;
+}
+
+.sobres-pivot tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card);
+}
+
+.sobres-pivot thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--card);
+}
+
+.sobres-pivot .is-future {
+  color: var(--muted);
+  opacity: 0.7;
 }
 
 /* Calendario de gasto (estilo GitHub) */
@@ -857,6 +1887,18 @@ body {
   white-space: nowrap;
 }
 
+.est-chip {
+  display: inline-block;
+  margin-right: 3px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--card-2);
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
 .cal-day-head {
   display: flex;
   align-items: baseline;
@@ -868,19 +1910,66 @@ body {
   font-weight: 600;
 }
 
-#cal-filter:not(:empty) {
-  margin: 2px 0 6px;
+/* Grupos colapsables (quincenas del Calendario y facturas de Super) */
+.collapse-group {
+  border-bottom: 1px solid var(--border);
 }
 
-.filter-chip {
-  background: var(--card-2);
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 10px;
-  font-family: inherit;
+.collapse-group:last-child {
+  border-bottom: none;
+}
+
+.collapse-group summary {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 0;
+  font-size: 11px;
+  font-weight: 600;
   cursor: pointer;
+  list-style: none;
+}
+
+.collapse-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.collapse-group summary::before {
+  content: '▸';
+  color: var(--muted);
+  font-size: 9px;
+  transition: transform 0.15s;
+}
+
+.collapse-group[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.collapse-group summary > span {
+  flex: 1;
+}
+
+.collapse-group summary strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Total de la sección plana (Recibos y Ahorros) */
+.cal-plain-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cal-plain-total strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Theme helpers */
@@ -895,26 +1984,6 @@ body {
   color: var(--accent);
 }
 
-.color-grocery {
-  color: var(--green);
-}
-
-.color-household {
-  color: var(--blue);
-}
-
-.color-treat {
-  color: var(--orange);
-}
-
-.color-other {
-  color: var(--red);
-}
-
-.color-unknown {
-  color: var(--muted);
-}
-
 /* Month navigation */
 .month-nav {
   display: flex;
@@ -927,6 +1996,26 @@ body {
   flex: 1;
   text-align: center;
   margin: 0;
+}
+
+.month-select {
+  max-width: 100%;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px dashed var(--muted);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.month-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .icon-btn.small {
@@ -957,10 +2046,11 @@ body {
 /* Gauge: barra estilo PowerBI — etiqueta · porcentaje · barra con el valor
    dentro · total, todo en una línea. */
 .gauge-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 60px 38px minmax(0, 1fr) 34px;
+  column-gap: 10px;
   align-items: center;
-  gap: 10px;
-  padding: 6px 0;
+  padding: 6px 0 8px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -969,7 +2059,9 @@ body {
 }
 
 .gauge-label {
-  flex: 0 0 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
@@ -977,8 +2069,20 @@ body {
   white-space: nowrap;
 }
 
+.gauge-icon {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 3px;
+  color: var(--muted);
+  vertical-align: -1px;
+}
+
+.gauge-icon svg {
+  width: 10px;
+  height: 10px;
+}
+
 .gauge-pct {
-  flex: 0 0 38px;
   text-align: right;
   font-size: 12px;
   font-weight: 600;
@@ -988,7 +2092,6 @@ body {
 }
 
 .gauge-total {
-  flex: 0 0 34px;
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -998,9 +2101,8 @@ body {
 
 .gauge-bar {
   position: relative;
-  flex: 1;
   height: 8px;
-  border-radius: 4px;
+  border-radius: 999px;
   background: var(--card-2);
 }
 
@@ -1009,7 +2111,8 @@ body {
   top: 0;
   bottom: 0;
   left: 0;
-  border-radius: 4px;
+  z-index: 3;
+  border-radius: inherit;
   background: var(--muted);
 }
 
@@ -1017,6 +2120,7 @@ body {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
+  z-index: 4;
   font-size: 10px;
   font-weight: 700;
   line-height: 1;
@@ -1031,12 +2135,26 @@ body {
 .gauge-ideal {
   position: absolute;
   top: 50%;
-  width: 2px;
-  height: 12px;
+  width: 3px;
+  height: 14px;
   transform: translate(-50%, -50%);
   background: var(--text);
-  opacity: 0.45;
+  opacity: 0.6;
   border-radius: 1px;
+  z-index: 3;
+}
+
+/* Previous month reference: dark-gray tint under the fill. The fill keeps
+   its canonical color; the tint only shows where last month went further. */
+.gauge-prev {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--prev);
+  opacity: 0.55;
+  border-radius: inherit;
+  z-index: 2;
 }
 
 .status-green .gauge-fill {

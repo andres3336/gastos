@@ -1,64 +1,46 @@
 /**
- * Hoy: un mes de un vistazo.
- * - Navegación de mes (‹ ›) con estado de mes compartido.
+ * Mes: un mes de un vistazo.
  * - KPI: gastado · restante · vs mes pasado.
- * - Consumo mensual: barras gastado vs Tope del sheet (columna L).
+ * - Consumo: barras gastado vs Tope del sheet (columna L).
+ * - Recibos: fijos en filas compactas; CNFL/AYA con gauge (son los únicos que varían).
+ * - Ahorros: progreso por motivo contra 12 × el monto mensual del sheet.
  */
 
 import { fmtK, fmtCRC, esc } from '../format.js';
 import { emptyState, gaugeRow } from '../ui.js';
+import { loadChart, themeColors } from '../charts.js';
 import {
   currentMonthKey,
   monthSpend,
-  monthsInData,
   prevMonth,
-  nextMonth,
   monthDelta,
   deriveSemaphore,
-  monthDayTotals,
-  calendarGrid,
-  monthRows,
-  personaBucket,
   monthProgress,
   billCheck,
   billAverage,
+  billExpected,
   savingsAccumulated,
+  savingsTarget,
+  monthDistribution,
+  budgetDistribution,
+  balanceCategories,
   fmtMonthLabel,
-  fmtDayLabel,
-  fmtDateTimeLabel,
 } from '../../lib/calc.js';
-import { CATEGORIES, CATEGORY_ORDER, CONSUMABLE_CATEGORIES, FIXED_BILLS, FIXED_SAVINGS, PERSONA_LABELS } from '../../lib/config.js';
+import { CONSUMABLE_CATEGORIES, DATA_START_MONTH, FIXED_BILLS, FIXED_SAVINGS, PERSONA_LABELS } from '../../lib/config.js';
 
-/** Iconos de categoría: SVG inline (no emoji), mismo tamaño para todas. */
-const CAT_ICONS = {
-  Recibos: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
-  Super: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.2a1 1 0 0 0 1-.8L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>',
-  Comida: '<svg viewBox="0 0 24 24"><path d="M8 3v6a2 2 0 0 0 4 0V3M10 3v18M17 3c-1.8 2.5-2 5.5 0 8v10"/></svg>',
-  Viajes: '<svg viewBox="0 0 24 24"><path d="M4 14.5 5.6 9.4A2 2 0 0 1 7.5 8h9a2 2 0 0 1 1.9 1.4L20 14.5"/><rect x="3" y="14" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="18.5" r="1.5"/><circle cx="16.5" cy="18.5" r="1.5"/></svg>',
-  Extras: '<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="1.5"/><path d="M3 7h18v3H3zM12 7v14M12 7C9.5 7 8 5.8 8 4.4S9.4 2.2 10.6 3 12 5.6 12 7zm0 0c2.5 0 4-1.2 4-2.6S14.6 2.2 13.4 3 12 5.6 12 7z"/></svg>',
-  _: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg>',
+/** Reloj inline para marcar un recibo sin registro (monto esperado). */
+const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+const DONUT_COLORS = {
+  consumo: '#f39c12',
+  recibos: '#3498db',
+  ahorros: '#16a085',
+  restante: '#4a5160',
 };
 
-/** Icono de persona (SVG inline, no emoji) para los chips del calendario. */
-const PERSON_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-5.5 7-5.5s7 2 7 5.5"/></svg>';
-
-/** Tabla de movimientos (fecha/hora · icono · comercio — persona — descripción · monto). */
-function movTable(rows) {
-  return `<table class="cal-table"><tbody>${rows.map((r) => {
-    const meta = CATEGORIES[r.categoria] || {};
-    const detail = [r.comercio, PERSONA_LABELS[r.persona] || r.persona, r.descripcion]
-      .map((v) => (v ? String(v).trim() : ''))
-      .filter(Boolean)
-      .join(' — ') || '—';
-    const [datePart, timePart = ''] = fmtDateTimeLabel(r.fecha).split(' · ');
-    return `<tr>
-      <td class="ct-icon"><span class="cat-icon" style="color:${meta.color || 'var(--muted)'}">${CAT_ICONS[r.categoria] || CAT_ICONS._}</span></td>
-      <td class="ct-fecha"><span class="ct-d">${esc(datePart)}</span><span class="ct-t">${esc(timePart)}</span></td>
-      <td class="ct-detalle">${esc(detail)}</td>
-      <td class="ct-monto">${fmtCRC(r.monto)}</td>
-    </tr>`;
-  }).join('')}</tbody></table>`;
-}
+let distribucionActual = null;
+let distribucionPresupuesto = null;
+let balanceChart = null;
 
 export function render(root, state, ctx) {
   const data = state.data;
@@ -66,14 +48,24 @@ export function render(root, state, ctx) {
     root.innerHTML = emptyState();
     return;
   }
+  if (distribucionActual) {
+    distribucionActual.destroy();
+    distribucionActual = null;
+  }
+  if (distribucionPresupuesto) {
+    distribucionPresupuesto.destroy();
+    distribucionPresupuesto = null;
+  }
+  if (balanceChart) {
+    balanceChart.destroy();
+    balanceChart = null;
+  }
 
   const raw = data.raw;
   const month = state.month || currentMonthKey();
+  const current = currentMonthKey();
   const monthName = fmtMonthLabel(month).split(' ')[0];
-  const { first, last } = monthsInData(raw);
-  const isCurrent = month === currentMonthKey();
-  const canPrev = month > first;
-  const canNext = month < currentMonthKey() && month < last;
+  const isCurrent = month === current;
 
   const spent = monthSpend(raw, month, CONSUMABLE_CATEGORIES);
   const spentPrev = monthSpend(raw, prevMonth(month), CONSUMABLE_CATEGORIES);
@@ -92,13 +84,6 @@ export function render(root, state, ctx) {
 
   const html = [];
 
-  // Navegación de mes.
-  html.push(`<div class="month-nav">
-    <button class="icon-btn small" id="month-prev" aria-label="Mes anterior" ${canPrev ? '' : 'disabled'}>‹</button>
-    <h2 class="page-title month-title">${esc(fmtMonthLabel(month))}${isCurrent ? '' : ' <span class="muted">pasado</span>'}</h2>
-    <button class="icon-btn small" id="month-next" aria-label="Mes siguiente" ${canNext ? '' : 'disabled'}>›</button>
-  </div>`);
-
   // KPI de 3 columnas: gastado · restante · vs mes pasado.
   html.push(`<div class="kpi kpi-3">
     <div class="kpi-card"><span class="kpi-label">Gastado en ${esc(monthName)}</span><span class="kpi-value">${fmtK(spent)}</span></div>
@@ -106,172 +91,324 @@ export function render(root, state, ctx) {
     <div class="kpi-card"><span class="kpi-label">Vs mes pasado</span><span class="kpi-value ${deltaCls}">${deltaText}</span></div>
   </div>`);
 
-  // Consumo mensual: gastado vs el Tope del sheet (calculos, columna L),
+  // Consumo: gastado vs el Tope del sheet (calculos, columna L),
   // solo categorías consumibles. El Tope es un presupuesto fijo, así que
   // funciona para cualquier mes — Recibos y Ahorros quedan fuera: no son
   // consumibles ni tienen tope de control.
   const consumo = deriveSemaphore(raw, month, topes);
   const elapsed = monthProgress(month, isCurrent ? new Date().getDate() : null);
-  html.push('<section class="card"><h3>Consumo mensual</h3>');
+  // Referencia del mes anterior como marca gris en la misma barra.
+  const prev = prevMonth(month);
+  const prevByCat = {};
+  if (isCurrent && prev >= DATA_START_MONTH) {
+    for (const r of deriveSemaphore(raw, prev, topes)) prevByCat[r.categoria] = r.suma;
+  }
+  html.push('<section class="card"><h3>Consumo</h3>');
   if (consumo.length) {
     for (const r of consumo) {
-      html.push(gaugeRow(r.categoria, r.suma, r.tope, elapsed));
+      html.push(gaugeRow(r.categoria, r.suma, r.tope, elapsed, null, prevByCat[r.categoria] ?? null));
     }
+    html.push('<p class="note">Consumo del mes, por día promedio comparado con total del mes anterior.</p>');
   } else {
     html.push('<p class="empty">La hoja calculos no tiene valores Tope (columna L).</p>');
   }
   html.push('</section>');
 
-  // Recibos y Ahorros: grids 3x2 de tiles (un card cada uno). Sin progreso:
-  // un pago fijo es un check (pagado / sin registro).
+  // Recibos y Ahorros: solo en el mes actual. En el mes anterior la vista es
+  // únicamente de consumo (son pagos fijos, sin valor histórico).
   const todayDay = isCurrent ? new Date().getDate() : null;
-  html.push('<section class="card"><h3>Recibos</h3><div class="fix-grid">');
-  for (const bill of FIXED_BILLS) {
-    const check = billCheck(raw, month, bill, todayDay);
-    const pagado = check.estado === 'pagado';
-    const estimado = billAverage(raw, bill, month);
-    const monto = pagado ? check.pago.monto : estimado;
-    const cls = pagado ? 'tile-ok' : (check.estado === 'atrasado' ? 'tile-late' : 'tile-gray');
-    html.push(`<div class="fix-tile ${cls}">
-      <span class="fix-monto">${monto === null ? '—' : fmtCRC(monto)}${pagado ? ' <span class="fix-check">✓</span>' : ''}</span>
-      <span class="fix-label">${esc(bill.comercio)}</span>
-    </div>`);
-  }
-  html.push('</div></section>');
+  let actualDonutItems = null;
+  let actualDonutCenter = 0;
+  let budgetDonutItems = null;
+  let budgetDonutCenter = 0;
+  let balanceData = null;
+  if (isCurrent) {
+    // Recibos: fila gauge para todos los servicios. El monto es el pago real
+    // del mes; si no hay registro, el esperado (promedio previo o el sheet).
+    // La referencia es el promedio de los 3 pagos anteriores: si el pago se
+    // pasó de la referencia, la fila va en rojo.
+    html.push('<section class="card"><h3>Recibos</h3>');
+    for (const bill of FIXED_BILLS) {
+      const check = billCheck(raw, month, bill, todayDay);
+      const pagado = check.estado === 'pagado';
+      const late = check.estado === 'atrasado';
+      const prior = billAverage(raw, bill, prevMonth(month));
+      const expected = prior ?? billExpected(data.calculos, bill) ?? billAverage(raw, bill, month);
+      const monto = pagado ? check.pago.monto : expected;
+      const ratio = expected ? monto / expected : null;
+      const status = pagado
+        ? (ratio !== null && ratio > 1 ? { key: 'red' } : { key: 'green' })
+        : (late ? { key: 'red' } : { key: 'na' });
+      const suffix = pagado
+        ? ' ✓'
+        : (late ? ' · atrasado' : (expected !== null ? '' : ' · sin hist.'));
+      const waitIcon = !pagado && !late && expected !== null ? CLOCK_ICON : null;
+      html.push(gaugeRow(
+        `${bill.comercio}${suffix}`,
+        monto,
+        expected,
+        null,
+        status,
+        null,
+        { className: 'gauge-receipts', title: waitIcon ? `${bill.comercio} · esperado` : bill.comercio, icon: waitIcon },
+      ));
+    }
+    html.push('<p class="note">Referencia: promedio de los últimos 3 pagos.</p></section>');
 
-  html.push('<section class="card"><h3>Ahorros</h3><div class="fix-grid">');
-  for (const bill of FIXED_SAVINGS) {
-    const check = billCheck(raw, month, bill, todayDay);
-    const pagado = check.estado === 'pagado';
-    const acumulado = savingsAccumulated(raw, bill, month);
-    const cls = pagado ? 'tile-ok' : (check.estado === 'atrasado' ? 'tile-late' : 'tile-gray');
-    html.push(`<div class="fix-tile ${cls}">
-      <span class="fix-monto">${fmtCRC(acumulado)}${pagado ? ' <span class="fix-check">✓</span>' : ''}</span>
-      <span class="fix-label">${esc(`${bill.descripcion} ${bill.persona}`)}</span>
-    </div>`);
-  }
-  html.push('</div></section>');
+    // Ahorros: misma fila gauge que Consumo — etiqueta, %, barra con el
+    // acumulado dentro y la meta anual (12 × mensual del sheet) al final.
+    // Sin marcador de ritmo: el color solo divide el avance 50/75.
+    html.push('<section class="card"><h3>Ahorros</h3>');
+    for (const bill of FIXED_SAVINGS) {
+      const check = billCheck(raw, month, bill, todayDay);
+      const pagado = check.estado === 'pagado';
+      const late = check.estado === 'atrasado';
+      const acumulado = savingsAccumulated(raw, bill, month);
+      const target = savingsTarget(data.calculos, bill);
+      const ratio = target ? acumulado / target : null;
+      const status = ratio === null
+        ? { key: 'na' }
+        : (ratio <= 0.5 ? { key: 'green' } : (ratio <= 0.75 ? { key: 'yellow' } : { key: 'red' }));
+      const person = PERSONA_LABELS[bill.persona] || bill.persona;
+      const baseLabel = `${bill.descripcion} · ${person}`;
+      const labelLines = [
+        `${bill.descripcion}${pagado ? ' ✓' : ''}`,
+        `${person}${late ? ' · atrasado' : ''}`,
+      ];
+      html.push(gaugeRow(baseLabel, acumulado, target, null, status, null, {
+        className: `gauge-savings${late ? ' is-late' : ''}`,
+        title: baseLabel,
+        labelLines,
+      }));
+    }
+    html.push('<p class="note">Meta anual a final de diciembre</p></section>');
 
-  // Sobras del mes (solo meses cerrados): lo que sobró del Tope por
+    // Distribución: dos donuts con el mismo total mensual (suma de Topes).
+    // Izquierda: gasto real; derecha: presupuesto. El Restante gris completa
+    // el círculo para que ambos sumen 100%.
+    const budget = budgetDistribution(data.calculos);
+    // monthDistribution aplica la regla: Recibos con comercio BCR / Ahorros /
+    // Sobres / Ahorro cuenta como Ahorros, no como Recibos.
+    const actual = monthDistribution(raw, month);
+    const actualSum = actual.total;
+    actualDonutCenter = actualSum > budget.total ? actualSum : budget.total;
+    if (!actualDonutCenter) actualDonutCenter = actualSum;
+    actualDonutItems = [
+      { label: 'Consumo', value: actual.consumo, color: DONUT_COLORS.consumo },
+      { label: 'Recibos', value: actual.recibos, color: DONUT_COLORS.recibos },
+      { label: 'Ahorros', value: actual.ahorros, color: DONUT_COLORS.ahorros },
+      { label: 'Restante', value: Math.max(0, actualDonutCenter - actualSum), color: DONUT_COLORS.restante, muted: true },
+    ];
+    budgetDonutCenter = budget.total;
+    budgetDonutItems = [
+      { label: 'Consumo', value: budget.consumo, color: DONUT_COLORS.consumo },
+      { label: 'Recibos', value: budget.recibos, color: DONUT_COLORS.recibos },
+      { label: 'Ahorros', value: budget.ahorros, color: DONUT_COLORS.ahorros },
+      { label: 'Restante', value: budget.restante, color: DONUT_COLORS.restante, muted: true },
+    ];
+
+    html.push(`<section class="card"><h3>Distribución</h3><div class="donut-grid">
+      <div class="donut-panel">
+        <h4>Gastado</h4>
+        <div class="donut-box"><canvas id="donut-actual"></canvas><div class="donut-center"><strong>${fmtK(actualDonutCenter)}</strong><span>Total</span></div></div>
+        ${donutLegend(actualDonutItems, actualDonutCenter)}
+      </div>
+      <div class="donut-panel">
+        <h4>Presupuesto</h4>
+        <div class="donut-box"><canvas id="donut-presupuesto"></canvas><div class="donut-center"><strong>${fmtK(budgetDonutCenter)}</strong><span>Total</span></div></div>
+        ${donutLegend(budgetDonutItems, budgetDonutCenter)}
+      </div>
+    </div></section>`);
+
+    // Balance: gasto del mes por categoría (consumibles + Recibos + Ahorros).
+    // Ahorros se paga completo el día 1, así que se dibuja como un solo punto
+    // en vez de una barra.
+    balanceData = {
+      categories: balanceCategories(data.calculos, raw, month),
+    };
+    html.push(`<section class="card"><h3>Balance</h3>
+      <div class="chart-box balance-box"><canvas id="balance-chart"></canvas></div>
+      <p class="note">Gastado en verde, restante del presupuesto en gris y rojo si se excede. Ahorros se paga completo el día 1.</p>
+    </section>`);
+  }
+
+  // Excedentes del mes (solo meses cerrados): lo que sobró del Tope por
   // categoría consumible, disponible para mover a un sobre.
   if (!isCurrent) {
-    const sobras = consumo.filter((r) => r.restante > 0);
-    if (sobras.length) {
-      html.push('<section class="card"><h3>Sobras</h3>');
-      for (const s of sobras) {
+    const excedentes = consumo.filter((r) => r.restante > 0);
+    if (excedentes.length) {
+      html.push('<section class="card"><h3>Excedentes</h3>');
+      for (const s of excedentes) {
         html.push(`<div class="row-main"><span>${esc(s.categoria)}</span><span class="row-value delta-down">+${fmtCRC(s.restante)}</span></div>`);
       }
       html.push('</section>');
     }
   }
 
-  // Calendario: chips de categoría y de persona + grid de días como selector
-  // + tabla. Por defecto "Todo": los colores usan solo consumibles (los
-  // Recibos no pintan el día, como antes) y la tabla muestra todo el raw.
-  // Elegir categoría y/o persona filtra colores (3 tonos relativos al máximo
-  // de la selección) y tabla a la vez. Tocar un día agrupa (encabezado +
-  // total ya filtrado) y filtra por día; "Quitar filtro" limpia solo el día.
-  const dows = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-  const tagCats = [null, ...CATEGORY_ORDER];
-  // Personas del mes visible agrupadas por la mask (Salidas/Trabajo →
-  // Andrés, Médico → Mari, Express → Casa, resto → Otros), en orden
-  // alfabético por su etiqueta.
-  const personas = [...new Set(
-    raw.filter((r) => r && r.fecha && r.fecha.startsWith(`${month}-`)).map((r) => personaBucket(r.persona))
-  )].filter(Boolean)
-    .sort((a, b) => (PERSONA_LABELS[a] || a).localeCompare(PERSONA_LABELS[b] || b, 'es'));
-  html.push(`<section class="card"><h3>Calendario</h3>
-    <div class="cal-tags" id="cal-tags">${tagCats.map((c) => {
-      const label = c === null ? 'Todo' : (CATEGORIES[c]?.label || c);
-      const icon = c === null ? '' : `<span class="cat-icon">${CAT_ICONS[c] || CAT_ICONS._}</span>`;
-      return `<button type="button" class="cal-tag${c === null ? ' active' : ''}" data-cat="${c ?? ''}">${icon}<span class="tag-label">${esc(label)}</span></button>`;
-    }).join('')}</div>
-    <div class="cal-tags" id="cal-personas">${[null, ...personas].map((p) => {
-      const label = p === null ? 'Todo' : (PERSONA_LABELS[p] || p);
-      return `<button type="button" class="cal-tag${p === null ? ' active' : ''}" data-persona="${esc(p ?? '')}"><span class="cat-icon">${PERSON_ICON}</span><span class="tag-label">${esc(label)}</span></button>`;
-    }).join('')}</div>
-    <div class="cal-dows">${dows.map((d) => `<span>${d}</span>`).join('')}</div>
-    <div class="cal-grid" id="cal-grid"></div>
-    <div id="cal-filter"></div>
-    <div id="cal-table"></div>
-  </section>`);
-
   root.innerHTML = html.join('');
+  if (actualDonutItems) {
+    renderDistribucion(actualDonutItems, actualDonutCenter, budgetDonutItems, budgetDonutCenter);
+  }
+  if (balanceData) renderBalance(balanceData);
+}
 
-  const tagsEl = root.querySelector('#cal-tags');
-  const personasEl = root.querySelector('#cal-personas');
-  const gridEl = root.querySelector('#cal-grid');
-  const filterEl = root.querySelector('#cal-filter');
-  const tableEl = root.querySelector('#cal-table');
-  let catSel = null;       // null = Todo
-  let personaSel = null;   // null = Todo
-  let selectedDay = null;
+/** Signed thousands rounded to nearest unit (1 CRC difference → 0). */
+function fmtSignedK(v) {
+  const k = v < 0 ? -Math.round(Math.abs(v) / 1000) : Math.round(v / 1000);
+  return `${k > 0 ? '+' : ''}${k}`;
+}
 
-  const tableCats = () => (catSel ? [catSel] : null);
-  const colorCats = () => (catSel ? [catSel] : CONSUMABLE_CATEGORIES);
+/** Compact legend under each distribution donut. */
+function donutLegend(items, center) {
+  const pct = (v) => (center ? Math.round((v / center) * 100) : 0);
+  return `<ul class="donut-legend">${items.map((i) => `<li>
+    <span class="donut-dot" style="background:${i.color};opacity:${i.muted ? 0.6 : 1}"></span>
+    <span class="donut-name">${esc(i.label)}</span>
+    <span class="donut-amount">${fmtK(i.value)} · ${pct(i.value)}%</span>
+  </li>`).join('')}</ul>`;
+}
 
-  const renderGrid = () => {
-    const grid = calendarGrid(month, monthDayTotals(raw, month, colorCats(), personaSel));
-    gridEl.innerHTML = grid.map((c) => {
-      if (c.empty) return '<button type="button" class="cal-cell empty"></button>';
-      const selCls = c.day === selectedDay ? ' sel' : '';
-      return `<button type="button" class="cal-cell lv${c.level}${selCls}" data-day="${c.day}">${c.day}</button>`;
-    }).join('');
-  };
+/** Render the two distribution doughnuts (actual vs budget). */
+async function renderDistribucion(actualItems, actualCenter, budgetItems, budgetCenter) {
+  try {
+    const Chart = await loadChart();
+    const actualEl = document.getElementById('donut-actual');
+    const budgetEl = document.getElementById('donut-presupuesto');
+    if (!actualEl || !budgetEl || !actualEl.isConnected || !budgetEl.isConnected) return;
+    const tc = themeColors();
+    if (distribucionActual) distribucionActual.destroy();
+    if (distribucionPresupuesto) distribucionPresupuesto.destroy();
 
-  const renderTable = () => {
-    if (selectedDay === null) {
-      filterEl.innerHTML = '';
-      const rows = monthRows(raw, month, null, tableCats(), personaSel);
-      tableEl.innerHTML = rows.length ? movTable(rows) : '<p class="note">Sin movimientos ese mes.</p>';
-      return;
-    }
-    const rows = monthRows(raw, month, selectedDay, tableCats(), personaSel);
-    const total = rows.reduce((s, r) => s + (r.monto || 0), 0);
-    const dayKey = `${month}-${String(selectedDay).padStart(2, '0')}`;
-    filterEl.innerHTML = '<button type="button" class="filter-chip" id="cal-clear">✕ Quitar filtro</button>';
-    filterEl.querySelector('#cal-clear').addEventListener('click', () => {
-      selectedDay = null;
-      renderGrid();
-      renderTable();
+    const make = (el, items, center) => new Chart(el, {
+      type: 'doughnut',
+      data: {
+        labels: items.map((i) => i.label),
+        datasets: [{
+          data: items.map((i) => i.value),
+          backgroundColor: items.map((i) => i.color),
+          borderColor: tc.card,
+          borderWidth: 2,
+          hoverOffset: 3,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '62%',
+        rotation: 0,
+        circumference: 360,
+        circular: true,
+        animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const pct = center ? Math.round((ctx.parsed / center) * 100) : 0;
+                return `${ctx.label}: ${fmtCRC(ctx.parsed)} · ${pct}%`;
+              },
+            },
+          },
+        },
+      },
     });
-    const head = `<div class="cal-day-head"><span>${esc(fmtDayLabel(dayKey))}</span><strong>${fmtCRC(total)}</strong></div>`;
-    tableEl.innerHTML = head + (rows.length ? movTable(rows) : '<p class="note">Sin movimientos ese día.</p>');
-  };
 
-  tagsEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('.cal-tag');
-    if (!btn) return;
-    catSel = btn.dataset.cat || null;
-    tagsEl.querySelectorAll('.cal-tag').forEach((b) => b.classList.toggle('active', b === btn));
-    renderGrid();
-    renderTable();
-  });
+    distribucionActual = make(actualEl, actualItems, actualCenter);
+    distribucionPresupuesto = make(budgetEl, budgetItems, budgetCenter);
+  } catch {
+    /* Chart.js is optional — the legends still show every amount. */
+  }
+}
 
-  personasEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('.cal-tag');
-    if (!btn) return;
-    personaSel = btn.dataset.persona || null;
-    personasEl.querySelectorAll('.cal-tag').forEach((b) => b.classList.toggle('active', b === btn));
-    renderGrid();
-    renderTable();
-  });
+/**
+ * Stacked bar chart of monthly spend per category. Each bar is the category's
+ * gasto (green) plus the remaining Tope (gray); when gasto exceeds the Tope,
+ * the whole bar turns red. Ahorros also uses a bar (it is paid on day 1).
+ */
+async function renderBalance({ categories }) {
+  try {
+    const Chart = await loadChart();
+    const el = document.getElementById('balance-chart');
+    if (!el || !el.isConnected) return;
+    const tc = themeColors();
+    if (balanceChart) balanceChart.destroy();
 
-  gridEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('.cal-cell[data-day]');
-    if (!btn) return;
-    selectedDay = Number(btn.dataset.day);
-    renderGrid();
-    renderTable();
-  });
+    const labels = categories.map((c) => c.categoria);
+    const spent = categories.map((c) => c.gastado);
+    const rest = categories.map((c) => (c.presupuesto > c.gastado ? c.presupuesto - c.gastado : 0));
+    const over = categories.map((c) => c.presupuesto > 0 && c.gastado > c.presupuesto);
+    const spentColors = categories.map((c, i) => {
+      if (!c.presupuesto) return tc.prev;
+      return over[i] ? tc.red : tc.green;
+    });
 
-  renderGrid();
-  renderTable();
-
-  root.querySelector('#month-prev')?.addEventListener('click', () => {
-    if (canPrev) ctx.setMonth(prevMonth(month));
-  });
-  root.querySelector('#month-next')?.addEventListener('click', () => {
-    if (canNext) ctx.setMonth(nextMonth(month));
-  });
+    balanceChart = new Chart(el, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Gastado',
+            data: spent,
+            backgroundColor: spentColors,
+            stack: 'presupuesto',
+            maxBarThickness: 56,
+            borderSkipped: false,
+            borderRadius: (ctx) => (rest[ctx.dataIndex] > 0
+              ? { bottomLeft: 5, bottomRight: 5 }
+              : 5),
+          },
+          {
+            label: 'Restante',
+            data: rest,
+            backgroundColor: tc.prev,
+            stack: 'presupuesto',
+            maxBarThickness: 56,
+            borderSkipped: false,
+            borderRadius: { topLeft: 5, topRight: 5 },
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            filter: (item) => item.parsed.y > 0,
+            callbacks: {
+              label: (ctx) => {
+                const c = categories[ctx.dataIndex];
+                if (ctx.dataset.label === 'Restante') return `Restante: ${fmtCRC(ctx.parsed.y)}`;
+                if (c.presupuesto > 0 && c.gastado > c.presupuesto) {
+                  return `Gastado: ${fmtCRC(ctx.parsed.y)} · +${fmtCRC(c.gastado - c.presupuesto)} sobre el Tope`;
+                }
+                return `Gastado: ${fmtCRC(ctx.parsed.y)}`;
+              },
+            },
+          },
+        },
+        scales: {
+          x: {
+            stacked: true,
+            ticks: { color: tc.muted, font: { size: 10 } },
+            grid: { display: false },
+          },
+          y: {
+            stacked: true,
+            beginAtZero: true,
+            ticks: {
+              color: tc.muted,
+              font: { size: 10 },
+              callback: (v) => (v === 0 ? '0' : fmtSignedK(v)),
+            },
+            grid: { color: tc.grid },
+          },
+        },
+      },
+    });
+  } catch {
+    /* Chart.js is optional — the note above still explains the card. */
+  }
 }

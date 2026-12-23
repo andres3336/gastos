@@ -41,19 +41,30 @@ async function fetchSheet(name, url) {
   throw new Error(`Sheet "${name}" unreachable: ${lastError?.message || lastError}`);
 }
 
-async function buildData() {
+async function buildData(sources = SHEET_URLS) {
   const [rawCsv, calculosCsv, paliCsv] = await Promise.all([
-    fetchSheet('raw', SHEET_URLS.raw),
-    fetchSheet('calculos', SHEET_URLS.calculos),
-    fetchSheet('pali', SHEET_URLS.pali),
+    fetchSheet('raw', sources.raw),
+    fetchSheet('calculos', sources.calculos),
+    fetchSheet('pali', sources.pali),
   ]);
   return {
     fetchedAt: new Date().toISOString(),
-    sources: SHEET_URLS,
+    sources,
     raw: cleanRaw(parseCSV(rawCsv)),
     calculos: parseCalculosSheet(parseCSV(calculosCsv)),
     pali: cleanPali(parseCSV(paliCsv)),
   };
+}
+
+/** Read and validate per-request source overrides; fall back per key. */
+function sourcesFromRequest(url) {
+  const params = new URL(url, 'http://localhost').searchParams;
+  const sources = {};
+  for (const key of ['raw', 'calculos', 'pali']) {
+    const value = params.get(key);
+    sources[key] = /^https?:\/\//i.test(value || '') ? value : SHEET_URLS[key];
+  }
+  return sources;
 }
 
 async function readCache() {
@@ -75,12 +86,12 @@ let memory = null;
  * Return sheet data, preferring the fresh cache. On fetch failure, fall back
  * to the stale cache and expose the error so the UI can show a warning.
  */
-async function getData(force = false) {
+async function getData(force = false, sources = SHEET_URLS) {
   const cached = memory ?? (await readCache());
   const fresh = Boolean(cached) && !force && Date.now() - Date.parse(cached.fetchedAt) < CACHE_TTL_MS;
   if (fresh) return { data: cached, stale: false };
   try {
-    const data = await buildData();
+    const data = await buildData(sources);
     memory = data;
     await writeCache(data);
     console.log(`[gastos] sheets refreshed (${data.raw.length} raw rows, ${data.pali.length} pali rows)`);
@@ -160,7 +171,7 @@ const server = Bun.serve({
         return Response.json({ ...data, stale, error }, { headers: { 'cache-control': 'no-store' } });
       }
       if (pathname === '/api/refresh') {
-        const { data, stale, error } = await getData(true);
+        const { data, stale, error } = await getData(true, sourcesFromRequest(req.url));
         return Response.json({ ...data, stale, error }, { headers: { 'cache-control': 'no-store' } });
       }
       if (pathname === '/api/health') {
