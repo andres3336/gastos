@@ -1,56 +1,58 @@
 /**
- * Mes: summary-first view (formerly the experimental Mes 2 tab). It replaced
- * the original Mes tab and keeps its label and wallet icon.
+ * Mes: budget-first view. It keeps its label and wallet icon.
  *
- * - Hero: consumable budget status + what needs attention.
- * - Categories: "Gastos por categoría" table — the current month plus the
- *   three previous months (no month navigation), colored vs each Tope.
- * - Payments: Recibos + Ahorros status cards.
+ * - Presupuesto: table with rows Ahorros, Comida, Extras, Recibos, Super,
+ *   Viajes and Restante. Available (tope − gastado) shows negative values in
+ *   red without a plus sign; amounts are shown in thousands. Consumo is a
+ *   sparkline of daily spend across the 31 days of the month.
+ * - Sobres: same table format for Recibos (one row per service) plus every
+ *   Ahorros group (Ahorros/Sobres/BCR treated as one monthly payment on day
+ *   1). Rows are sorted by day then name. Recibos use the sheet's monthly
+ *   budget as Sobre and previous months as the Consumo trend; every Ahorros row
+ *   uses its monthly target and the daily trend 1–31 like Presupuesto.
  */
 
-import { fmtK, fmtCRC, esc } from '../format.js';
-import { emptyState, budgetHero, cardHead } from '../ui.js';
-import { mountCalendar } from './calendar.js';
+import { fmtK, fmtCRC, esc, fmtSignedThousands } from '../format.js';
+import {
+  emptyState,
+  cardHead,
+  currentQuincena,
+  quincenaOpenState,
+  sortQuincenas,
+} from '../ui.js';
 import {
   currentMonthKey,
-  monthSpend,
-  monthTotalsByCategory,
-  prevMonth,
-  categoryBudget,
-  billCheck,
-  billAverage,
-  billExpected,
-  savingsTarget,
-  savingsCycle,
-  budgetDistribution,
   monthDistributionBreakdown,
+  budgetDistribution,
+  budgetCardItems,
   budgetTone,
-  fmtMonthLabel,
-  fmtLongMonthLabel,
+  billExpected,
+  billMonthlyForecast,
+  billRows,
+  monthKey,
+  monthWindow,
+  prevMonth,
+  savingsCyclePivot,
+  savingsTarget,
+  categoryDonut,
+  merchantBreakdown,
+  humanizeText,
+  groupByQuincena,
+  personaBucket,
 } from '../../lib/calc.js';
-import {
-  CATEGORIES,
-  CONSUMABLE_CATEGORIES,
-  FIXED_BILLS,
-  FIXED_SAVINGS,
-  PERSONA_LABELS,
-} from '../../lib/config.js';
+import { CATEGORIES, FIXED_BILLS, FIXED_SAVINGS, PERSONA_LABELS } from '../../lib/config.js';
+import { categoryIconSvg, personColor, groupColor } from '../icons.js';
 
-const SAVINGS_GROUPS = [
-  { label: 'Carro', descripcion: 'Carro', persona: 'Andres' },
-  { label: 'ASEIBM', descripcion: 'ASEIBM', persona: 'Andres' },
-  { label: 'Marchamo', descripcion: 'Marchamo', persona: 'Andres' },
-  { label: 'Marchamo', descripcion: 'Marchamo', persona: 'Doris' },
-  { label: 'Aguinaldo', descripcion: 'Aguinaldo', persona: 'Mari' },
-  { label: 'Aguinaldo', descripcion: 'Aguinaldo', persona: 'Marvin' },
-];
+const TONE_WORDS = { green: 'verde', yellow: 'amarillo', red: 'rojo' };
+const WARNING_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 9v5M12 17h.01"/></svg>';
+const CLOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 
-const MONTHS_SHOWN = 4;
-// Umbrales del color del valor en la tabla (sin negrita): ≤85% normal,
-// 85–100% amarillo, >100% rojo.
-const TONE_YELLOW_MAX = 85;
-const TONE_RED_MIN = 100;
-const CATEGORY_FLOW_ORDER = ['Ahorros', 'Recibos', 'Super', 'Viajes', 'Comida', 'Extras'];
+/** Colored category icon used in the Presupuesto/Sobres tables. */
+function categoryIconHtml(label) {
+  const key = label === 'Restante' ? null : label;
+  const color = key && CATEGORIES[key] ? CATEGORIES[key].color : 'var(--muted)';
+  return `<span class="mes2-budget-icon" style="color:${color}" aria-hidden="true">${categoryIconSvg(key || 'Restante')}</span>`;
+}
 
 export function render(root, state) {
   const data = state.data;
@@ -63,342 +65,671 @@ export function render(root, state) {
   // Mes siempre muestra el mes actual; no toca el mes compartido de las otras
   // pestañas.
   const month = currentMonthKey();
-  const isCurrent = true;
-  const todayDay = isCurrent ? new Date().getDate() : null;
-  const monthLabel = fmtLongMonthLabel(month);
-
-  const budgetRows = CONSUMABLE_CATEGORIES.map(
-    (categoria) => categoryBudget(raw, data.calculos, month, categoria)
-  );
-
-  const totalTope = budgetRows.reduce((s, r) => s + r.tope, 0);
-  const spent = budgetRows.reduce((s, r) => s + r.gastado, 0);
-  const spentPrev = monthSpend(raw, prevMonth(month), CONSUMABLE_CATEGORIES);
-
-  const bills = FIXED_BILLS.map((bill) => {
-    const check = billCheck(raw, month, bill, todayDay);
-    const expected = billAverage(raw, bill, prevMonth(month)) ?? billExpected(data.calculos, bill);
-    const paid = check.estado === 'pagado';
-    const late = check.estado === 'atrasado';
-    const known = latestBillPersona(raw, bill);
-    const personaRaw = paid ? (check.pago.persona || known) : known;
-    return {
-      bill,
-      expected,
-      amount: paid ? check.pago.monto : expected,
-      persona: personaRaw ? (PERSONA_LABELS[personaRaw] || personaRaw) : null,
-      paid,
-      late,
-    };
-  });
-
-  const savings = FIXED_SAVINGS.map((bill) => {
-    const check = billCheck(raw, month, bill, todayDay);
-    const target = savingsTarget(data.calculos, bill);
-    return {
-      bill,
-      paid: check.estado === 'pagado',
-      late: check.estado === 'atrasado',
-      monthly: target ? target / 12 : null,
-    };
-  });
-
-  const savingsGroups = SAVINGS_GROUPS.map((group) => {
-    const items = savings.filter((s) => (
-      s.bill.descripcion === group.descripcion
-      && (!group.persona || s.bill.persona === group.persona)
-    ));
-    const monthly = items.reduce((sum, s) => sum + (s.monthly || 0), 0);
-    const anyLate = items.some((s) => s.late);
-    const allPaid = items.length > 0 && items.every((s) => s.paid);
-    return {
-      label: group.label,
-      person: group.persona ? (PERSONA_LABELS[group.persona] || group.persona) : null,
-      amount: monthly || null,
-      status: anyLate ? 'late' : allPaid ? 'paid' : 'pending',
-    };
-  });
-
-  const attention = [];
-  for (const r of budgetRows) {
-    if (r.over) attention.push({ tone: 'red', text: `${r.categoria} +${fmtK(r.gastado - r.tope)}` });
-  }
-  const lateBillItems = bills.filter((b) => b.late);
-  if (lateBillItems.length === 1) {
-    attention.push({ tone: 'yellow', text: `${lateBillItems[0].bill.comercio} atrasado` });
-  } else if (lateBillItems.length > 1) {
-    attention.push({ tone: 'yellow', text: `${lateBillItems.length} recibos atrasados` });
-  }
-  const lateSavingsItems = savings.filter((s) => s.late);
-  if (lateSavingsItems.length === 1) {
-    attention.push({ tone: 'yellow', text: `${lateSavingsItems[0].bill.descripcion} atrasado` });
-  } else if (lateSavingsItems.length > 1) {
-    attention.push({ tone: 'yellow', text: `${lateSavingsItems.length} ahorros atrasados` });
-  }
-  const visibleAttention = attention.slice(0, 4);
-  const moreAttention = attention.length - visibleAttention.length;
-  const attentionHtml = (visibleAttention.length || moreAttention > 0)
-    ? `<div class="budget-attention">${visibleAttention.map((a) => `<span class="budget-chip is-${a.tone}">${esc(a.text)}</span>`).join('')}${moreAttention > 0 ? `<span class="budget-chip is-muted">+${moreAttention} más</span>` : ''}</div>`
-    : '';
-
-  // Tabla "Gastos por categoría": mes actual + los 3 anteriores, siempre
-  // anclada al mes actual (sin navegación de mes).
-  const months = lastMonthsDesc(month, MONTHS_SHOWN);
-  const totalBudget = budgetDistribution(data.calculos).total || 1250000;
-  const topes = new Map(
-    (data.calculos?.semaforo || []).map((r) => [r.categoria, r.tope || 0]),
-  );
-  const categoryTableRows = buildCategoryTableRows(raw, months, totalBudget);
-  const ahorrosTope = topes.get('Ahorros') || 0;
-  const savingsMonthlyK = Math.round(
-    (ahorrosTope || savingsGroups.reduce((sum, g) => sum + (g.amount || 0), 0)) / 1000,
-  );
-  const savingsAccumK = savingsMonthlyK * savingsCycle(month).index;
-
-  const billCells = bills.map((b) => {
-    const status = b.paid
-      ? (b.expected !== null && b.amount !== null && b.amount > b.expected ? 'over' : 'paid')
-      : (b.late ? 'late' : 'pending');
-    const statusLabel = { over: 'sobre la referencia', paid: 'pagado', late: 'atrasado', pending: 'pendiente' }[status];
-    const amountLabel = b.amount === null || b.amount === undefined ? 'sin monto' : `${fmtCRC(b.amount)} colones`;
-    return {
-      label: b.bill.comercio,
-      person: b.persona,
-      amount: b.amount,
-      status,
-      aria: `${statusLabel}, ${amountLabel}`,
-    };
-  }).sort(sortCells);
-
-  const savingsCells = savingsGroups.map((g) => {
-    const statusLabel = { paid: 'pagado', late: 'atrasado', pending: 'pendiente' }[g.status];
-    const amountLabel = g.amount === null || g.amount === undefined ? 'sin monto' : `${fmtCRC(g.amount)} colones`;
-    return {
-      label: g.label,
-      person: g.person,
-      amount: g.amount,
-      status: g.status,
-      aria: `${statusLabel}, ${amountLabel}`,
-    };
-  }).sort(sortCells);
-
-  const paidBills = bills.filter((b) => b.paid).length;
-  const billsHint = `${paidBills}/${bills.length} pagados`;
-
-  const savingsHint = `${savingsMonthlyK}/mes · ${savingsAccumK} acumulado`;
-
-  const html = [];
-
-  html.push(budgetHero({
-    title: 'Consumo',
-    hint: 'Restante',
-    periodLabel: monthLabel,
-    spent,
-    budget: totalTope,
-    previousSpent: spentPrev,
-    attentionHtml,
-  }));
-
   const breakdown = monthDistributionBreakdown(raw, month);
   const budget = budgetDistribution(data.calculos);
-  html.push(categoriesDistributionCardHtml(breakdown, budget));
 
-  html.push(categoryTableHtml('Gastos por categoría', categoryTableRows, months, topes));
-
-  html.push(statCardHtml('Recibos', billCells, billsHint));
-  html.push(statCardHtml('Ahorros', savingsCells, savingsHint));
-
-  root.innerHTML = html.join('');
-  mountCalendar(root, raw, month);
+  root.innerHTML = [
+    budgetCardHtml(raw, month, breakdown, budget),
+    sobresCardHtml(raw, data.calculos, month),
+    categoriesBalanceTableHtml(raw, data.calculos, month),
+    transactionsCardHtml(raw, month),
+  ].join('');
+  bindTransactionFilters(root, raw, month);
 }
 
-/**
- * Categorías: 7 columnas con el valor del mes, barra semáforo vs su tope y
- * nombre. Sin porcentaje debajo. Movida desde la antigua card Porcentajes
- * de Calendario.
- */
-function categoriesDistributionCardHtml(breakdown, budget) {
-  const totalBudget = budget.total || 0;
-  const restante = Math.max(0, totalBudget - breakdown.total);
-  const items = [
-    ...CONSUMABLE_CATEGORIES.map((categoria) => ({
-      label: categoria,
-      value: breakdown[categoria] || 0,
-      tope: budget.topes?.[categoria] || 0,
-      tone: budget.topes?.[categoria] > 0
-        ? budgetTone(breakdown[categoria] || 0, budget.topes[categoria])
-        : null,
-    })),
-    {
-      label: 'Recibos',
-      value: breakdown.recibos || 0,
-      tope: budget.topes?.Recibos || 0,
-      tone: budget.topes?.Recibos > 0 ? budgetTone(breakdown.recibos || 0, budget.topes.Recibos) : null,
-    },
-    {
-      label: 'Ahorros',
-      value: breakdown.ahorros || 0,
-      tope: budget.topes?.Ahorros || 0,
-      tone: budget.topes?.Ahorros > 0 ? budgetTone(breakdown.ahorros || 0, budget.topes.Ahorros) : null,
-    },
-    {
-      label: 'Restante',
-      value: restante,
-      tope: totalBudget,
-      tone: totalBudget > 0 ? budgetTone(breakdown.total, totalBudget) : null,
-    },
-  ];
-  const total = Math.max(totalBudget, breakdown.total, 1);
-  const sharePct = (value) => (value / total) * 100;
-  const fillPct = (value, tope) => (tope > 0 ? Math.min(100, Math.max(0, (value / tope) * 100)) : 0);
-  const topeLabel = (value, tope) => (tope > 0
-    ? `${Math.round(fillPct(value, tope))}% del tope`
-    : 'sin tope');
-  const aria = items
-    .map((item) => `${item.label}: ${fmtCRC(item.value)} · ${Math.round(sharePct(item.value))}% del total · ${topeLabel(item.value, item.tope)}`)
-    .join('; ');
-  return `<section class="card dist-card">
-    ${cardHead('Categorías')}
-    <div class="dist-grid" role="group" aria-label="Categorías del mes: ${esc(aria)}">
-      ${items.map((item) => {
-        const share = sharePct(item.value);
-        const fill = fillPct(item.value, item.tope);
-        const title = `${item.label}: ${fmtCRC(item.value)} · ${Math.round(share)}% del total · ${topeLabel(item.value, item.tope)}`;
-        return `<div class="dist-item" title="${esc(title)}">
-          <span class="dist-value">${fmtK(item.value)}</span>
-          <span class="dist-track" aria-hidden="true"><span class="dist-fill${item.tone ? ` is-${item.tone}` : ''}" style="width:${fill}%"></span></span>
-          <span class="dist-name">${esc(item.label)}</span>
-        </div>`;
-      }).join('')}
+function txPersonLabel(persona) {
+  const raw = String(persona || '').trim();
+  if (!raw) return '';
+  if (raw === 'Medico') return 'Médico';
+  return PERSONA_LABELS[raw] || humanizeText(raw);
+}
+
+function txRouteLabel(descripcion) {
+  return humanizeText(String(descripcion || '')).replace(/ - /g, ' → ');
+}
+
+const TX_MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+/** "YYYY-MM-DDTHH:mm" -> { date: "Dic 06", time: "HH:mm tt" }. */
+function fmtTxDate(fecha) {
+  const s = String(fecha || '');
+  const [y, m, d] = s.slice(0, 10).split('-');
+  const [hh, mm] = s.slice(11, 16).split(':').map(Number);
+  if (!y || !m || !d || Number.isNaN(hh) || Number.isNaN(mm)) {
+    return { date: s, time: '' };
+  }
+  const ampm = hh >= 12 ? 'PM' : 'AM';
+  const h12 = hh % 12 || 12;
+  return {
+    date: `${TX_MONTHS[Number(m) - 1]} ${String(d).padStart(2, '0')}`,
+    time: `${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ampm}`,
+  };
+}
+
+const TX_AMOUNT_OPTIONS = [
+  { value: 'pequena', short: 'Pequeña', label: 'Pequeña 10,000 CRC', min: 1, max: 10000 },
+  { value: 'mediana', short: 'Mediana', label: 'Mediana 30,000 CRC', min: 10001, max: 30000 },
+  { value: 'grande', short: 'Grande', label: 'Grande +30,000 CRC', min: 30001, max: null },
+];
+
+const txFilter = { cats: [], personas: [], amount: null, query: '' };
+
+function txNorm(value) {
+  return String(value ?? '')
+    .trim()
+    .toLocaleLowerCase('es')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function monthTxRows(raw, month) {
+  return (raw || [])
+    .filter((r) => r && r.fecha && r.fecha.startsWith(`${month}-`))
+    .sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+}
+
+function txRowHtml(r) {
+  const when = fmtTxDate(r.fecha);
+  const color = CATEGORIES[r.categoria]?.color || 'var(--muted)';
+  const main = r.categoria === 'Viajes'
+    ? (txRouteLabel(r.descripcion) || humanizeText(r.comercio) || '—')
+    : (humanizeText(r.comercio) || humanizeText(r.descripcion) || '—');
+  const sub = r.categoria === 'Viajes'
+    ? [txPersonLabel(r.persona), humanizeText(r.comercio)].filter(Boolean).join(' · ')
+    : [txPersonLabel(r.persona), humanizeText(r.descripcion)].filter(Boolean).join(' · ');
+  const fullDetail = sub ? `${main} · ${sub}` : main;
+  return `<tr>
+    <td class="ct-icon"><span class="cat-icon" style="color:${color}">${categoryIconSvg(r.categoria)}</span></td>
+    <td class="ct-fecha"><span class="ct-d">${esc(when.date)}</span>${when.time ? `<span class="ct-t">${esc(when.time)}</span>` : ''}</td>
+    <td class="ct-detalle" title="${esc(fullDetail)}"><span class="mes2-tx-main">${esc(main)}</span>${sub ? `<span class="mes2-tx-sub"> · ${esc(sub)}</span>` : ''}</td>
+    <td class="ct-monto">${fmtCRC(r.monto)}</td>
+  </tr>`;
+}
+
+function transactionsBodyHtml(rows, month) {
+  if (!rows.length) {
+    const filtered = txFilter.cats.length || txFilter.personas.length
+      || txFilter.amount !== null || txFilter.query.trim();
+    return `<p class="note">${filtered ? 'Sin transacciones con esos filtros.' : 'Sin transacciones este mes.'}</p>`;
+  }
+  const qOpen = quincenaOpenState(true);
+  const groups = sortQuincenas(groupByQuincena(rows), currentQuincena());
+  return groups.map((group) => {
+    const total = group.rows.reduce((sum, r) => sum + (r.monto || 0), 0);
+    return `<details class="collapse-group"${qOpen[group.n] ? ' open' : ''}>
+      <summary><span>${group.label}</span><strong>${fmtCRC(total)}</strong></summary>
+      ${group.rows.length
+        ? `<table class="cal-table mes2-tx-table">
+            <thead><tr>
+              <th class="ct-icon" scope="col" aria-label="Categoría"></th>
+              <th class="ct-fecha" scope="col">Fecha</th>
+              <th scope="col">Detalle</th>
+              <th class="ct-monto num" scope="col">Monto</th>
+            </tr></thead>
+            <tbody>${group.rows.map(txRowHtml).join('')}</tbody>
+          </table>`
+        : '<p class="note">Sin transacciones en esta quincena.</p>'}
+    </details>`;
+  }).join('');
+}
+
+function txCategoryOptions(rows) {
+  const present = [...new Set(rows.map((r) => r.categoria).filter(Boolean))];
+  return [...Object.keys(CATEGORIES), ...present.filter((c) => !CATEGORIES[c])]
+    .sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+function txPersonaOptions(rows) {
+  return [...new Set(rows.map((r) => personaBucket(r.persona)).filter(Boolean))]
+    .sort((a, b) => (PERSONA_LABELS[a] || a).localeCompare(PERSONA_LABELS[b] || b, 'es'));
+}
+
+function transactionsFiltersHtml(catOptions, personaOptions) {
+  const active = txFilter.cats.length || txFilter.personas.length
+    || txFilter.amount !== null || txFilter.query.trim();
+  return `<div class="cal-filters" id="mes-tx-filters">
+    <div class="cal-filter">
+      <button type="button" class="cal-filter-trigger${txFilter.cats.length ? ' has-value' : ''}" data-toggle="cat" aria-expanded="false" aria-controls="mes-tx-menu-cat">${txFilter.cats.length ? `Categorías · ${txFilter.cats.length}` : 'Categorías'}</button>
+      <div class="cal-filter-menu" data-menu="cat" id="mes-tx-menu-cat" hidden>
+        ${catOptions.map((c) => `<label class="cal-filter-option"><input type="checkbox" value="${esc(c)}"${txFilter.cats.includes(c) ? ' checked' : ''}><span class="opt-label">${esc(CATEGORIES[c]?.label || c)}</span><span class="opt-count"></span></label>`).join('')}
+      </div>
     </div>
+    <div class="cal-filter">
+      <button type="button" class="cal-filter-trigger${txFilter.personas.length ? ' has-value' : ''}" data-toggle="persona" aria-expanded="false" aria-controls="mes-tx-menu-persona">${txFilter.personas.length ? `Personas · ${txFilter.personas.length}` : 'Personas'}</button>
+      <div class="cal-filter-menu" data-menu="persona" id="mes-tx-menu-persona" hidden>
+        ${personaOptions.map((p) => `<label class="cal-filter-option"><input type="checkbox" value="${esc(p)}"${txFilter.personas.includes(p) ? ' checked' : ''}><span class="opt-label">${esc(PERSONA_LABELS[p] || p)}</span><span class="opt-count"></span></label>`).join('')}
+      </div>
+    </div>
+    <div class="cal-filter">
+      <button type="button" class="cal-filter-trigger${txFilter.amount ? ' has-value' : ''}" data-toggle="monto" aria-expanded="false" aria-controls="mes-tx-menu-monto">${txFilter.amount ? txFilter.amount.short : 'Monto'}</button>
+      <div class="cal-filter-menu" data-menu="monto" id="mes-tx-menu-monto" hidden>
+        ${TX_AMOUNT_OPTIONS.map((o) => `<label class="cal-filter-option"><input type="radio" name="mes-tx-amount" value="${o.value}"${txFilter.amount?.value === o.value ? ' checked' : ''}><span class="opt-label">${esc(o.label)}</span></label>`).join('')}
+      </div>
+    </div>
+    <button type="button" class="filter-clear" id="mes-tx-clear" title="Limpiar filtros" aria-label="Limpiar filtros"${active ? '' : ' disabled'}>✕</button>
+  </div>`;
+}
+
+/** All categories transactions for the current month (quincena-collapsible). */
+function transactionsCardHtml(raw, month) {
+  const rows = monthTxRows(raw, month);
+  const head = cardHead('Transacciones', { hint: `Cantidad ${rows.length}` });
+  const filters = transactionsFiltersHtml(txCategoryOptions(rows), txPersonaOptions(rows));
+  return `<section class="card" id="mes-tx-card">
+    ${head}
+    ${filters}
+    <div class="mes2-tx-search-wrap">
+      <input id="mes-tx-search" class="mes2-tx-search" type="search" placeholder="Buscar transacciones…" aria-label="Buscar transacciones" autocomplete="off" value="${esc(txFilter.query)}">
+    </div>
+    <div id="mes-tx-body">${transactionsBodyHtml(rows, month)}</div>
   </section>`;
 }
 
-/** Last `n` months ending at `end` (inclusive), newest first. */
-function lastMonthsDesc(end, n) {
-  const months = [end];
-  while (months.length < n) months.push(prevMonth(months[months.length - 1]));
-  return months;
-}
+function bindTransactionFilters(root, raw, month) {
+  const allRows = monthTxRows(raw, month);
+  const section = root.querySelector('#mes-tx-card');
+  if (!section) return;
+  const filtersEl = section.querySelector('#mes-tx-filters');
+  const bodyEl = section.querySelector('#mes-tx-body');
+  const hintEl = section.querySelector('.card-hint');
+  const clearEl = section.querySelector('#mes-tx-clear');
+  const searchEl = section.querySelector('#mes-tx-search');
+  const catTrigger = section.querySelector('[data-toggle="cat"]');
+  const personaTrigger = section.querySelector('[data-toggle="persona"]');
+  const amountTrigger = section.querySelector('[data-toggle="monto"]');
+  const menus = [...section.querySelectorAll('.cal-filter-menu')];
+  const catMenu = section.querySelector('.cal-filter-menu[data-menu="cat"]');
+  const personaMenu = section.querySelector('.cal-filter-menu[data-menu="persona"]');
+  const amountMenu = section.querySelector('.cal-filter-menu[data-menu="monto"]');
 
-/**
- * Rows for the category table, in the fixed order Ahorros → Extras plus the
- * monthly Restante. Restante always uses all six categories including Ahorros.
- */
-function buildCategoryTableRows(raw, months, totalBudget) {
-  const totals = new Map(monthTotalsByCategory(raw));
-  const rows = CATEGORY_FLOW_ORDER.map((categoria) => ({
-    label: categoria,
-    values: months.map((m) => totals.get(m)?.[categoria] || 0),
-  }));
-  rows.push({
-    label: 'Restante',
-    values: months.map((m) => restante(raw, m, totalBudget)),
-    rest: true,
-  });
-  return rows;
-}
+  const inAmount = (r, amount) => {
+    if (!amount) return true;
+    const value = r.monto || 0;
+    return value >= (amount.min ?? Number.NEGATIVE_INFINITY)
+      && (amount.max === null || amount.max === undefined || value <= amount.max);
+  };
+  const matchesCats = (r) => !txFilter.cats.length || txFilter.cats.includes(r.categoria);
+  const matchesPersonas = (r) => !txFilter.personas.length
+    || txFilter.personas.includes(personaBucket(r.persona));
+  const matchesAmount = (r) => inAmount(r, txFilter.amount);
+  const matchesQuery = (r) => {
+    const needle = txNorm(txFilter.query);
+    if (!needle) return true;
+    const haystack = txNorm([
+      r.categoria,
+      CATEGORIES[r.categoria]?.label,
+      r.comercio,
+      r.descripcion,
+      r.persona,
+      PERSONA_LABELS[r.persona],
+    ].filter(Boolean).join(' '));
+    return haystack.includes(needle);
+  };
 
-/**
- * Category table: one row per category, one column per month, plus the
- * monthly Tope. The value color is the category's percentage of its monthly
- * Tope (85/100 thresholds); no bold anywhere.
- */
-function categoryTableHtml(title, rows, months, topes) {
-  const monthHeads = months
-    .map((m) => `<th scope="col" class="num">${esc(monthShort(m))}</th>`)
-    .join('');
-  const body = rows.map((row) => {
-    if (row.rest) {
-      return restRowHtml(row, months, '<td class="num flow-tope">—</td>');
+  const closeMenus = (except = null) => {
+    for (const menu of menus) {
+      if (menu.dataset.menu === except) continue;
+      menu.hidden = true;
+      const trigger = section.querySelector(`.cal-filter-trigger[data-toggle="${menu.dataset.menu}"]`);
+      trigger?.setAttribute('aria-expanded', 'false');
     }
-    const tope = topes.get(row.label) || 0;
-    const topeCell = `<td class="num flow-tope">${tope > 0 ? fmtK(tope) : '—'}</td>`;
-    const cells = row.values.map((value, i) => {
-      const pct = tope > 0 ? (value / tope) * 100 : null;
-      const exceeded = pct !== null && pct > TONE_RED_MIN;
-      const tone = pct === null || pct <= TONE_YELLOW_MAX
-        ? ''
-        : pct <= TONE_RED_MIN ? ' is-yellow' : ' is-red';
-      const pctText = pct === null ? '' : ` · ${Math.round(pct)}% del Tope${exceeded ? ' · excedido' : ''}`;
-      const label = `${row.label} · ${fmtMonthLabel(months[i])}: ${fmtCRC(value)} colones${pctText}`;
-      return `<td class="num${tone}" title="${esc(label)}">${fmtK(value)}</td>`;
-    }).join('');
-    return `<tr><th scope="row">${esc(row.label)}</th>${topeCell}${cells}</tr>`;
+  };
+
+  const countBy = (rows, keyOf) => {
+    const counts = new Map();
+    for (const r of rows) {
+      const key = keyOf(r);
+      if (key) counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return counts;
+  };
+  const applyCounts = (menu, counts) => {
+    menu.querySelectorAll('.cal-filter-option').forEach((label) => {
+      const input = label.querySelector('input[type="checkbox"]');
+      if (!input) return;
+      const n = counts.get(input.value) || 0;
+      label.querySelector('.opt-count').textContent = String(n);
+      input.disabled = n === 0;
+      label.classList.toggle('is-disabled', n === 0);
+    });
+  };
+
+  const syncAvailability = () => {
+    let catCounts = countBy(
+      allRows.filter((r) => matchesPersonas(r) && matchesAmount(r)),
+      (r) => r.categoria,
+    );
+    let personCounts = countBy(
+      allRows.filter((r) => matchesCats(r) && matchesAmount(r)),
+      (r) => personaBucket(r.persona),
+    );
+    txFilter.cats = txFilter.cats.filter((c) => (catCounts.get(c) || 0) > 0);
+    txFilter.personas = txFilter.personas.filter((p) => (personCounts.get(p) || 0) > 0);
+    catCounts = countBy(
+      allRows.filter((r) => matchesPersonas(r) && matchesAmount(r)),
+      (r) => r.categoria,
+    );
+    personCounts = countBy(
+      allRows.filter((r) => matchesCats(r) && matchesAmount(r)),
+      (r) => personaBucket(r.persona),
+    );
+    applyCounts(catMenu, catCounts);
+    applyCounts(personaMenu, personCounts);
+    catMenu.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+      cb.checked = txFilter.cats.includes(cb.value);
+    });
+    personaMenu.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+      cb.checked = txFilter.personas.includes(cb.value);
+    });
+  };
+
+  const updateUi = () => {
+    catTrigger.textContent = txFilter.cats.length ? `Categorías · ${txFilter.cats.length}` : 'Categorías';
+    personaTrigger.textContent = txFilter.personas.length ? `Personas · ${txFilter.personas.length}` : 'Personas';
+    catTrigger.classList.toggle('has-value', txFilter.cats.length > 0);
+    personaTrigger.classList.toggle('has-value', txFilter.personas.length > 0);
+    amountTrigger.textContent = txFilter.amount ? txFilter.amount.short : 'Monto';
+    amountTrigger.classList.toggle('has-value', txFilter.amount !== null);
+    clearEl.disabled = !(txFilter.cats.length || txFilter.personas.length
+      || txFilter.amount !== null || txFilter.query.trim());
+    const filtered = allRows.filter((r) => (
+      matchesCats(r) && matchesPersonas(r) && matchesAmount(r) && matchesQuery(r)
+    ));
+    if (hintEl) hintEl.textContent = `Cantidad ${filtered.length}`;
+    bodyEl.innerHTML = transactionsBodyHtml(filtered, month);
+  };
+
+  catMenu.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      txFilter.cats = [...catMenu.querySelectorAll('input[type="checkbox"]:checked')].map((x) => x.value);
+      syncAvailability();
+      updateUi();
+    });
+  });
+  personaMenu.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      txFilter.personas = [...personaMenu.querySelectorAll('input[type="checkbox"]:checked')].map((x) => x.value);
+      syncAvailability();
+      updateUi();
+    });
+  });
+  amountMenu.querySelectorAll('input[type="radio"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      txFilter.amount = TX_AMOUNT_OPTIONS.find((o) => o.value === radio.value) || null;
+      closeMenus();
+      syncAvailability();
+      updateUi();
+    });
+  });
+  searchEl?.addEventListener('input', () => {
+    txFilter.query = searchEl.value;
+    updateUi();
+  });
+
+  clearEl.addEventListener('click', () => {
+    txFilter.cats = [];
+    txFilter.personas = [];
+    txFilter.amount = null;
+    txFilter.query = '';
+    if (searchEl) searchEl.value = '';
+    amountMenu.querySelectorAll('input[type="radio"]').forEach((radio) => { radio.checked = false; });
+    for (const menu of menus) {
+      menu.querySelectorAll('input[type="checkbox"]').forEach((cb) => { cb.checked = false; });
+    }
+    closeMenus();
+    syncAvailability();
+    updateUi();
+  });
+
+  filtersEl.addEventListener('click', (e) => {
+    const trigger = e.target.closest('.cal-filter-trigger[data-toggle]');
+    if (trigger) {
+      const key = trigger.dataset.toggle;
+      const menu = section.querySelector(`.cal-filter-menu[data-menu="${key}"]`);
+      const willOpen = menu.hidden;
+      closeMenus(willOpen ? key : null);
+      menu.hidden = !willOpen;
+      trigger.setAttribute('aria-expanded', String(willOpen));
+      return;
+    }
+    if (!e.target.closest('.cal-filter')) closeMenus();
+  });
+  if (root._txDocClick) document.removeEventListener('click', root._txDocClick);
+  root._txDocClick = (e) => {
+    if (!e.target.closest('#mes-tx-filters')) closeMenus();
+  };
+  document.addEventListener('click', root._txDocClick);
+
+  syncAvailability();
+  updateUi();
+}
+
+const CATEGORY_BALANCE_ORDER = ['Comida', 'Extras', 'Super', 'Viajes'];
+
+/** Combined Categories table: one group per category, one row per detail. */
+function categoriesBalanceTableHtml(raw, calculos, month) {
+  const groups = CATEGORY_BALANCE_ORDER.map((category) => {
+    let donut;
+    if (category === 'Super') {
+      // Super slices by comercio (Pali, etc.), not by product group.
+      const superRows = (raw || []).filter((r) => (
+        r && r.categoria === 'Super' && r.fecha && monthKey(r.fecha) === month
+      ));
+      const commerce = merchantBreakdown(superRows).map((entry) => ({
+        grupo: entry.comercio,
+        total: entry.total,
+      }));
+      donut = categoryDonut(raw, calculos, month, 'Super', { groups: commerce });
+    } else {
+      donut = categoryDonut(raw, calculos, month, category);
+    }
+    const labelFor = (slice) => {
+      if (slice.kind === 'restante' || category === 'Super') return slice.label;
+      if (slice.key === 'Medico') return 'Médico';
+      return PERSONA_LABELS[slice.key] || slice.key;
+    };
+    const colorFor = (slice) => {
+      if (slice.kind === 'restante') return 'var(--cat-restante)';
+      return category === 'Super' ? groupColor(slice.key) : personColor(slice.key);
+    };
+    const slices = donut.slices.map((slice) => {
+      const label = labelFor(slice);
+      const pct = donut.base > 0 ? Math.round((slice.total / donut.base) * 100) : 0;
+      return {
+        label,
+        key: slice.key,
+        kind: slice.kind,
+        total: slice.total,
+        color: colorFor(slice),
+        pct,
+        tip: `${label} · ${pct}% · ${fmtCRC(slice.total)}`,
+      };
+    });
+    return { category, donut, slices };
+  });
+
+  const body = groups.map(({ category, donut, slices }) => {
+    const centerTotal = donut.tope > 0 ? fmtK(donut.tope) : '—';
+    const centerPct = donut.pct === null ? '—' : `${donut.pct}%`;
+    const tone = donut.tope > 0 ? budgetTone(donut.gastado, donut.tope) : null;
+    const toneClass = tone ? `is-${tone}` : 'is-neutral';
+    const categoryRows = (raw || []).filter((r) => (
+      r && r.categoria === category && r.fecha && monthKey(r.fecha) === month
+    ));
+    const rows = slices.length
+      ? slices.map((slice, idx) => {
+        let sliceRows = categoryRows;
+        if (slice.kind !== 'restante') {
+          if (category === 'Super') {
+            const key = String(slice.key || '').trim().toLowerCase() || '?';
+            sliceRows = categoryRows.filter((r) => (
+              (String(r.comercio || '').trim().toLowerCase() || '?') === key
+            ));
+          } else {
+            const key = String(slice.key || '').trim() || '?';
+            sliceRows = categoryRows.filter((r) => (
+              (String(r.persona || '').trim() || '?') === key
+            ));
+          }
+        }
+        const spark = sparklineHtml(dailyRowsSeries(sliceRows, month), slice.label, toneClass, {
+          seriesLabel: 'consumo diario 1–31',
+        });
+        const rowClasses = [
+          donut.over ? 'is-over' : '',
+          slice.kind === 'restante' ? 'is-rest-row' : '',
+        ].filter(Boolean).join(' ');
+        return `<tr${rowClasses ? ` class="${rowClasses}"` : ''}>
+          ${idx === 0 ? `<th scope="rowgroup" rowspan="${slices.length}" class="mes2-cat-group">
+            <span class="mes2-budget-cat">${categoryIconHtml(category)}${esc(category)}</span>
+            <span class="mes2-cat-group-meta">${fmtK(donut.gastado)} / ${centerTotal} · ${centerPct}</span>
+          </th>` : ''}
+          <td class="num mes2-cat-detail" title="${esc(slice.tip)}"><span class="stack-dot" style="background:${slice.color}"></span>${esc(slice.label)}</td>
+          <td class="num">${fmtK(slice.total)}</td>
+          <td class="num mes2-budget-pct">${slice.pct}%</td>
+          <td class="mes2-budget-consumo-cell">${spark}</td>
+        </tr>`;
+      }).join('')
+      : `<tr><th scope="rowgroup" class="mes2-cat-group"><span class="mes2-budget-cat">${categoryIconHtml(category)}${esc(category)}</span></th><td class="mes2-cat-detail">Sin consumo</td><td class="num">—</td><td class="num">—</td><td class="mes2-budget-consumo-cell">—</td></tr>`;
+    return rows;
   }).join('');
-  return `<section class="card flow-card">
-    ${cardHead(title)}
-    <table class="table flow-table">
-      <thead><tr><th scope="col">Categoría</th><th scope="col" class="num">Tope</th>${monthHeads}</tr></thead>
+
+  return `<section class="card mes2-budget-card mes2-categories-card">
+    ${cardHead('Categorías')}
+    <table class="table mes2-budget-table mes2-categories-table" aria-label="Categorías: consumo de Comida, Extras, Super y Viajes por persona o comercio, con monto, porcentaje y consumo diario">
+      <thead><tr><th scope="col">Categoría</th><th scope="col" class="num">Detalle</th><th scope="col" class="num">Monto</th><th scope="col" class="num">Porcentaje</th><th scope="col" class="mes2-budget-consumo-head">Consumo</th></tr></thead>
       <tbody>${body}</tbody>
     </table>
-    <p class="note flow-scale">Normal ≤${TONE_YELLOW_MAX}% · Amarillo ${TONE_YELLOW_MAX}–100% · Rojo >100% del Tope. Restante = (categorías + Ahorros) − presupuesto total; rojo si es positivo.</p>
   </section>`;
 }
 
-/** Shared Restante row: red when the month went over budget (no bold). */
-function restRowHtml(row, months, prefix = '') {
-  const cells = row.values.map((value, i) => {
-    const label = `Restante · ${fmtMonthLabel(months[i])}: ${fmtCRC(value)} colones`;
-    return `<td class="num${value > 0 ? ' is-red' : ''}" title="${esc(label)}">${signedK(value)}</td>`;
+/**
+ * Presupuesto: table in alphabetical order with Restante at the end.
+ * Columns: category, disponible (tope − gastado, signed), % spent, spent,
+ * presupuesto and Consumo sparkline (days 1–31). Restante is the sum of
+ * the category rows in every column (sobre, gastado, disponible and %).
+ */
+function budgetCardHtml(raw, month, breakdown, budget) {
+  const totalBudget = budget.total || 0;
+  const items = budgetCardItems(breakdown, budget);
+  const allCategories = items.filter((item) => !item.rest).map((item) => item.label);
+  const seriesByCategory = new Map();
+  const seriesFor = (labels) => {
+    const key = labels.join('|');
+    if (!seriesByCategory.has(key)) {
+      seriesByCategory.set(key, dailyConsumption(raw, month, labels));
+    }
+    return seriesByCategory.get(key);
+  };
+
+  const itemTitle = (item) => {
+    const toneText = item.tone ? ` · ${TONE_WORDS[item.tone]}` : '';
+    const disponible = item.disponible === null
+      ? 'sin tope'
+      : `disponible ${fmtCRC(item.disponible)} colones`;
+    const topeText = item.tope > 0 ? ` de ${fmtCRC(item.tope)}` : '';
+    const pctText = item.pct !== null ? ` · ${item.pct}% del tope` : '';
+    if (item.rest) {
+      return `Restante: ${disponible} · gastado ${fmtCRC(item.spent)} de ${fmtCRC(item.tope)}${pctText}${toneText}`;
+    }
+    return `${item.label}: ${disponible}${topeText} · gastado ${fmtCRC(item.spent)}${pctText}${toneText}`;
+  };
+
+  const rows = items.map((item) => {
+    const negative = item.disponibleK !== null && item.disponibleK < 0;
+    const availableClass = negative ? ' is-negative' : '';
+    const toneClass = item.tone ? `is-${item.tone}` : 'is-neutral';
+    const available = fmtSignedThousands(item.disponibleK).replace(/^\+/, '');
+    const pct = item.pct !== null ? `${item.pct}%` : '—';
+    const tope = item.topeK > 0 ? item.topeK : '—';
+    const title = itemTitle(item);
+    const series = seriesFor(item.rest ? allCategories : [item.label]);
+    const spark = sparklineHtml(series, item.label, toneClass);
+    return `<tr class="mes2-budget-row${item.rest ? ' mes2-budget-rest' : ''}${negative ? ' is-over' : ''}" title="${esc(title)}" aria-label="${esc(title)}">
+      <th scope="row"><span class="mes2-budget-cat">${categoryIconHtml(item.label)}${esc(item.label)}${negative ? `<span class="mes2-budget-warn" title="Sin disponible">${WARNING_ICON}</span>` : ''}</span></th>
+      <td class="num mes2-budget-available${availableClass}">${available}</td>
+      <td class="num mes2-budget-pct">${pct}</td>
+      <td class="num">${item.spentK}</td>
+      <td class="num">${tope}</td>
+      <td class="mes2-budget-consumo-cell">${spark}</td>
+    </tr>`;
   }).join('');
-  return `<tr class="flow-rest-row"><th scope="row">${esc(row.label)}</th>${prefix}${cells}</tr>`;
+
+  return `<section class="card mes2-budget-card">
+    ${cardHead('Presupuesto', { hint: totalBudget ? `Total ${fmtK(totalBudget)}` : '' })}
+    <table class="table mes2-budget-table" aria-label="Presupuesto por categoría: disponible, porcentaje gastado, gastado, sobre y consumo diario en miles">
+      <thead><tr><th scope="col">Categoría</th><th scope="col" class="num">Disponible</th><th scope="col" class="num">Porcentaje</th><th scope="col" class="num">Gastado</th><th scope="col" class="num">Sobre</th><th scope="col" class="mes2-budget-consumo-head">Consumo</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </section>`;
 }
 
-function restante(raw, month, totalBudget) {
-  return monthSpend(raw, month, CATEGORY_FLOW_ORDER) - totalBudget;
+/**
+ * Sobres: Recibos services + every Ahorros group (one monthly payment each).
+ * Same table format as Presupuesto, with Persona and Día columns, sorted by
+ * day then A-Z. Recibos trends use the previous 6 months; Ahorros uses the
+ * cycle accumulated. Sparklines stay neutral unless spent > sobre (red).
+ */
+function sobresCardHtml(raw, calculos, month) {
+  const todayDay = new Date().getDate();
+  const previousMonths = monthWindow(prevMonth(month), 6);
+  const sumRowsInMonth = (rows, targetMonth) => rows
+    .filter((r) => r && r.fecha && monthKey(r.fecha) === targetMonth)
+    .reduce((sum, r) => sum + (r.monto || 0), 0);
+
+  const sheetPerson = (bill) => {
+    const desc = bill.meta || bill.comercio;
+    const row = (calculos?.sobres || []).find((r) => (
+      String(r.sobre || '').trim().toLowerCase() === 'recibos'
+      && r.descripcion === desc
+      && (!bill.persona || r.persona === bill.persona)
+    ));
+    return row?.persona || null;
+  };
+  const latestPerson = (rows) => {
+    const latest = [...rows]
+      .filter((r) => r && r.fecha && r.persona)
+      .sort((a, b) => (a.fecha < b.fecha ? 1 : -1))[0];
+    return latest?.persona || null;
+  };
+  const personLabel = (persona) => (
+    persona ? (PERSONA_LABELS[persona] || persona) : '—'
+  );
+
+  const billItems = FIXED_BILLS.map((bill) => {
+    const rows = billRows(raw, bill);
+    const monthRows = rows.filter((r) => r && r.fecha && monthKey(r.fecha) === month);
+    const gastado = monthRows.reduce((sum, r) => sum + (r.monto || 0), 0);
+    // Sobre = presupuesto mensual del sheet (columna D); el pronóstico
+    // (promedio para variables) solo queda como fallback si falta en el sheet.
+    const sobre = billExpected(calculos, bill) ?? billMonthlyForecast(raw, calculos, bill, month);
+    return {
+      label: bill.comercio,
+      person: personLabel(latestPerson(rows) || sheetPerson(bill)),
+      day: bill.dia,
+      sobre,
+      gastado,
+      paid: monthRows.length > 0,
+      trend: previousMonths.map((m) => sumRowsInMonth(rows, m)),
+      savings: false,
+    };
+  });
+
+  const savingsPivot = savingsCyclePivot(raw, calculos, month, FIXED_SAVINGS);
+  const savingsItems = savingsPivot.rows.map(({ bill, monthly }) => {
+    const rows = billRows(raw, bill);
+    const monthRows = rows.filter((r) => r && r.fecha && monthKey(r.fecha) === month);
+    const gastado = monthRows.reduce((sum, r) => sum + (r.monto || 0), 0);
+    const target = savingsTarget(calculos, bill);
+    const sobre = typeof target === 'number' && target > 0
+      ? Math.round(target / 12)
+      : monthly;
+    return {
+      label: bill.descripcion,
+      person: personLabel(bill.persona),
+      day: 1,
+      sobre,
+      gastado,
+      paid: monthRows.length > 0,
+      trend: dailyRowsSeries(rows, month),
+      savings: true,
+    };
+  });
+
+  const items = [...billItems, ...savingsItems].sort((a, b) => (
+    a.day - b.day
+    || a.label.localeCompare(b.label, 'es')
+    || a.person.localeCompare(b.person, 'es')
+  ));
+  const totalSobre = items.reduce((sum, item) => sum + (item.sobre || 0), 0);
+
+  const itemTitle = (item) => {
+    const sobre = item.sobre !== null && item.sobre !== undefined && item.sobre > 0 ? item.sobre : null;
+    const pct = sobre !== null ? Math.round((item.gastado / sobre) * 100) : null;
+    const pctText = pct !== null ? ` · ${pct}% del sobre` : '';
+    const prefix = item.savings
+      ? `${item.label} · ${item.person} (pago único mensual)`
+      : `${item.label} · ${item.person}`;
+    return `${prefix}: día ${String(item.day).padStart(2, '0')} · gastado ${fmtCRC(item.gastado)}${sobre !== null ? ` de ${fmtCRC(sobre)}` : ''}${pctText}`;
+  };
+
+  const rows = items.map((item) => {
+    const hasSobre = item.sobre !== null && item.sobre !== undefined && item.sobre > 0;
+    const sobre = hasSobre ? item.sobre : null;
+    const sobreK = sobre !== null ? Math.round(sobre / 1000) : null;
+    const spentK = Math.round(item.gastado / 1000);
+    const over = !item.savings && sobre !== null && item.gastado > sobre;
+    const toneClass = over ? 'is-red' : 'is-neutral';
+    const day = String(item.day).padStart(2, '0');
+    const pending = !item.paid && todayDay <= item.day;
+    const title = itemTitle(item);
+    const spark = sparklineHtml(item.trend, item.label, toneClass, {
+      seriesLabel: item.savings ? 'consumo diario 1–31' : 'gastos de los últimos 6 meses',
+    });
+    const icon = categoryIconHtml(item.savings ? 'Ahorros' : 'Recibos');
+    const warn = over
+      ? `<span class="mes2-budget-warn" title="Sobre excedido">${WARNING_ICON}</span>`
+      : '';
+    return `<tr class="mes2-budget-row${over ? ' is-over' : ''}" title="${esc(title)}" aria-label="${esc(title)}">
+      <th scope="row"><span class="mes2-budget-cat">${icon}${esc(item.label)}${warn}</span></th>
+      <td class="num mes2-budget-persona">${esc(item.person)}</td>
+      <td class="num mes2-budget-day">${day}${pending ? `<span class="mes2-budget-clock" title="Pago pendiente">${CLOCK_ICON}</span>` : ''}</td>
+      <td class="num">${spentK}</td>
+      <td class="num">${sobreK !== null ? sobreK : '—'}</td>
+      <td class="mes2-budget-consumo-cell">${spark}</td>
+    </tr>`;
+  }).join('');
+
+  return `<section class="card mes2-budget-card mes2-sobres-card">
+    ${cardHead('Sobres', { hint: totalSobre ? `Total ${fmtK(totalSobre)}` : '' })}
+    <table class="table mes2-budget-table mes2-sobres-table" aria-label="Sobres: recibos y ahorros por categoría, con persona, día de pago, gastado, sobre y consumo">
+      <thead><tr><th scope="col">Categoría</th><th scope="col" class="num">Persona</th><th scope="col" class="num">Día</th><th scope="col" class="num">Gastado</th><th scope="col" class="num">Sobre</th><th scope="col" class="mes2-budget-consumo-head">Consumo</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </section>`;
 }
 
-/** Signed thousands: -443, +12, 0. */
-function signedK(value) {
-  const k = Math.round(Math.abs(value) / 1000);
-  if (value > 0) return `+${k}`;
-  if (value < 0) return `-${k}`;
-  return '0';
-}
-
-/** "Dic 2026" -> "Dic". */
-function monthShort(month) {
-  return fmtMonthLabel(month).split(' ')[0];
-}
-
-/** Latest known persona for a fixed bill (paid row first, else history). */
-function latestBillPersona(rows, bill) {
-  let latest = null;
-  for (const r of rows) {
-    if (!r || r.categoria !== 'Recibos' || r.comercio !== bill.comercio || !r.persona) continue;
-    if (!latest || String(r.fecha) > String(latest.fecha)) latest = r;
+/** Daily spend for days 1–31 of `month` across the given categories. */
+function dailyConsumption(raw, month, labels) {
+  const values = Array(31).fill(0);
+  for (const r of raw || []) {
+    if (!r || !r.fecha || !r.fecha.startsWith(`${month}-`)) continue;
+    if (!labels.includes(r.categoria)) continue;
+    const day = Number(r.fecha.slice(8, 10));
+    if (day >= 1 && day <= 31) values[day - 1] += r.monto || 0;
   }
-  return latest ? latest.persona : null;
+  return values;
 }
 
-/** Descending amount; ties by title (including person) A-Z. */
-function sortCells(a, b) {
-  const av = a.amount ?? -1;
-  const bv = b.amount ?? -1;
-  if (bv !== av) return bv - av;
-  const at = `${a.label} ${a.person ?? ''}`;
-  const bt = `${b.label} ${b.person ?? ''}`;
-  return at.localeCompare(bt, 'es');
+/** Daily spend for days 1–31 of `month` across a specific set of rows. */
+function dailyRowsSeries(rows, month) {
+  const values = Array(31).fill(0);
+  for (const r of rows || []) {
+    if (!r || !r.fecha || !r.fecha.startsWith(`${month}-`)) continue;
+    const day = Number(r.fecha.slice(8, 10));
+    if (day >= 1 && day <= 31) values[day - 1] += r.monto || 0;
+  }
+  return values;
 }
 
-/** One card with amount, 7px status bar and name/person per column. */
-function statCardHtml(title, cells, hint = '') {
-  const columns = cells.length;
-  const gridStyle = `grid-template-columns:repeat(${columns},minmax(0,1fr))`;
-  const stats = cells.map((c) => {
-    const amount = c.amount === null || c.amount === undefined ? '—' : fmtK(c.amount);
-    const name = c.person
-      ? `${esc(c.label)}<span class="mes2-stat-person">${esc(c.person)}</span>`
-      : esc(c.label);
-    return `<div class="mes2-stat">
-      <span class="mes2-stat-amount" aria-label="${esc(c.aria)}">${amount}</span>
-      <span class="mes2-stat-bar is-${c.status}" aria-hidden="true"></span>
-      <span class="mes2-stat-name">${name}</span>
-    </div>`;
-  }).join('');
-  return `<section class="card mes2-stat-card">
-    ${cardHead(title, { hint })}
-    <div class="mes2-statgrid" style="${gridStyle}">${stats}</div>
-  </section>`;
+/** Sparkline line (no axes); tone via currentColor. */
+function sparklineHtml(values, label, toneClass, { seriesLabel = 'consumo diario 1–31', total = undefined } = {}) {
+  if (!Array.isArray(values) || !values.length) return '—';
+  const max = Math.max(...values, 0);
+  const height = 18;
+  const pad = 2;
+  const points = values.map((value, i) => {
+    const x = values.length > 1 ? (i / (values.length - 1)) * 100 : 50;
+    const y = max > 0
+      ? height - pad - (value / max) * (height - pad * 2)
+      : height - pad;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const sum = values.reduce((acc, value) => acc + value, 0);
+  const totalText = fmtCRC(total !== undefined ? total : sum);
+  const title = `${label}: ${seriesLabel}, total ${totalText} colones`;
+  return `<svg class="mes2-budget-spark ${toneClass}" viewBox="0 0 100 ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(title)}">
+    <title>${esc(title)}</title>
+    <polyline points="${points}" vector-effect="non-scaling-stroke"/>
+  </svg>`;
 }
