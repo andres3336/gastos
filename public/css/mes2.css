@@ -257,12 +257,6 @@
   text-align: right;
 }
 
-.mes2-cat-detail .stack-dot {
-  display: inline-block;
-  margin-right: 5px;
-  vertical-align: 0;
-}
-
 .mes2-categories-table tbody tr.is-rest-row td {
   background: var(--card-2);
   color: var(--muted);

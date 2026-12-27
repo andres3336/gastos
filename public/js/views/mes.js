@@ -488,7 +488,7 @@ function categoriesBalanceTableHtml(raw, calculos, month) {
             <span class="mes2-budget-cat">${categoryIconHtml(category)}${esc(category)}</span>
             <span class="mes2-cat-group-meta">${fmtK(donut.gastado)} / ${centerTotal} · ${centerPct}</span>
           </th>` : ''}
-          <td class="num mes2-cat-detail" title="${esc(slice.tip)}"><span class="stack-dot" style="background:${slice.color}"></span>${esc(slice.label)}</td>
+          <td class="num mes2-cat-detail" title="${esc(slice.tip)}">${esc(slice.label)}</td>
           <td class="num">${fmtK(slice.total)}</td>
           <td class="num mes2-budget-pct">${slice.pct}%</td>
           <td class="mes2-budget-consumo-cell">${spark}</td>
@@ -498,8 +498,14 @@ function categoriesBalanceTableHtml(raw, calculos, month) {
     return rows;
   }).join('');
 
+  const total = groups.reduce((sum, { slices }) => (
+    sum + slices
+      .filter((slice) => slice.kind !== 'restante')
+      .reduce((subtotal, slice) => subtotal + slice.total, 0)
+  ), 0);
+
   return `<section class="card mes2-budget-card mes2-categories-card">
-    ${cardHead('Categorías')}
+    ${cardHead('Categorías', { hint: total > 0 ? `Total ${fmtK(total)}` : '' })}
     <table class="table mes2-budget-table mes2-categories-table" aria-label="Categorías: consumo de Comida, Extras, Super y Viajes por persona o comercio, con monto, porcentaje y consumo diario">
       <thead><tr><th scope="col">Categoría</th><th scope="col" class="num">Detalle</th><th scope="col" class="num">Monto</th><th scope="col" class="num">Porcentaje</th><th scope="col" class="mes2-budget-consumo-head">Consumo</th></tr></thead>
       <tbody>${body}</tbody>
