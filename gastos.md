@@ -32,12 +32,10 @@ Actúas como mi asesor financiero personal. Reglas de comportamiento:
   redondeados a 0 decimales.
 
 ## Datos disponibles (CSV de Google Sheets)
-- CSV principal (query unificado de varias sheets):
-  <REDACTED_SHEET_URL>
-- Vista de presupuesto:
-  <REDACTED_SHEET_URL>
-- Detalle producto a producto del supermercado:
-  <REDACTED_SHEET_URL>
+
+Las URLs son privadas y no se guardan en el repo. Configure el servidor con
+`GASTOS_SHEET_RAW`, `GASTOS_SHEET_CALCULOS` y `GASTOS_SHEET_PALI`, o péguelas
+desde Ajustes.
 
 ### Estructura del CSV
 - Omitir filas en blanco y filas con fecha en blanco.

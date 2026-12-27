@@ -11,11 +11,19 @@
  */
 
 import { parseCSV } from '../lib/csv.js';
-import { SHEET_URLS, CACHE_TTL_MS } from '../lib/config.js';
+import { CACHE_TTL_MS } from '../lib/config.js';
 import { cleanRaw, cleanPali, parseCalculosSheet } from '../lib/calc.js';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+
+// Sheet URLs are private and stay out of the repo. Configure them through
+// .env (or Ajustes overrides in the browser).
+const SHEET_URLS = {
+  raw: process.env.GASTOS_SHEET_RAW || '',
+  calculos: process.env.GASTOS_SHEET_CALCULOS || '',
+  pali: process.env.GASTOS_SHEET_PALI || '',
+};
 
 const PORT = Number(process.env.PORT || 8080);
 const HOSTNAME = process.env.HOST || '0.0.0.0';
@@ -27,6 +35,7 @@ const CACHE_FILE = path.join(ROOT, '.cache', 'sheets.json');
 const FETCH_TIMEOUT_MS = 15000;
 
 async function fetchSheet(name, url) {
+  if (!url) throw new Error(`No hay URL configurada para el sheet "${name}"`);
   let lastError;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {

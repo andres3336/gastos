@@ -52,6 +52,19 @@ Google no responda.
 > anclada deja de encontrar el servidor. Sin el flag, la app funciona en el
 > navegador pero no se puede instalar ni usar sin conexión.
 
+## Configuración de fuentes (una vez)
+
+Las URLs de los Google Sheets son privadas y **no** están en el repo.
+
+```bash
+cp .env.example .env
+# Pegá las tres URLs publicadas de tus sheets en .env:
+# GASTOS_SHEET_RAW, GASTOS_SHEET_CALCULOS y GASTOS_SHEET_PALI
+```
+
+También podés pegarlas desde **Ajustes** en la app; esa override queda solo en
+localStorage del dispositivo.
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -60,7 +73,9 @@ Google no responda.
 | `bun test` | Corre la suite de tests de calc/csv |
 | `bun run scripts/make-icons.js` | Regenera los íconos PWA (PNGs, sin dependencias) |
 
-Variables de entorno: `PORT` (default `8080`), `HOST` (default `0.0.0.0`).
+Variables de entorno: `GASTOS_SHEET_RAW`, `GASTOS_SHEET_CALCULOS` y
+`GASTOS_SHEET_PALI`; también `PORT` (default `8080`) y `HOST` (default
+`0.0.0.0`).
 
 ## Estructura del proyecto
 
@@ -87,12 +102,13 @@ docs/       requisitos, lógica, ui, restricciones, arquitectura
 ## Privacidad
 
 Todo se queda en tu red de la casa y en tu teléfono. Sin analíticas, sin CDNs
-(Chart.js está vendoreado), sin servicios en la nube. **No** hagas port
-forwarding hacia internet: los links de los sheets son URLs públicas y la app
-no tiene auth.
+ni servicios en la nube. **No** hagas port forwarding hacia internet: los
+links de los sheets son URLs públicas y la app no tiene auth. Estas URLs no se
+guarden en el repo.
 
 ## Git
 
-Repositorio solo local, sin remoto. `.cache/`, `node_modules/` y `.env` están
-ignorados. La interfaz y la documentación están en español; los commits están
-en inglés como convención técnica.
+Código público en GitHub, pero `.cache/`, `node_modules/` y `.env` están
+ignorados. `prompt.md` es archivo de trabajo local. La interfaz y la
+documentación están en español; los commits están en inglés como convención
+técnica.
