@@ -456,7 +456,7 @@ function categoriesCardsHtml(raw, calculos, month) {
     const categoryRows = (raw || []).filter((r) => (
       r && r.categoria === category && r.fecha && monthKey(r.fecha) === month
     ));
-    const cards = slices.map((slice) => {
+    const rows = slices.map((slice) => {
       let sliceRows = categoryRows;
       if (slice.kind !== 'restante') {
         if (category === 'Super') {
@@ -474,32 +474,35 @@ function categoriesCardsHtml(raw, calculos, month) {
       const spark = sparklineHtml(dailyRowsSeries(sliceRows, month), slice.label, toneClass, {
         seriesLabel: 'consumo diario 1–31',
       });
-      return `<article class="cat-mini-card${slice.kind === 'restante' ? ' is-rest' : ''}" title="${esc(slice.tip)}">
-        <div class="cat-mini-top">
-          <span class="stack-dot" style="background:${slice.color}"></span>
-          <span class="cat-mini-name">${esc(slice.label)}</span>
-        </div>
-        <div class="cat-mini-values">
-          <span class="cat-mini-amount">${fmtK(slice.total)}</span>
-          <span class="cat-mini-pct">${slice.pct}%</span>
-        </div>
-        <div class="cat-mini-spark">${spark}</div>
-      </article>`;
+      return `<tr${slice.kind === 'restante' ? ' class="is-rest-row"' : ''}>
+        <td class="cat-section-detail" title="${esc(slice.tip)}"><span class="stack-dot" style="background:${slice.color}"></span>${esc(slice.label)}</td>
+        <td class="num">${fmtK(slice.total)}</td>
+        <td class="num mes2-budget-pct">${slice.pct}%</td>
+        <td class="mes2-budget-consumo-cell">${spark}</td>
+      </tr>`;
     }).join('');
-    return `<section class="cat-mini-group${donut.over ? ' is-over' : ''}">
-      <header class="cat-mini-head">
+    return `<section class="cat-section-card${donut.over ? ' is-over' : ''}">
+      <header class="cat-section-head">
         <span class="mes2-budget-cat">${categoryIconHtml(category)}${esc(category)}</span>
-        <span class="cat-mini-meta">${fmtK(donut.gastado)} / ${centerTotal} · ${centerPct}</span>
+        <span class="cat-section-meta">${fmtK(donut.gastado)} / ${centerTotal} · ${centerPct}</span>
       </header>
-      ${cards
-        ? `<div class="cat-mini-grid">${cards}</div>`
+      ${rows
+        ? `<table class="table mes2-budget-table cat-section-table" aria-label="${esc(category)}: detalle, monto, porcentaje y consumo diario">
+            <thead><tr>
+              <th scope="col">Detalle</th>
+              <th scope="col" class="num">Monto</th>
+              <th scope="col" class="num">Porcentaje</th>
+              <th scope="col" class="mes2-budget-consumo-head">Consumo</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`
         : '<p class="note">Sin consumo este mes.</p>'}
     </section>`;
   }).join('');
 
   return `<section class="card mes2-budget-card mes2-categories-card">
     ${cardHead('Categorías')}
-    <div class="cat-mini-groups">${body}</div>
+    <div class="cat-section-list">${body}</div>
   </section>`;
 }
 
