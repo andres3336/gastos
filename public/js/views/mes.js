@@ -124,7 +124,7 @@ function txNorm(value) {
 
 function monthTxRows(raw, month) {
   return (raw || [])
-    .filter((r) => r && r.fecha && r.fecha.startsWith(`${month}-`) && r.categoria !== 'Ahorros')
+    .filter((r) => r && r.fecha && r.fecha.startsWith(`${month}-`))
     .sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
 }
 
@@ -155,7 +155,11 @@ function transactionsBodyHtml(rows, month) {
   const qOpen = quincenaOpenState(true);
   const groups = sortQuincenas(groupByQuincena(rows), currentQuincena());
   return groups.map((group) => {
-    const total = group.rows.reduce((sum, r) => sum + (r.monto || 0), 0);
+    const total = group.rows.reduce((sum, r) => (
+      r.categoria === 'Recibos' || r.categoria === 'Ahorros'
+        ? sum
+        : sum + (r.monto || 0)
+    ), 0);
     return `<details class="collapse-group"${qOpen[group.n] ? ' open' : ''}>
       <summary><span>${group.label}</span><strong>${fmtCRC(total)}</strong></summary>
       ${group.rows.length
@@ -175,7 +179,7 @@ function transactionsBodyHtml(rows, month) {
 
 function txCategoryOptions(rows) {
   const present = [...new Set(rows.map((r) => r.categoria).filter(Boolean))];
-  return [...Object.keys(CATEGORIES).filter((c) => c !== 'Ahorros'), ...present.filter((c) => !CATEGORIES[c])]
+  return [...Object.keys(CATEGORIES), ...present.filter((c) => !CATEGORIES[c])]
     .sort((a, b) => a.localeCompare(b, 'es'));
 }
 
