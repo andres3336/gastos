@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gastos — Billetera personal</title>
   <meta name="description" content="Billetera personal de referencia (solo lectura). Los datos vienen de Google Sheets privados; se sirve únicamente en la red local.">
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#0f1115">
+  <meta name="theme-color" content="#f4f5f7">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
@@ -17,30 +17,28 @@
     /* Apply the saved theme before first paint to avoid a flash. */
     try {
       var prefs = JSON.parse(localStorage.getItem('gastos:settings') || '{}');
-      if (prefs.theme === 'light') {
-        document.documentElement.dataset.theme = 'light';
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4f5f7');
-      }
+      var mode = prefs.theme || 'light';
+      var dark = mode === 'dark' || (mode === 'system'
+        && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#0f1115' : '#f4f5f7');
     } catch (e) { /* ignore */ }
   </script>
 </head>
 <body>
   <header class="app-header">
-    <div class="app-header-text">
+    <div id="home-btn" class="app-header-text app-home-btn" role="button" tabindex="0" aria-label="Ir a Mes" title="Mes">
       <div class="app-header-title">
         <h1>Gastos</h1>
         <span id="header-month" class="header-month"></span>
       </div>
     </div>
     <div class="header-actions">
-      <button id="fake-btn" class="icon-btn" title="Generar datos de prueba" aria-label="Generar datos de prueba" aria-pressed="false" disabled>
+      <button id="theme-btn" class="icon-btn" title="Tema: Claro" aria-label="Cambiar tema"></button>
+      <button id="mes-btn" class="icon-btn" title="Mes" aria-label="Mes">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3.5" y="3.5" width="17" height="17" rx="4"/>
-          <circle cx="8.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/>
-          <circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/>
-          <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>
-          <circle cx="8.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/>
-          <circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/>
+          <rect x="3" y="5" width="18" height="16" rx="2.5"/>
+          <path d="M3 10h18M8 3v4M16 3v4M7.5 14h2M11.5 14h2M15.5 14h2M7.5 17.5h2M11.5 17.5h2M15.5 17.5h2"/>
         </svg>
       </button>
       <button id="settings-btn" class="icon-btn" title="Ajustes" aria-label="Ajustes">
@@ -54,7 +52,6 @@
   <div id="banner" class="banner" hidden></div>
   <main id="view" class="view" aria-live="polite"></main>
   <div id="status-line" class="status-line">Cargando…</div>
-  <nav id="tabs" class="tabs"></nav>
   <script type="module" src="/js/app.js"></script>
 </body>
 </html>

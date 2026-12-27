@@ -1,7 +1,7 @@
 /**
- * Ajustes: estado de sincronización, tema, montos de los sobres, exclusiones
- * de fugas, fuentes de datos y notas de privacidad. Los cambios se guardan en
- * localStorage (solo este dispositivo).
+ * Ajustes: datos de prueba, sincronización, montos de los sobres, fuentes de
+ * datos y notas de privacidad. Los cambios se guardan en localStorage (solo
+ * este dispositivo).
  */
 
 import { esc, relativeTime } from '../format.js';
@@ -12,11 +12,19 @@ const $ = (sel) => document.querySelector(sel);
 export function render(root, state, ctx) {
   const s = state.settings;
   const env = s.envelopes;
-  const leak = (s.leakExclude || []).join(', ');
+  const inThousands = (value) => Math.round((Number(value) || 0) / 1000);
   const sources = s.sources || state.data?.sources || {};
   const html = [];
 
   html.push('<h2 class="page-title">Ajustes</h2>');
+
+  // Datos de prueba (primero).
+  const fakeDisabled = state.loading || !state.realData;
+  const fakeLabel = state.fake ? 'Quitar datos de prueba' : 'Generar datos de prueba';
+  html.push(`<section class="card">${cardHead('Datos de prueba')}
+    <button class="btn btn-outline${state.fake ? ' active' : ''}" id="fake-btn" type="button" aria-pressed="${state.fake ? 'true' : 'false'}"${fakeDisabled ? ' disabled' : ''}>${fakeLabel}</button>
+    <p class="note">Genera datos falsos solo para el mes actual en memoria; no escribe en los sheets ni en localStorage.</p>
+  </section>`);
 
   // Sincronización.
   html.push(`<section class="card">${cardHead('Sincronización de datos')}
@@ -25,24 +33,14 @@ export function render(root, state, ctx) {
     <p class="note">Los sheets se vuelven a traer automáticamente al abrir la app o recargar el navegador. El servidor guarda la última copia en disco — la app funciona sin conexión con esa copia.</p>
   </section>`);
 
-  // Tema.
-  html.push(`<section class="card">${cardHead('Tema')}
-    <div class="kpi">
-      <button class="btn btn-outline theme-btn" data-theme="dark" type="button">Oscuro</button>
-      <button class="btn btn-outline theme-btn" data-theme="light" type="button">Claro</button>
-    </div>
-    <p class="note">Se guarda solo en este dispositivo.</p>
-  </section>`);
-
-  // Montos de los sobres.
-  html.push(`<section class="card">${cardHead('Montos de los sobres (CRC)')}
+  // Montos de los sobres (escala en miles de colones).
+  html.push(`<section class="card">${cardHead('Montos de los sobres (miles CRC)')}
     <form id="envelope-form">
-      <div class="field"><label for="f-recibos">Recibos / mes</label><input id="f-recibos" type="number" inputmode="numeric" min="0" step="1000" value="${env.recibos}"></div>
-      <div class="field"><label for="f-super">Super / mes</label><input id="f-super" type="number" inputmode="numeric" min="0" step="1000" value="${env.super}"></div>
-      <div class="field"><label for="f-extras">Extras / mes</label><input id="f-extras" type="number" inputmode="numeric" min="0" step="1000" value="${env.extras}"></div>
-      <div class="field"><label for="f-comida">Comida / mes</label><input id="f-comida" type="number" inputmode="numeric" min="0" step="1000" value="${env.comida}"></div>
-      <div class="field"><label for="f-viajes">Viajes / mes</label><input id="f-viajes" type="number" inputmode="numeric" min="0" step="1000" value="${env.viajes}"></div>
-      <div class="field"><label for="f-leak">Meses con fuga de agua a excluir (ej. 2026-08, 2026-09)</label><input id="f-leak" type="text" value="${esc(leak)}"></div>
+      <div class="field"><label for="f-recibos">Recibos</label><input id="f-recibos" type="number" inputmode="numeric" min="0" step="1" value="${inThousands(env.recibos)}"></div>
+      <div class="field"><label for="f-super">Super</label><input id="f-super" type="number" inputmode="numeric" min="0" step="1" value="${inThousands(env.super)}"></div>
+      <div class="field"><label for="f-extras">Extras</label><input id="f-extras" type="number" inputmode="numeric" min="0" step="1" value="${inThousands(env.extras)}"></div>
+      <div class="field"><label for="f-comida">Comida</label><input id="f-comida" type="number" inputmode="numeric" min="0" step="1" value="${inThousands(env.comida)}"></div>
+      <div class="field"><label for="f-viajes">Viajes</label><input id="f-viajes" type="number" inputmode="numeric" min="0" step="1" value="${inThousands(env.viajes)}"></div>
       <button class="btn" type="submit">Guardar</button>
     </form>
   </section>`);
@@ -66,21 +64,16 @@ export function render(root, state, ctx) {
 
   root.innerHTML = html.join('');
 
-  root.querySelectorAll('.theme-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.theme === (state.settings.theme || 'dark'));
-    btn.addEventListener('click', () => {
-      ctx.saveSettings({ ...state.settings, theme: btn.dataset.theme });
-    });
+  $('#fake-btn')?.addEventListener('click', () => {
+    ctx.toggleFake();
   });
 
   $('#envelope-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const num = (id) => {
       const v = Number(document.getElementById(id)?.value);
-      return Number.isFinite(v) && v >= 0 ? Math.round(v) : null;
+      return Number.isFinite(v) && v >= 0 ? Math.round(v * 1000) : null;
     };
-    const leakRaw = document.getElementById('f-leak')?.value || '';
-    const leakExclude = leakRaw.split(/[,\s]+/).filter((x) => /^\d{4}-\d{2}$/.test(x));
     ctx.saveSettings({
       ...state.settings,
       envelopes: {
@@ -90,7 +83,6 @@ export function render(root, state, ctx) {
         comida: num('f-comida') ?? state.settings.envelopes.comida,
         viajes: num('f-viajes') ?? state.settings.envelopes.viajes,
       },
-      leakExclude,
     });
   });
 
