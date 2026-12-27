@@ -162,7 +162,7 @@ function applyTheme(theme) {
   }
 }
 
-function registerServiceWorker() {
+async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   const hadController = Boolean(navigator.serviceWorker.controller);
   let reloading = false;
@@ -171,11 +171,24 @@ function registerServiceWorker() {
     reloading = true;
     location.reload();
   });
-  navigator.serviceWorker.register(new URL('../sw.js', import.meta.url))
-    .then((reg) => reg.update())
-    .catch(() => {
-      /* Non-secure context without the Chrome flag — app still works, no offline. */
-    });
+  try {
+    const reg = await navigator.serviceWorker.register(
+      new URL('../sw.js', import.meta.url),
+      { updateViaCache: 'none' },
+    );
+    const checkForUpdate = () => {
+      if (document.visibilityState !== 'visible') return;
+      reg.update().catch(() => {
+        /* offline or transient network error */
+      });
+    };
+    checkForUpdate();
+    document.addEventListener('visibilitychange', checkForUpdate);
+    window.addEventListener('focus', checkForUpdate);
+    setInterval(checkForUpdate, 60_000);
+  } catch {
+    /* Non-secure context without the Chrome flag — app still works, no offline. */
+  }
 }
 
 window.addEventListener('hashchange', () => {
