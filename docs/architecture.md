@@ -19,9 +19,9 @@ Google Sheets (CSVs publicados)
 │  (Chrome)                 │
 │  · sw.js (shell +         │
 │    stale-while-revalidate)│
-│  · js/views/* (6 pestañas │
+│  · js/views/* (7 pestañas │
 │    + Ajustes; Calendario  │
-│    dentro de Mes)         │
+│    dentro de Otros)       │
 │  · lib/calc.js (puro)     │
 └───────────────────────────┘
 ```
@@ -36,11 +36,11 @@ Google Sheets (CSVs publicados)
 | `server/index.js` | Servidor HTTP de Bun: estáticos, `/api/data`, `/api/refresh`, `/api/health`, caché en disco+memoria, listado de IPs LAN. |
 | `public/` | Shell PWA: `index.html`, `manifest.webmanifest`, `sw.js`, `css/`, `js/`, `icons/`. |
 | `public/js/app.js` | Entrada: pestañas, routing por hash, carga/guardado de ajustes, registro del SW, estado/banners y toggle de datos de prueba. |
-| `public/js/ui.js` | Componentes compartidos: navegación de mes (estado compartido solo para Super, Comida, Viajes y Extras; Mes, Sobres y la card Calendario dentro de Mes usan siempre `currentMonthKey()`), `cardHead` sticky, `budgetHero`, gauges y helpers de quincena. |
+| `public/js/ui.js` | Componentes compartidos: navegación de mes (estado compartido solo para Super, Comida, Viajes y Extras; Mes, Otros y Sobres usan siempre `currentMonthKey()`), `cardHead` sticky, `budgetHero`, gauges y helpers de quincena. |
 | `public/js/icons.js` | Iconos SVG inline compartidos (categorías y grupos de producto, con color estable por grupo). |
 | `public/js/fake-data.js` | Generador en memoria de transacciones falsas para el mes actual (consumibles y ESPH/CNFL/AYA), preservando IPTV/Kolbi/Telecable y Ahorros. |
-| `public/js/views/*.js` | Un módulo por vista: `today2.js` (Mes: Consumo, Categorías, Gastos por categoría, Recibos, Ahorros y monta Calendario al final), `calendar.js` (exporta `mountCalendar(root, raw, month)`; no es pestaña), `superview.js`, `comida.js`, `viajes.js`, `extras.js`, `sobres.js` (Recibos + Ahorros) y `settings.js`. Las vistas importan `lib/` directamente (servido en `/lib/...`). |
-| `public/sw.js` | Service worker `gastos-v142`: precachea el shell, incluido `views/calendar.js` porque Mes lo importa, y `views/sobres.js` (ya sin `categories.js`, `recibos.js` ni `ahorros.js`). |
+| `public/js/views/*.js` | Un módulo por vista: `today2.js` (Mes: Presupuesto), `otros.js` (Otros: Semanal, Gastos por categoría y Calendario), `calendar.js` (exporta `mountCalendar(root, raw, month)`; no es pestaña), `superview.js`, `comida.js`, `viajes.js`, `extras.js`, `sobres.js` (cards compactas Recibos/Ahorros movidas de Mes + detalle de Recibos y Ahorros) y `settings.js`. Las vistas importan `lib/` directamente (servido en `/lib/...`). |
+| `public/sw.js` | Service worker `gastos-v190`: precachea el shell, incluidos `views/otros.js` y `views/calendar.js` (importado por Otros) y `views/sobres.js` (ya sin `categories.js`, `recibos.js` ni `ahorros.js`). |
 | `public/js/vendor/chart.umd.js` | Chart.js v4 vendoreado (MIT). Se carga lazy desde `charts.js`. |
 | `scripts/make-icons.js` | Regenera los íconos PNG (rasterizador propio + node:zlib). |
 | `tests/*.test.js` | Suite de `bun test` para csv/calc/fake-data. |
@@ -55,11 +55,11 @@ Google Sheets (CSVs publicados)
    de error.
 4. El cliente renderiza las vistas desde el JSON; todo el análisis corre en
    el cliente con `lib/calc.js`.
-5. Service worker (`gastos-v142`): `/api/data` = stale-while-revalidate;
+5. Service worker (`gastos-v190`): `/api/data` = stale-while-revalidate;
    `/api/refresh` = network-first (su respuesta exitosa también se guarda bajo
    `/api/data`); el resto = cache-first desde el shell precacheado, que incluye
-   `views/calendar.js` (importado por `views/today2.js`) y `views/sobres.js`,
-   y ya no `categories.js`, `recibos.js` ni `ahorros.js`.
+   `views/otros.js`, `views/calendar.js` (importado por `views/otros.js`) y
+   `views/sobres.js`, y ya no `categories.js`, `recibos.js` ni `ahorros.js`.
 
 ## Capas de caché
 

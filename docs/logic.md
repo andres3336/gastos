@@ -26,9 +26,9 @@ La app trabaja con seis categorías, en este orden de presentación:
   (`CONSUMABLE_CATEGORIES`): son las que tienen Tope de control en Consumo,
   el hero de Consumo y el grid del Calendario. Recibos y Ahorros son pagos
   fijos / ahorro, y se muestran en sus tarjetas propias.
-- La tabla **Gastos por categoría** vive en la pestaña **Mes** (`today2.js`)
-  y muestra las seis categorías (Ahorros siempre visible) más `Restante` por
-  los últimos 4 meses; ver §20.
+- La tabla **Gastos por categoría** vive en la pestaña **Otros**
+  (`otros.js`) y muestra las seis categorías (Ahorros siempre visible) más
+  `Restante` por los últimos 4 meses; ver §20.
 
 ## 2. Reglas de limpieza (raw.csv)
 
@@ -121,7 +121,7 @@ Un sobre por categoría; los montos se editan en Ajustes.
   que son (pagos fijos y ahorro) — por eso quedan fuera del tracking de
   consumo y de Consumo. Nunca pintan el grid ni entran a los filtros o
   totales del Calendario; se muestran en las tarjetas **Recibos** y
-  **Ahorros** de Mes y en la pestaña **Sobres**.
+  **Ahorros** de la pestaña **Sobres** (detalle y estado compacto al final).
 - Cada sobre usa la misma barra de una línea (gastado | barra | total).
 - Discrepancia conocida: el sheet presupuesta Recibos en ~124,000 (incl. AYA
   30,000 + SINPE 20,000). La app muestra ambos y no decide — decide el
@@ -250,44 +250,56 @@ Un sobre por categoría; los montos se editan en Ajustes.
   cualquier mes anterior sin borrar ni ocultar meses. `monthNavigator`
   calcula la lista y los límites; `monthNav`/`bindMonthNav` pintan y conectan
   el mismo componente en esas cuatro pestañas. No se muestra un badge
-  “pasado”: el mes seleccionado ya está en el título. **Mes** (`today2`) y
-  **Sobres** no navegan: siempre muestran el mes actual (`currentMonthKey()`);
-  Mes lo refleja en el header junto a "Gastos", sin borrar el mes compartido
-  de las otras pestañas. La tarjeta **Calendario** (dentro de Mes) también
-  usa siempre el mes actual. El piso de datos es junio 2026.
-- **Barra de pestañas**: las 6 pestañas — **Mes** (`today2`), **Super**,
-  **Comida**, **Viajes**, **Extras** y **Sobres** — viven en una fila inferior
-  horizontalmente scrolleable (icono + etiqueta, ancho mínimo, activa centrada
-  con `scrollIntoView`). Calendario ya no es pestaña: su tarjeta se monta al
-  final de Mes. Categorías, Recibos y Ahorros tampoco son pestañas separadas:
-  la tabla de categorías está en Mes y Recibos/Ahorros en Mes y Sobres.
+  “pasado”: el mes seleccionado ya está en el título. **Mes** (`today2`),
+  **Otros** (`otros`) y **Sobres** no navegan: siempre muestran el mes actual
+  (`currentMonthKey()`); lo reflejan en el header junto a "Gastos", sin borrar
+  el mes compartido de las otras pestañas. El piso de datos es junio 2026.
+- **Barra de pestañas**: las 7 pestañas — **Mes** (`today2`), **Sobres**
+  (`sobres`), **Comida** (`comida`), **Extras** (`extras`), **Super**
+  (`super`), **Viajes** (`viajes`) y **Otros** (`otros`) — viven en una fila
+  inferior horizontalmente scrolleable (icono + etiqueta, ancho mínimo, activa
+  centrada con `scrollIntoView`). Calendario ya no es pestaña: su tarjeta se
+  monta al final de Otros. Categorías, Recibos y Ahorros tampoco son pestañas
+  separadas: la tabla de categorías está en Otros, Recibos/Ahorros en Sobres
+  (las cards compactas de estado también se movieron a Sobres).
 - **Mes a mes**: `delta = (actual − anterior) / anterior`, redondeado a un
   porcentaje entero; se muestra en el total y por categoría. Rojo cuando el
   gasto subió, verde cuando bajó. Null cuando el mes anterior no tiene datos.
 
-## 13. Categorías y Calendario (tarjetas dentro de Mes)
+## 13. Presupuesto, Otros y Calendario
 
-- La antigua card **Porcentajes** del Calendario ahora es la tarjeta
-  **Categorías** en `today2.js`, ubicada después del hero Consumo y antes de la
-  tabla **Gastos por categoría**. Usa `monthDistributionBreakdown(raw, month)`
+- La única card de `today2.js` es **Presupuesto** (reemplazó las cards
+  Consumo y Categorías en Mes). Usa `monthDistributionBreakdown(raw, month)`
   (desglose por Super, Comida, Viajes, Extras, Recibos y Ahorros; aplica la
-  regla de Ahorros) y `budgetDistribution(calculos)` (total y mapa `topes`). Se
-  muestran 7 columnas en orden Super, Comida, Viajes, Extras, Recibos, Ahorros
-  y Restante; cada una lleva el valor consumido arriba en escala de miles
-  (`fmtK`), una barra de 7px y el nombre abajo, sin porcentaje inferior (no hay
-  `.dist-pct`). El relleno de la barra es `consumo / tope` de la categoría
-  (máximo 100%; sin tope, 0) y su color usa `budgetTone(value, tope)` — verde
-  ≤60%, amarillo ≤80%, rojo >80% —; sin tope la barra queda neutra/vacía.
-  `Restante = max(0, presupuestoTotal − gastoTotal)` y su barra se llena con
-  `restante / presupuestoTotal` (mes sin filas → 100%); su tono usa
-  `budgetTone(gastoTotal, presupuestoTotal)`. Si
-  `gastoTotal > presupuestoTotal`, el denominador global es el gasto total y
-  Restante queda en 0%; si no, el denominador es el presupuesto total. `title`
-  y `aria-label` llevan el monto exacto, el % del total y el % del tope. No hay
-  leyenda separada.
+  regla de Ahorros) y `budgetDistribution(calculos)` (total 1,250 y mapa
+  `topes`). `budgetCardItems(breakdown, budget)` arma las 7 columnas:
+  - 7 columnas de igual ancho (1/7) en orden alfabético Ahorros, Comida,
+    Extras, Recibos, Super, Viajes y Restante (Restante al final).
+  - Arriba **disponible = Tope − gastado** en miles (`fmtSignedThousands`):
+    positivo o cero con `+`/`0`, negativo con `-` en rojo. Sin tope queda
+    `null` (`—`). Ej.: Ahorros 440−440 = `0`; Comida 100−81 = `+19`;
+    Recibos 125−133 = `-8`.
+  - Los campos `spentK`, `topeK` y `disponibleK` usan **redondeo al millar
+    más cercano** para que los números visibles de cada columna cuadren.
+  - Barra de 7 px llena en proporción a gastado/tope (track neutro) con
+    `budgetTone(gastado, tope)` — verde ≤60%, amarillo ≤80%, rojo >80% —;
+    **Ahorros** gris/neutro.
+  - Debajo: nombre en negrita (600) + `gastado/tope` en miles a 10 px
+    (`81/100`).
+  - **Restante** = suma de sobrantes positivos por categoría + Queda (145):
+    cada categoría cuenta como máximo su Tope, así que un **excedente no
+    reduce el Restante** (queda visible solo en su columna en rojo). Con los
+    datos reales da `+340` (`145 + 19 + 63 + 70 + 43`), barra con el gasto
+    dentro de topes (`910/1250`) y `budgetTone(gastadoConTope, total)`; abajo
+    `usado/total`; tampoco usa `∞`.
+  - `title` y `aria-label` llevan el monto exacto, el disponible, el % del
+    tope y el tono.
+- La pestaña **Otros** (`public/js/views/otros.js`, `#otros`) agrupa al
+  inicio **Semanal**, luego **Gastos por categoría** y al final **Calendario**,
+  siempre sobre el mes actual y sin sección colapsable.
 - La tarjeta **Calendario** ya no es una pestaña: `public/js/views/calendar.js`
-  exporta `mountCalendar(root, raw, month)`, que la inserta al final de Mes
-  (después de Recibos y Ahorros) y arma sus filtros, grid y tabla. Siempre usa
+  exporta `mountCalendar(root, raw, month)`, que la inserta al final de Otros
+  y arma sus filtros, grid y tabla. Siempre usa
   el mes actual (`currentMonthKey()`), sin `monthNav`, `monthNavigator` ni
   `bindMonthNav`; `isCurrent` es siempre `true` y la quincena actual queda
   abierta por defecto. Se eliminó la antigua tarjeta **Sobres** duplicada
@@ -324,6 +336,9 @@ Un sobre por categoría; los montos se editan en Ajustes.
 - La pestaña **Sobres** (`#sobres`, `views/sobres.js`) reemplaza las antiguas
   pestañas Recibos y Ahorros. Siempre trabaja con el mes actual
   (`currentMonthKey()`), sin `monthNav` ni navegación de mes.
+- Al final muestra las dos **cards compactas de estado** movidas de Mes
+  (`paymentsStatusHtml` → `statCardHtml`): Recibos (pagados/atrasados) y
+  Ahorros (mensual/acumulado), después de las cards detalladas.
 - `FIXED_BILLS` (`lib/config.js`) clasifica cada servicio con `kind`:
   - `variable`: AYA, CNFL y ESPH (ESPH ↔ `SINPE` en el sheet).
   - `fijo`: Kolbi, Telecable e IPTV.
@@ -429,47 +444,45 @@ Un sobre por categoría; los montos se editan en Ajustes.
   la barra completa va en rojo. Ahorros también se dibuja como barra porque
   se paga completo el día 1.
 
-## 18. Mes (resumen de consumo y pagos)
+## 18. Mes y Otros (resumen de consumo y pagos)
 
-Pestaña principal Mes (`#today2`).
+### Mes (`#today2`)
 
-- **Consumo (hero)**: gastado = Super + Comida + Viajes + Extras del mes;
-  presupuesto = suma de los Topes de esas cuatro categorías
-  (`calculos.semaforo`); restante = presupuesto − gastado. El encabezado
-  muestra `Consumo` y el hint `Restante`; sobre la barra, la fila muestra el
-  mes (`Diciembre 2026`), `gastado/presupuesto` en miles y el restante con
-  signo negativo (`−323`); si el gasto supera el presupuesto, el delta va en
-  positivo y rojo (`+5`). La barra usa verde ≤60%, amarillo ≤80%, rojo >80%.
-  Debajo queda la variación vs el mes anterior: (consumo actual − anterior) ÷
-  anterior. Los chips solo muestran excepciones (categorías excedidas,
-  recibos o ahorros atrasados), nunca “Todo al día”.
-- **Categorías**: card de 7 columnas (barras semáforo) descrita en §13,
-  ubicada después de Consumo y antes de Gastos por categoría.
-- **Gastos por categoría**: es la tabla de 4 meses descrita en §20; siempre
-  usa `currentMonthKey()` (mes actual + 3 anteriores) y no tiene navegador de
-  mes.
-- **Recibos**: card de columnas (un servicio por columna, ordenadas por monto
-  desc y luego etiqueta A-Z) con monto, barra de estado de 7px y nombre (+
-  persona si se conoce). Monto = pago real del mes; si no está pagado,
-  promedio de los últimos 3 pagos anteriores (`billAverage` hasta el mes
-  anterior) y, sin historial, el monto esperado del sheet (`billExpected`).
-  `billCheck` define el estado: pagado, pendiente (hoy ≤ `dia + 3`) o
-  atrasado (hoy > `dia + 3`); además, un pago real mayor a la referencia se
-  marca `over`. La barra usa verde pagado, amarillo pendiente/atrasado y rojo
-  sobre la referencia. El hint superior es pagados / total.
-- **Ahorros**: card de columnas por grupo (Carro, ASEIBM, Marchamo Andrés,
-  Marchamo Doris, Aguinaldo Mari, Aguinaldo Marvin; ordenadas por monto desc
-  y luego etiqueta A-Z). Monto = pago mensual del sheet (`savingsTarget` ÷
-  12); el agrupado usa `billCheck` para el estado: pagado, pendiente o
-  atrasado. El hint superior es mensual / acumulado, con acumulado =
-  mensual × mes del ciclo (`savingsCycle`, diciembre = 1 … noviembre = 12).
-  La barra usa gris pendiente, verde pagado y amarillo atrasado.
-- **Calendario**: card montada al final de Mes por `mountCalendar(root, raw,
-  month)` (ver §13), siempre sobre el mes actual.
-- Orden de cards en Mes: **Consumo**, **Categorías**, **Gastos por categoría**,
-  **Recibos**, **Ahorros** y **Calendario**.
+- **Presupuesto**: única card de Mes; reemplaza las antiguas cards Consumo y
+  Categorías. Usa `monthDistributionBreakdown(raw, month)` +
+  `budgetDistribution(calculos)` (total 1,250 = suma de todos los topes) +
+  `budgetCardItems`. Encabezado `Presupuesto` con hint `Total 1,250` como
+  referencia del tope del mes. 7 columnas iguales (1/7) en orden alfabético:
+  Ahorros, Comida, Extras, Recibos, Super, Viajes y Restante; **disponible**
+  (tope − gastado) arriba con signo y `fmtSignedThousands` (+19, 0, -8;
+  negativo en rojo), barra de 7 px llena en proporción a gastado/tope con
+  `budgetTone` (verde ≤60%, amarillo ≤80%, rojo >80%; Ahorros gris/neutro) y
+  abajo nombre en negrita (600) + `gastado/tope` a 10 px. Redondeo al millar
+  más cercano para que cada columna cuadre. **Restante** = Queda 145 +
+  sobrantes positivos de cada categoría (los excedentes no restan), barra con
+  el gasto limitado a topes (`910/1250`) y tono global; abajo `usado/total`;
+  no usa `∞`. Solo lectura.
+- **Recibos/Ahorros**: las cards compactas de estado se movieron al tab
+  **Sobres** (después de Recibos/Ahorros detallados, tal cual estaban). Sus
+  cálculos viven en `sobres.js` (`paymentsStatusHtml`, §14–15): Recibos con
+  `billCheck` + `billAverage`/`billExpected` y Ahorros por grupo con
+  `savingsTarget` ÷ 12 y `savingsCycle`.
 - Los cálculos viven acá, no en una tarjeta “Cómo se calcula” dentro de la
   UI.
+
+### Otros (`#otros`)
+
+- **Semanal** (antes Días): primera card; compacta de solo lectura con los
+  días 01–31 agrupados por semana (lun–dom) en filas de 7. Reutiliza
+  `monthDayTotals(raw, month, CONSUMABLE_CATEGORIES)` y los niveles de
+  `calendarGrid` (sin gasto apagada, ≤10,000 verde, 10,001–30,000 amarillo,
+  >30,000 rojo); Recibos y Ahorros no pintan el día. No filtra transacciones.
+- **Gastos por categoría**: la tabla de 4 meses descrita en §20; siempre usa
+  `currentMonthKey()` (mes actual + 3 anteriores) y no tiene navegador de mes.
+- **Calendario**: card montada por `mountCalendar(container, raw, month)` (ver
+  §13), siempre sobre el mes actual.
+- Orden de cards en Otros: **Semanal**, **Gastos por categoría** y
+  **Calendario**. No hay sección colapsable “Más”.
 
 ## 19. Datos de prueba (cliente)
 
@@ -495,9 +508,9 @@ Pestaña principal Mes (`#today2`).
 
 ## 20. Mes: Gastos por categoría (4 meses)
 
-- La tabla **Gastos por categoría** vive en `public/js/views/today2.js`
+- La tabla **Gastos por categoría** vive en `public/js/views/otros.js`
   (constantes y lógica movidas de la ex `views/categories.js`, eliminada) y
-  se muestra en la pestaña **Mes**. Usa `currentMonthKey()` y los últimos
+  se muestra en la pestaña **Otros**. Usa `currentMonthKey()` y los últimos
   4 meses (actual + 3 anteriores, del más nuevo al más viejo), sin navegador
   de mes.
 - Tabla sin columna de total, filas **Ahorros, Recibos, Super, Viajes,
@@ -509,11 +522,13 @@ Pestaña principal Mes (`#today2`).
   rojo. Sin negrita en los valores excedidos ni en Restante. Sin Tope, el
   valor queda en color de texto normal. El tooltip lleva el monto exacto, el
   porcentaje y si se excedió.
-- **Restante** = suma de las categorías + Ahorros − presupuesto total, por
-  mes, con signo (negativo si sobra presupuesto, positivo si se pasó);
-  positivo va en rojo sin negrita. `presupuestoTotal` es la suma de Topes del
-  sheet (1,250k con los datos actuales) y el gasto sale de
-  `monthSpend(rows, month, CATEGORY_FLOW_ORDER)`.
+- **Restante** = suma de las categorías + Ahorros con cada categoría
+  **limitada a su Tope** − presupuesto total, por mes, con signo (negativo si
+  sobra presupuesto, positivo si se pasó); positivo va en rojo sin negrita.
+  Los excedentes de una categoría no cuentan para el Restante.
+  `presupuestoTotal` es la suma de Topes del sheet (1,250k con los datos
+  actuales) y el gasto sale de `monthSpend(rows, month, [categoria])` por
+  categoría de `CATEGORY_FLOW_ORDER`.
 - Los montos se muestran en miles: `fmtK` para los totales y `signedK` para
   Restante (-443, +12, 0).
 
