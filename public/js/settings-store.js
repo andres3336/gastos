@@ -34,7 +34,12 @@ export function loadSettings() {
       ...d,
       ...parsed,
       envelopes: { ...d.envelopes, ...(parsed.envelopes || {}) },
-      sources: { ...d.sources, ...(parsed.sources || {}) },
+      sources: {
+        ...d.sources,
+        ...Object.fromEntries(
+          Object.entries(parsed.sources || {}).filter(([, value]) => typeof value === 'string' && value),
+        ),
+      },
     };
   } catch {
     return d;

@@ -58,9 +58,13 @@ La app estática se publica en:
 
 **https://andres3336.github.io/gastos/**
 
-En Pages no hay servidor Bun: las URLs de los sheets se pegan una vez en
-**Ajustes** y quedan guardadas en `localStorage` de ese dispositivo. La app
-las lee directo desde Google Sheets (CORS habilitado).
+En Pages no hay servidor Bun. El build de Pages embebe las URLs de los
+sheets desde **GitHub Actions Secrets**, así que no hay que configurarlas en
+cada dispositivo. Como el sitio es público, esas URLs quedan visibles en el
+bundle de Pages para quien las inspeccione.
+
+En local las URLs se cambian con `.env` o desde **Ajustes**. En Pages se leen
+directo desde Google Sheets (CORS habilitado).
 
 Workflow: `.github/workflows/pages.yml`; build local:
 
