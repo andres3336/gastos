@@ -1,15 +1,12 @@
 /**
- * Categorías: one tab for the four consumable categories.
+ * Categorías: view for the four consumable category hashes.
  *
- * - Title line carries the category select and the shared month select
- *   (`‹ [Super ▾] · [Dic 2026 ▾] ›`).
- * - Donut card: budget composition (100% = tope).
- *     · Super: Compras + Restante.
+ * - Sticky legend: category composition (100% = tope).
+ *     · Super: comercio + Restante.
  *     · Comida / Viajes / Extras: every RAW person + Restante.
- *     · Over budget: full ring of spend, legend shows "Excedente +X" in red.
- * - Transacciones: same quincena-collapsible block for every category.
- *     · Super keeps the invoice table and colored group icons/legend.
- *     · Other categories use colored person icons (from the donut palette).
+ *     · Over budget: legend shows "Excedente +X" in red.
+ * - Balance: compact 100% stacked bar.
+ * - Semanal: compact weekly stacked bars.
  */
 
 import { fmtK, fmtCRC, esc } from '../format.js';
@@ -22,9 +19,6 @@ import {
 import {
   emptyState,
   cardHead,
-  currentQuincena,
-  quincenaOpenState,
-  sortQuincenas,
   stackedBarHtml,
 } from '../ui.js';
 import {
@@ -34,23 +28,12 @@ import {
   weeklyStackedSeries,
   topGroupsWithOthers,
   paliGroupBreakdown,
-  paliReceipts,
   humanizeText,
-  fmtDateTimeLabel,
-  groupByQuincena,
 } from '../../lib/calc.js';
 import { PERSONA_LABELS } from '../../lib/config.js';
 
 const CATEGORY_KEYS = ['Super', 'Comida', 'Viajes', 'Extras'];
 const CATEGORY_SLUGS = { Super: 'super', Comida: 'comida', Viajes: 'viajes', Extras: 'extras' };
-
-/** Active legend filter for the Transacciones table (single selection). */
-let activeFilter = null;
-
-/** Raw persona key used by rawPersonBreakdown (trimmed, blank -> "?"). */
-function personKey(persona) {
-  return String(persona || '').trim() || '?';
-}
 
 function resolveCategory(value) {
   const wanted = String(value || '').trim().toLowerCase();
@@ -64,11 +47,6 @@ function personLabel(persona) {
   return PERSONA_LABELS[raw] || humanizeText(raw) || '?';
 }
 
-/** "Casa - Multi Escazu" -> "Casa → Multi Escazu" (rutas legibles). */
-function routeLabel(descripcion) {
-  return humanizeText(String(descripcion || '')).replace(/ - /g, ' → ');
-}
-
 /** "21%" / "<1%" (— when there is no total). */
 function shareLabel(part, whole) {
   if (!whole) return '—';
@@ -77,15 +55,7 @@ function shareLabel(part, whole) {
   return `${Math.round(pct)}%`;
 }
 
-function articlesLabel(count) {
-  return `${count} ${count === 1 ? 'artículo' : 'artículos'}`;
-}
-
-function receiptTotal(receipt) {
-  return receipt.items.reduce((sum, item) => sum + (item.monto || 0), 0);
-}
-
-export function render(root, state, ctx) {
+export function render(root, state) {
   const data = state.data;
   if (!data) {
     root.innerHTML = emptyState();
@@ -93,8 +63,6 @@ export function render(root, state, ctx) {
   }
 
   const category = resolveCategory(state.category);
-  if (activeFilter && activeFilter.category !== category) activeFilter = null;
-  const filter = activeFilter ? activeFilter.key : null;
   const raw = data.raw || [];
   const pali = data.pali || [];
   const month = currentMonthKey();
@@ -111,16 +79,12 @@ export function render(root, state, ctx) {
     const key = String(grupo || '').trim() || '?';
     return topGroupKeys.has(key) ? key : 'Otros';
   };
-  let rows = category === 'Super' ? [] : monthRows(raw, month, null, [category]);
-  const filterLabel = filter
-    ? (category === 'Super' ? humanizeText(String(filter).trim() || '?') : personLabel(filter))
-    : null;
-
+  const rows = category === 'Super' ? [] : monthRows(raw, month, null, [category]);
   const donut = categoryDonut(raw, data.calculos, month, category, { groups });
 
   const html = [];
   html.push(`<div class="cat-sticky-bar">
-    ${legendHtml(donut, category, filter)}
+    ${legendHtml(donut, category)}
   </div>`);
   const weekly = category === 'Super'
     ? weeklyStackedSeries(
@@ -136,23 +100,11 @@ export function render(root, state, ctx) {
   html.push('<div class="cat-tip" hidden></div>');
 
   root.innerHTML = html.join('');
-  root.querySelectorAll('.cat-legend-item[data-filter]').forEach((item) => {
-    item.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const key = item.dataset.filter;
-      if (activeFilter && activeFilter.category === category && activeFilter.key === key) {
-        activeFilter = null;
-      } else {
-        activeFilter = { category, key };
-      }
-      render(root, state, ctx);
-    });
-  });
   bindTips(root);
 }
 
-/** Sticky legend under the header (single legend for donut + rows). */
-function legendHtml(donut, category, filter) {
+/** Sticky legend under the header (single legend for the two cards). */
+function legendHtml(donut, category) {
   const items = [];
   for (const slice of donut.slices) {
     const label = category === 'Super' || slice.kind === 'restante'
@@ -170,12 +122,7 @@ function legendHtml(donut, category, filter) {
     } else {
       marker = `<span class="group-icon" aria-hidden="true" style="color:${color}">${personIconSvg(slice.key)}</span>`;
     }
-    if (slice.kind === 'spend') {
-      const active = filter === slice.key;
-      items.push(`<li class="cat-legend-item${active ? ' is-active' : ''}" data-tip="${esc(tip)}" data-filter="${esc(slice.key)}" role="button" aria-pressed="${active ? 'true' : 'false'}">${marker}<span>${esc(label)}</span></li>`);
-    } else {
-      items.push(`<li class="cat-legend-item" data-tip="${esc(tip)}">${marker}<span>${esc(label)}</span></li>`);
-    }
+    items.push(`<li class="cat-legend-item" data-tip="${esc(tip)}">${marker}<span>${esc(label)}</span></li>`);
   }
   if (donut.over && donut.excedente > 0) {
     items.push(`<li class="cat-legend-item is-over">
@@ -187,7 +134,7 @@ function legendHtml(donut, category, filter) {
   return `<ul class="cat-legend">${items.join('')}</ul>`;
 }
 
-/** Hover/click tooltip shared by donut slices, legend items and chart bars. */
+/** Hover/click tooltip shared by balance segments and weekly bars. */
 function bindTips(root) {
   const tip = root.querySelector('.cat-tip');
   if (!tip) return;
@@ -216,7 +163,6 @@ function bindTips(root) {
     el.addEventListener('mouseleave', () => { if (!pinned) tip.hidden = true; });
     el.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (el.hasAttribute('data-filter')) return;
       if (pinned === el) {
         clearPinned();
         tip.hidden = true;
@@ -338,97 +284,4 @@ function donutCardHtml(donut, category) {
       emptyLabel: 'Sin consumo este mes.',
     })}
   </section>`;
-}
-
-/** Super transactions: invoices by quincena with colored group icons. */
-function superTransactionsHtml(receipts, resolveGroup, filterLabel = null) {
-  const head = cardHead('Transacciones', { hint: `Cantidad ${receipts.length}` });
-  if (!receipts.length) {
-    const empty = filterLabel
-      ? `Sin transacciones de ${filterLabel} este mes.`
-      : 'Sin transacciones este mes.';
-    return `<section class="card invoices-card">${head}<p class="note">${esc(empty)}</p></section>`;
-  }
-  const qOpen = quincenaOpenState(true);
-  const qGroups = sortQuincenas(groupByQuincena(receipts), currentQuincena());
-  return `<section class="card invoices-card">
-    ${head}
-    ${qGroups.map((group) => {
-      const groupTotal = group.rows.reduce((sum, receipt) => sum + receiptTotal(receipt), 0);
-      return `<details class="collapse-group"${qOpen[group.n] ? ' open' : ''}>
-        <summary><span>${group.label}</span><strong>${fmtCRC(groupTotal)}</strong></summary>
-        ${group.rows.length
-          ? group.rows.map((receipt) => invoiceHtml(receipt, resolveGroup)).join('')
-          : '<p class="note">Sin transacciones en esta quincena.</p>'}
-      </details>`;
-    }).join('')}
-  </section>`;
-}
-
-function invoiceHtml(receipt, resolveGroup) {
-  const [datePart, timePart = ''] = fmtDateTimeLabel(receipt.fecha).split(' · ');
-  return `<div class="invoice">
-    <div class="invoice-head">
-      <span class="inv-when"><span class="ct-d">${esc(datePart)}</span><span class="ct-t">${esc(timePart)}</span></span>
-      <span class="inv-count">${articlesLabel(receipt.items.length)}</span>
-      <strong>${fmtCRC(receiptTotal(receipt))}</strong>
-    </div>
-    <table class="invoice-table">
-      <tbody>
-        ${receipt.items.map((item) => {
-          const bucket = resolveGroup(item.grupo);
-          const label = humanizeText(bucket);
-          return `<tr>
-            <td class="inv-group" title="${esc(label)}" aria-label="${esc(label)}"><span class="group-icon" aria-hidden="true" style="color:${groupColor(bucket)}">${groupIconSvg(bucket)}</span></td>
-            <td class="inv-desc">${esc(humanizeText(item.descripcion))}</td>
-            <td class="num">${fmtCRC(item.monto)}</td>
-          </tr>`;
-        }).join('')}
-      </tbody>
-    </table>
-  </div>`;
-}
-
-/** Comida / Viajes / Extras transactions: colored person icons. */
-function rowsTransactionsHtml(rows, category, filterLabel = null) {
-  const head = cardHead('Transacciones', { hint: `Cantidad ${rows.length}` });
-  if (!rows.length) {
-    const empty = filterLabel
-      ? `Sin transacciones de ${filterLabel} este mes.`
-      : 'Sin transacciones este mes.';
-    return `<section class="card">${head}<p class="note">${esc(empty)}</p></section>`;
-  }
-  const qOpen = quincenaOpenState(true);
-  const groups = sortQuincenas(groupByQuincena(rows), currentQuincena());
-  return `<section class="card">
-    ${head}
-    ${groups.map((group) => {
-      const total = group.rows.reduce((sum, r) => sum + (r.monto || 0), 0);
-      return `<details class="collapse-group"${qOpen[group.n] ? ' open' : ''}>
-        <summary><span>${group.label}</span><strong>${fmtCRC(total)}</strong></summary>
-        ${group.rows.length
-          ? rowsTable(group.rows, category)
-          : '<p class="note">Sin transacciones en esta quincena.</p>'}
-      </details>`;
-    }).join('')}
-  </section>`;
-}
-
-/** Table rows: colored person icon · fecha/hora · main + subline · monto. */
-function rowsTable(rows, category) {
-  return `<table class="cal-table"><tbody>${rows.map((r) => {
-    const [datePart, timePart = ''] = fmtDateTimeLabel(r.fecha).split(' · ');
-    const main = category === 'Viajes'
-      ? (routeLabel(r.descripcion) || '—')
-      : (humanizeText(r.comercio) || '—');
-    const sub = category === 'Viajes'
-      ? [personLabel(r.persona), humanizeText(r.comercio)].filter(Boolean).join(' · ')
-      : [personLabel(r.persona), humanizeText(r.descripcion)].filter(Boolean).join(' · ');
-    return `<tr>
-      <td class="ct-icon"><span class="cat-icon" style="color:${personColor(r.persona)}">${personIconSvg(r.persona)}</span></td>
-      <td class="ct-fecha"><span class="ct-d">${esc(datePart)}</span><span class="ct-t">${esc(timePart)}</span></td>
-      <td class="ct-detalle"><span class="trip-route" title="${esc(main)}">${esc(main)}</span><span class="trip-sub" title="${esc(sub)}">${esc(sub)}</span></td>
-      <td class="ct-monto">${fmtCRC(r.monto)}</td>
-    </tr>`;
-  }).join('')}</tbody></table>`;
 }
