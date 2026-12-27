@@ -55,6 +55,17 @@ export function fmtRestanteK(diff) {
   return k > 0 ? `-${k}` : '0';
 }
 
+/**
+ * Signed amount already expressed in thousands: "+19" when there is room
+ * left, "0" when exactly at the limit, "-8" when over budget.
+ */
+export function fmtSignedThousands(k) {
+  if (k === null || k === undefined || Number.isNaN(Number(k))) return '—';
+  const value = Math.round(Number(k));
+  if (value === 0) return '0';
+  return `${value > 0 ? '+' : '-'}${Math.abs(value)}`;
+}
+
 /** Percentage of part over total, clamped to 100. */
 export function pctOf(part, total) {
   if (!total) return 0;

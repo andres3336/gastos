@@ -54,10 +54,12 @@ import {
   monthDistributionBreakdown,
   groupByQuincena,
   budgetDistribution,
+  budgetCardItems,
   balanceCategories,
   monthDayTotals,
   calendarGrid,
 } from '../lib/calc.js';
+import { fmtSignedThousands } from '../public/js/format.js';
 
 const row = (categoria, fecha, monto, extra = {}) => ({
   categoria,
@@ -788,6 +790,110 @@ describe('comparisons and breakdowns', () => {
     const out = balanceCategories({ semaforo: [] }, rows, '2026-12');
     expect(out[0]).toEqual({ categoria: 'Super', gastado: 3000, presupuesto: 0 });
     expect(out).toHaveLength(6);
+  });
+});
+
+describe('budgetCardItems', () => {
+  const calculos = {
+    semaforo: [
+      { categoria: 'Ahorros', tope: 440000 },
+      { categoria: 'Recibos', tope: 125000 },
+      { categoria: 'Extras', tope: 100000 },
+      { categoria: 'Comida', tope: 100000 },
+      { categoria: 'Super', tope: 230000 },
+      { categoria: 'Viajes', tope: 110000 },
+      { categoria: 'Queda', tope: 145000 },
+    ],
+  };
+  const breakdown = {
+    Super: 119000,
+    Comida: 82000,
+    Viajes: 50000,
+    Extras: 120000,
+    recibos: 60000,
+    ahorros: 440000,
+    total: 871000,
+  };
+
+  test('centers each column on disponible (tope − gastado), signed', () => {
+    const items = budgetCardItems(breakdown, budgetDistribution(calculos));
+    expect(items.map((item) => item.label)).toEqual([
+      'Ahorros', 'Comida', 'Extras', 'Recibos', 'Super', 'Viajes', 'Restante',
+    ]);
+    const byLabel = Object.fromEntries(items.map((item) => [item.label, item]));
+    expect(byLabel.Ahorros.disponible).toBe(0);
+    expect(byLabel.Ahorros.tone).toBeNull();
+    expect(byLabel.Ahorros.fill).toBe(100);
+    expect(byLabel.Comida.disponible).toBe(18000);
+    expect(byLabel.Comida.tone).toBe('red');
+    expect(byLabel.Comida.fill).toBe(82);
+    expect(byLabel.Extras.disponible).toBe(-20000);
+    expect(byLabel.Extras.tone).toBe('red');
+    expect(byLabel.Extras.fill).toBe(100);
+  });
+
+  test('Restante is the column-wise sum of every category row', () => {
+    const items = budgetCardItems(breakdown, budgetDistribution(calculos));
+    const rest = items.find((item) => item.rest);
+    const rows = items.filter((item) => !item.rest);
+    const sumSpent = rows.reduce((sum, item) => sum + item.spent, 0);
+    const sumTope = rows.reduce((sum, item) => sum + item.tope, 0);
+    expect(rest.spent).toBe(sumSpent);
+    expect(rest.tope).toBe(sumTope);
+    expect(rest.spent).toBe(871000);
+    expect(rest.tope).toBe(1105000);
+    expect(rest.disponible).toBe(1105000 - 871000);
+    expect(rest.fill).toBeCloseTo((871000 / 1105000) * 100, 6);
+    expect(rest.tone).toBe('yellow');
+  });
+
+  test('nearest-thousand display values add up per column and in Restante', () => {
+    const realBreakdown = {
+      Super: 160102,
+      Comida: 81344,
+      Viajes: 66663,
+      Extras: 37440,
+      recibos: 132919,
+      ahorros: 439999,
+      total: 918467,
+    };
+    const items = budgetCardItems(realBreakdown, budgetDistribution(calculos));
+    const byLabel = Object.fromEntries(items.map((item) => [item.label, item]));
+    expect(byLabel.Ahorros.disponibleK).toBe(0);
+    expect([byLabel.Comida.spentK, byLabel.Comida.topeK, byLabel.Comida.disponibleK])
+      .toEqual([81, 100, 19]);
+    expect([byLabel.Recibos.spentK, byLabel.Recibos.topeK, byLabel.Recibos.disponibleK])
+      .toEqual([133, 125, -8]);
+    expect([byLabel.Super.spentK, byLabel.Super.disponibleK]).toEqual([160, 70]);
+    expect([byLabel.Viajes.spentK, byLabel.Viajes.disponibleK]).toEqual([67, 43]);
+    expect([byLabel.Extras.spentK, byLabel.Extras.disponibleK]).toEqual([37, 63]);
+    const rest = byLabel.Restante;
+    const rows = items.filter((item) => !item.rest);
+    const sumSpentK = rows.reduce((sum, item) => sum + item.spentK, 0);
+    const sumTopeK = rows.reduce((sum, item) => sum + item.topeK, 0);
+    const sumDisponibleK = rows.reduce((sum, item) => sum + item.disponibleK, 0);
+    expect(rest.spentK).toBe(sumSpentK);
+    expect(rest.topeK).toBe(sumTopeK);
+    expect(rest.disponibleK).toBe(sumDisponibleK);
+    expect([rest.spentK, rest.topeK, rest.disponibleK]).toEqual([918, 1105, 187]);
+  });
+
+  test('no tope yields null disponible and no tone/fill', () => {
+    const items = budgetCardItems(breakdown, budgetDistribution({ semaforo: [] }));
+    const comida = items.find((item) => item.label === 'Comida');
+    expect(comida.disponible).toBeNull();
+    expect(comida.disponibleK).toBeNull();
+    expect(comida.tone).toBeNull();
+    expect(comida.fill).toBe(0);
+  });
+});
+
+describe('fmtSignedThousands', () => {
+  test('formats signed thousands', () => {
+    expect(fmtSignedThousands(19)).toBe('+19');
+    expect(fmtSignedThousands(0)).toBe('0');
+    expect(fmtSignedThousands(-8)).toBe('-8');
+    expect(fmtSignedThousands(null)).toBe('—');
   });
 });
 
