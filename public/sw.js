@@ -10,7 +10,7 @@
  *
  * Bump VERSION when the shell changes to force a cache refresh.
  */
-const VERSION = 'gastos-v142';
+const VERSION = 'gastos-v228';
 const CACHE = `gastos-${VERSION}`;
 
 const SHELL = [
@@ -28,12 +28,11 @@ const SHELL = [
   '/js/ui.js',
   '/js/fake-data.js',
   '/js/views/today2.js',
-  '/js/views/calendar.js',
+  '/js/views/categorias.js',
   '/js/views/superview.js',
   '/js/views/comida.js',
   '/js/views/viajes.js',
   '/js/views/extras.js',
-  '/js/views/sobres.js',
   '/js/views/settings.js',
   '/js/vendor/chart.umd.js',
   '/lib/config.js',

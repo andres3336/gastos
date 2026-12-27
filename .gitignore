@@ -10,3 +10,6 @@ node_modules/
 # Logs and OS cruft
 *.log
 .DS_Store
+
+# Local working prompts
+/prompt.md
