@@ -34,7 +34,7 @@ para sostener 7 pestañas en móvil sin ocultar ninguna.
 
 ## Pantallas
 
-### 1. Mes (`#today2`)
+### 1. Mes (`#mes`)
 - **Sin navegación de mes**: Mes siempre muestra el mes actual. El mes
   seleccionado se muestra en el header, junto a "Gastos" (estado compartido
   con Super, Comida, Viajes y Extras); visitar Mes no borra la selección de
@@ -470,10 +470,12 @@ afectadas, o documentar una excepción explícita con su justificación.
 
 ## Interacciones
 
-- Las pestañas inferiores cambian de vista por hash de URL (`#today2`,
-  `#super`, `#comida`, `#viajes`, `#extras`, `#sobres`, `#otros`).
-  `#calendar`, `#categories`, `#recibos` y `#ahorros` ya no existen.
-- El engranaje del header abre Ajustes (`#settings`).
+- Las vistas cambian por hash de URL. Mes usa `#mes` (`#today2` queda alias)
+  y las categorías siguen disponibles por hash (`#super`, `#comida`,
+  `#viajes`, `#extras`); no hay tabs inferiores ni hashes `#sobres`,
+  `#otros`, `#calendar`, `#categories`, `#recibos` ni `#ahorros`.
+- El header tiene Mes, tema y Ajustes (`#settings`); “Gastos Dic 2026” navega
+  a Mes.
 - Al abrir la URL o recargar el navegador se re-traen los sheets
   automáticamente.
 - Guardar en Ajustes re-renderiza las vistas afectadas al instante; guardar
