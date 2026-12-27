@@ -226,87 +226,44 @@
   text-align: right;
 }
 
-/* Categorías: each category is a card containing its detail table. */
-.mes2-categories-card {
-  gap: 10px;
+/* Categorías: same 23% category column + 4 equal data columns. */
+.mes2-categories-table thead th:first-child {
+  width: 23%;
 }
 
-.cat-section-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.mes2-categories-table thead th:not(:first-child) {
+  width: 19.25%;
 }
 
-.cat-section-card {
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-}
-
-.cat-section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.cat-section-meta {
-  color: var(--muted);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
+.mes2-categories-table tbody th.mes2-cat-group {
+  vertical-align: top;
   white-space: nowrap;
+  border-bottom: 1px solid var(--border);
 }
 
-.cat-section-card.is-over .cat-section-meta {
-  color: var(--red);
+.mes2-cat-group-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
-.cat-section-table {
-  font-size: 11px;
-}
-
-.cat-section-table th,
-.cat-section-table td {
-  padding: 5px 2px;
-}
-
-.cat-section-table thead th {
-  background: var(--card);
-}
-
-.cat-section-table thead th:first-child {
-  width: 40%;
-}
-
-.cat-section-table thead th:not(:first-child) {
-  width: 20%;
-}
-
-.cat-section-table tbody th {
-  font-size: 11px;
-}
-
-.cat-section-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.cat-section-detail {
+.mes2-cat-detail {
   color: var(--text);
   font-size: 11px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: right;
 }
 
-.cat-section-detail .stack-dot {
+.mes2-cat-detail .stack-dot {
   display: inline-block;
   margin-right: 5px;
   vertical-align: 0;
 }
 
-.cat-section-table tbody tr.is-rest-row td {
+.mes2-categories-table tbody tr.is-rest-row td {
   background: var(--card-2);
   color: var(--muted);
 }

@@ -71,7 +71,7 @@ export function render(root, state) {
   root.innerHTML = [
     budgetCardHtml(raw, month, breakdown, budget),
     sobresCardHtml(raw, data.calculos, month),
-    categoriesCardsHtml(raw, data.calculos, month),
+    categoriesBalanceTableHtml(raw, data.calculos, month),
     transactionsCardHtml(raw, month),
   ].join('');
   bindTransactionFilters(root, raw, month);
@@ -406,8 +406,8 @@ function bindTransactionFilters(root, raw, month) {
 
 const CATEGORY_BALANCE_ORDER = ['Comida', 'Extras', 'Super', 'Viajes'];
 
-/** Combined Categories card: one block per category, mini-cards per detail. */
-function categoriesCardsHtml(raw, calculos, month) {
+/** Combined Categories table: one group per category, one row per detail. */
+function categoriesBalanceTableHtml(raw, calculos, month) {
   const groups = CATEGORY_BALANCE_ORDER.map((category) => {
     let donut;
     if (category === 'Super') {
@@ -456,53 +456,50 @@ function categoriesCardsHtml(raw, calculos, month) {
     const categoryRows = (raw || []).filter((r) => (
       r && r.categoria === category && r.fecha && monthKey(r.fecha) === month
     ));
-    const rows = slices.map((slice) => {
-      let sliceRows = categoryRows;
-      if (slice.kind !== 'restante') {
-        if (category === 'Super') {
-          const key = String(slice.key || '').trim().toLowerCase() || '?';
-          sliceRows = categoryRows.filter((r) => (
-            (String(r.comercio || '').trim().toLowerCase() || '?') === key
-          ));
-        } else {
-          const key = String(slice.key || '').trim() || '?';
-          sliceRows = categoryRows.filter((r) => (
-            (String(r.persona || '').trim() || '?') === key
-          ));
+    const rows = slices.length
+      ? slices.map((slice, idx) => {
+        let sliceRows = categoryRows;
+        if (slice.kind !== 'restante') {
+          if (category === 'Super') {
+            const key = String(slice.key || '').trim().toLowerCase() || '?';
+            sliceRows = categoryRows.filter((r) => (
+              (String(r.comercio || '').trim().toLowerCase() || '?') === key
+            ));
+          } else {
+            const key = String(slice.key || '').trim() || '?';
+            sliceRows = categoryRows.filter((r) => (
+              (String(r.persona || '').trim() || '?') === key
+            ));
+          }
         }
-      }
-      const spark = sparklineHtml(dailyRowsSeries(sliceRows, month), slice.label, toneClass, {
-        seriesLabel: 'consumo diario 1–31',
-      });
-      return `<tr${slice.kind === 'restante' ? ' class="is-rest-row"' : ''}>
-        <td class="cat-section-detail" title="${esc(slice.tip)}"><span class="stack-dot" style="background:${slice.color}"></span>${esc(slice.label)}</td>
-        <td class="num">${fmtK(slice.total)}</td>
-        <td class="num mes2-budget-pct">${slice.pct}%</td>
-        <td class="mes2-budget-consumo-cell">${spark}</td>
-      </tr>`;
-    }).join('');
-    return `<section class="cat-section-card${donut.over ? ' is-over' : ''}">
-      <header class="cat-section-head">
-        <span class="mes2-budget-cat">${categoryIconHtml(category)}${esc(category)}</span>
-        <span class="cat-section-meta">${fmtK(donut.gastado)} / ${centerTotal} · ${centerPct}</span>
-      </header>
-      ${rows
-        ? `<table class="table mes2-budget-table cat-section-table" aria-label="${esc(category)}: detalle, monto, porcentaje y consumo diario">
-            <thead><tr>
-              <th scope="col">Detalle</th>
-              <th scope="col" class="num">Monto</th>
-              <th scope="col" class="num">Porcentaje</th>
-              <th scope="col" class="mes2-budget-consumo-head">Consumo</th>
-            </tr></thead>
-            <tbody>${rows}</tbody>
-          </table>`
-        : '<p class="note">Sin consumo este mes.</p>'}
-    </section>`;
+        const spark = sparklineHtml(dailyRowsSeries(sliceRows, month), slice.label, toneClass, {
+          seriesLabel: 'consumo diario 1–31',
+        });
+        const rowClasses = [
+          donut.over ? 'is-over' : '',
+          slice.kind === 'restante' ? 'is-rest-row' : '',
+        ].filter(Boolean).join(' ');
+        return `<tr${rowClasses ? ` class="${rowClasses}"` : ''}>
+          ${idx === 0 ? `<th scope="rowgroup" rowspan="${slices.length}" class="mes2-cat-group">
+            <span class="mes2-budget-cat">${categoryIconHtml(category)}${esc(category)}</span>
+            <span class="mes2-cat-group-meta">${fmtK(donut.gastado)} / ${centerTotal} · ${centerPct}</span>
+          </th>` : ''}
+          <td class="num mes2-cat-detail" title="${esc(slice.tip)}"><span class="stack-dot" style="background:${slice.color}"></span>${esc(slice.label)}</td>
+          <td class="num">${fmtK(slice.total)}</td>
+          <td class="num mes2-budget-pct">${slice.pct}%</td>
+          <td class="mes2-budget-consumo-cell">${spark}</td>
+        </tr>`;
+      }).join('')
+      : `<tr><th scope="rowgroup" class="mes2-cat-group"><span class="mes2-budget-cat">${categoryIconHtml(category)}${esc(category)}</span></th><td class="mes2-cat-detail">Sin consumo</td><td class="num">—</td><td class="num">—</td><td class="mes2-budget-consumo-cell">—</td></tr>`;
+    return rows;
   }).join('');
 
   return `<section class="card mes2-budget-card mes2-categories-card">
     ${cardHead('Categorías')}
-    <div class="cat-section-list">${body}</div>
+    <table class="table mes2-budget-table mes2-categories-table" aria-label="Categorías: consumo de Comida, Extras, Super y Viajes por persona o comercio, con monto, porcentaje y consumo diario">
+      <thead><tr><th scope="col">Categoría</th><th scope="col" class="num">Detalle</th><th scope="col" class="num">Monto</th><th scope="col" class="num">Porcentaje</th><th scope="col" class="mes2-budget-consumo-head">Consumo</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table>
   </section>`;
 }
 
