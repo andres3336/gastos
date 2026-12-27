@@ -4,6 +4,9 @@ node_modules/
 # Local server cache (fetched Google Sheets data)
 .cache/
 
+# Static Pages build artifact
+dist/
+
 # Environment overrides
 .env
 

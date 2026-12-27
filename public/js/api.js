@@ -1,6 +1,10 @@
-/** Thin API client for the local Bun server. */
+/** API client: local Bun server first, static CSV fallback for GitHub Pages. */
 
 import { DATA_START_MONTH } from '../../lib/config.js';
+import { parseCSV } from '../../lib/csv.js';
+import { cleanRaw, cleanPali, parseCalculosSheet } from '../../lib/calc.js';
+
+const SOURCE_KEYS = ['raw', 'calculos', 'pali'];
 
 /** Drop raw rows before the configured data floor (June 2026). */
 function applyRawFloor(data) {
@@ -11,21 +15,55 @@ function applyRawFloor(data) {
   };
 }
 
-export async function fetchData() {
-  const res = await fetch('/api/data');
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return applyRawFloor(await res.json());
+function sourceList(sources = {}) {
+  const missing = SOURCE_KEYS.filter((key) => !sources[key]);
+  if (missing.length) {
+    throw new Error(`Configurá las URLs de los sheets en Ajustes (${missing.join(', ')})`);
+  }
+  return SOURCE_KEYS.map((key) => sources[key]);
 }
 
-/** Force re-fetch of the configured CSVs. Returns data even when stale. */
+async function fetchCsv(url) {
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
+}
+
+/** Static mode: fetch the three published CSVs directly from the browser. */
+async function fetchStaticData(sources) {
+  const [rawCsv, calculosCsv, paliCsv] = await Promise.all(sourceList(sources).map(fetchCsv));
+  return applyRawFloor({
+    fetchedAt: new Date().toISOString(),
+    sources,
+    raw: cleanRaw(parseCSV(rawCsv)),
+    calculos: parseCalculosSheet(parseCSV(calculosCsv)),
+    pali: cleanPali(parseCSV(paliCsv)),
+  });
+}
+
+export async function fetchData(sources = {}) {
+  try {
+    const res = await fetch('/api/data');
+    if (res.ok) return applyRawFloor(await res.json());
+  } catch {
+    /* Static hosting (GitHub Pages) has no /api/data: use CSV fallback. */
+  }
+  return fetchStaticData(sources);
+}
+
+/** Force re-fetch. Uses the local server when available, else direct CSVs. */
 export async function refreshData(sources = {}) {
   const params = new URLSearchParams();
-  for (const key of ['raw', 'calculos', 'pali']) {
+  for (const key of SOURCE_KEYS) {
     if (sources[key]) params.set(key, sources[key]);
   }
   const query = params.toString();
-  const res = await fetch(`/api/refresh${query ? `?${query}` : ''}`);
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok && !data.raw) throw new Error(data.error || `HTTP ${res.status}`);
-  return applyRawFloor(data);
+  try {
+    const res = await fetch(`/api/refresh${query ? `?${query}` : ''}`);
+    const data = await res.json().catch(() => ({}));
+    if (res.ok || data.raw) return applyRawFloor(data);
+  } catch {
+    /* Static hosting fallback below. */
+  }
+  return fetchStaticData(sources);
 }

@@ -52,6 +52,22 @@ Google no responda.
 > anclada deja de encontrar el servidor. Sin el flag, la app funciona en el
 > navegador pero no se puede instalar ni usar sin conexión.
 
+## GitHub Pages
+
+La app estática se publica en:
+
+**https://andres3336.github.io/gastos/**
+
+En Pages no hay servidor Bun: las URLs de los sheets se pegan una vez en
+**Ajustes** y quedan guardadas en `localStorage` de ese dispositivo. La app
+las lee directo desde Google Sheets (CORS habilitado).
+
+Workflow: `.github/workflows/pages.yml`; build local:
+
+```bash
+bun run build:pages   # genera dist/
+```
+
 ## Configuración de fuentes (una vez)
 
 Las URLs de los Google Sheets son privadas y **no** están en el repo.

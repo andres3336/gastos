@@ -2,11 +2,12 @@
   "name": "gastos",
   "version": "0.1.0",
   "private": true,
-  "description": "Personal expense reference PWA (viewer-only) backed by Google Sheets CSVs. Local-only, Bun runtime.",
+  "description": "Personal expense reference PWA (viewer-only) backed by Google Sheets CSVs. Static Pages build + local Bun server.",
   "type": "module",
   "scripts": {
     "dev": "bun run server/index.js",
     "start": "bun run server/index.js",
+    "build:pages": "bun run scripts/build-pages.js",
     "test": "bun test"
   }
 }

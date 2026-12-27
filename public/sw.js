@@ -10,30 +10,31 @@
  *
  * Bump VERSION when the shell changes to force a cache refresh.
  */
-const VERSION = 'gastos-v230';
+const VERSION = 'gastos-v231';
 const CACHE = `gastos-${VERSION}`;
 
 const SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/css/app.css',
-  '/css/mes2.css',
-  '/js/app.js',
-  '/js/api.js',
-  '/js/format.js',
-  '/js/icons.js',
-  '/js/settings-store.js',
-  '/js/ui.js',
-  '/js/fake-data.js',
-  '/js/views/mes.js',
-  '/js/views/categorias.js',
-  '/js/views/settings.js',
-  '/lib/config.js',
-  '/lib/calc.js',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/maskable-512.png',
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './css/app.css',
+  './css/mes2.css',
+  './js/app.js',
+  './js/api.js',
+  './js/format.js',
+  './js/icons.js',
+  './js/settings-store.js',
+  './js/ui.js',
+  './js/fake-data.js',
+  './js/views/mes.js',
+  './js/views/categorias.js',
+  './js/views/settings.js',
+  './lib/config.js',
+  './lib/csv.js',
+  './lib/calc.js',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/maskable-512.png',
 ];
 
 self.addEventListener('install', (event) => {

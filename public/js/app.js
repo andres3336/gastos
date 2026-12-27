@@ -52,7 +52,7 @@ async function load(force = false) {
   state.loading = true;
   renderStatus();
   try {
-    const data = await (force ? refreshData(state.settings.sources) : fetchData());
+    const data = await (force ? refreshData(state.settings.sources) : fetchData(state.settings.sources));
     state.realData = data;
     state.fake = false;
     state.data = data;
@@ -171,7 +171,7 @@ function registerServiceWorker() {
     reloading = true;
     location.reload();
   });
-  navigator.serviceWorker.register('/sw.js')
+  navigator.serviceWorker.register(new URL('../sw.js', import.meta.url))
     .then((reg) => reg.update())
     .catch(() => {
       /* Non-secure context without the Chrome flag — app still works, no offline. */
