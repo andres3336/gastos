@@ -244,31 +244,18 @@ Un sobre por categoría; los montos se editan en Ajustes.
 
 ## 12. Navegación de mes y comparación
 
-- **Navegación de mes**: Super, Comida, Viajes y Extras tienen flechas ‹ › y
-  un `<select>` con todos los meses presentes en los datos (Comida, Viajes y
-  Extras: `raw`; Super: unión `pali` + `raw`), para saltar directo a
-  cualquier mes anterior sin borrar ni ocultar meses. `monthNavigator`
-  calcula la lista y los límites; `monthNav`/`bindMonthNav` pintan y conectan
-  el mismo componente en esas cuatro pestañas. No se muestra un badge
-  “pasado”: el mes seleccionado ya está en el título. **Mes** (`today2`),
-  **Otros** (`otros`) y **Sobres** no navegan: siempre muestran el mes actual
-  (`currentMonthKey()`); lo reflejan en el header junto a "Gastos", sin borrar
-  el mes compartido de las otras pestañas. El piso de datos es junio 2026.
-- **Barra de pestañas**: las 7 pestañas — **Mes** (`today2`), **Sobres**
-  (`sobres`), **Comida** (`comida`), **Extras** (`extras`), **Super**
-  (`super`), **Viajes** (`viajes`) y **Otros** (`otros`) — viven en una fila
-  inferior horizontalmente scrolleable (icono + etiqueta, ancho mínimo, activa
-  centrada con `scrollIntoView`). Calendario ya no es pestaña: su tarjeta se
-  monta al final de Otros. Categorías, Recibos y Ahorros tampoco son pestañas
-  separadas: la tabla de categorías está en Otros, Recibos/Ahorros en Sobres
-  (las cards compactas de estado también se movieron a Sobres).
+- **Navegación actual**: no hay barra inferior de pestañas. Mes usa `#mes`
+  (`#today2` queda alias), las vistas de categoría siguen disponibles por
+  hash (`#comida`, `#extras`, `#super`, `#viajes`) y Ajustes por `#settings`.
+  El header tiene Mes, tema y Ajustes; “Gastos Dic 2026” navega a Mes. Todas
+  las vistas trabajan sobre el mes actual. El piso de datos es junio 2026.
 - **Mes a mes**: `delta = (actual − anterior) / anterior`, redondeado a un
   porcentaje entero; se muestra en el total y por categoría. Rojo cuando el
   gasto subió, verde cuando bajó. Null cuando el mes anterior no tiene datos.
 
-## 13. Presupuesto, Otros y Calendario
+## 13. Mes: Presupuesto, Sobres, Categorías y Transacciones
 
-- La única card de `today2.js` es **Presupuesto** (reemplazó las cards
+- La única card de `mes.js` es **Presupuesto** (reemplazó las cards
   Consumo y Categorías en Mes). Usa `monthDistributionBreakdown(raw, month)`
   (desglose por Super, Comida, Viajes, Extras, Recibos y Ahorros; aplica la
   regla de Ahorros) y `budgetDistribution(calculos)` (total 1,250 y mapa
@@ -446,7 +433,7 @@ Un sobre por categoría; los montos se editan en Ajustes.
 
 ## 18. Mes y Otros (resumen de consumo y pagos)
 
-### Mes (`#today2`)
+### Mes (`#mes`)
 
 - **Presupuesto**: única card de Mes; reemplaza las antiguas cards Consumo y
   Categorías. Usa `monthDistributionBreakdown(raw, month)` +

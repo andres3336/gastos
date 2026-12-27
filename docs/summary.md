@@ -44,21 +44,18 @@ detalle normativo sigue viviendo en esos documentos.
   fugas de AYA se excluyen de promedios; cambios de layout del sheet pueden
   romper el parser; subir `VERSION` de `sw.js` al cambiar el shell.
 
-## 3. Pantallas actuales (7 pestañas + Ajustes)
+## 3. Pantallas actuales (Mes, vistas directas + Ajustes)
 
-| Pestaña | Hash | Navegación de mes | Contenido principal |
-|---------|------|-------------------|---------------------|
-| Mes | `#today2` | No (siempre mes actual) | Presupuesto (7 columnas 1/7, disponible arriba con signo y Restante global) |
-| Otros | `#otros` | No (siempre mes actual) | Semanal (01–31), Gastos por categoría (4 meses) y Calendario |
-| Sobres | `#sobres` | No (siempre mes actual) | Cards compactas Recibos y Ahorros al final; card Recibos (tabla Servicio·Tipo·Monto, pronóstico próximo mes); card Ahorros (ciclo dic–nov, pivote 12 meses) |
-| Comida | `#comida` | Sí (compartida) | Consumo, Personas, Comercios, Piso necesario, Tendencias, Lugares, detalle por quincenas |
-| Extras | `#extras` | Sí (compartida) | Consumo, Personas (raw), Comercios, Productos, Tendencias, detalle por quincenas |
-| Super | `#super` | Sí (compartida) | Consumo, Grupos (barras con icono), Productos (Frecuentes/Valor), Facturas por quincena |
-| Viajes | `#viajes` | Sí (compartida) | Consumo, Personas y motivos, Piso necesario, Tendencias, Trayectos, detalle por quincenas |
+| Vista | Hash | Navegación de mes | Contenido principal |
+|-------|------|-------------------|---------------------|
+| Mes | `#mes` (`#mes` alias) | No (siempre mes actual) | Presupuesto, Sobres, Categorías y Transacciones |
+| Categoría | `#comida`, `#extras`, `#super`, `#viajes` | No (siempre mes actual) | Balance apilado + Semanal |
+| Ajustes | `#settings` | No | Datos de prueba, sincronización, montos de sobres, fuentes y privacidad |
 
-- Barra inferior horizontalmente scrolleable; la activa se centra.
-- Hashes viejos `#calendar`, `#categories`, `#recibos`, `#ahorros` ya no
-  existen; Calendario se monta dentro de Otros con `mountCalendar()`.
+- No hay barra inferior de tabs: el header tiene Mes, tema y Ajustes, y
+  “Gastos Dic 2026” funciona como Home/Mes.
+- Hashes viejos `#mes`, `#sobres`, `#otros`, `#calendar`, `#categories`,
+  `#recibos` y `#ahorros` ya no son vistas válidas (`#mes` se mapea a Mes).
 
 ## 4. Reglas de cálculo clave (`lib/calc.js`, puro)
 
@@ -131,13 +128,10 @@ detalle normativo sigue viviendo en esos documentos.
 
 ## 7. Deuda y observaciones detectadas (para tener en cuenta en v3)
 
-- **Docs vs código**: `views/categorias.js` sigue existiendo y `app.js` la
-  importa como wrapper de las pestañas de categoría, aunque `logic.md`/`ui.md`
-  dicen que fue eliminada. `views/today.js` (vieja pestaña con Distribución y
-  Balance) quedó como código muerto y no está referenciado.
-- **Distribución/Balance**: `logic.md` §17 los describe con detalle, pero UI
-  dice explícitamente que Mes no tiene cards Distribución/Balance; hay que
-  decidir si entran o se elimina la sección.
+- **Docs heredados**: varias secciones de `logic.md` y `ui.md` todavía describen
+  pestañas/cards eliminadas (Consumo hero, gauges, Super detallado, Otros).
+  La implementación actual está en las secciones de arriba; falta una pasada
+  completa de limpieza narrativa.
 - **Barra de Consumo**: `logic.md` §5 define colores por ritmo con marca de
   ritmo ideal; `ui.md` (sección Componentes) todavía menciona promedio diario
   grueso, tinte gris hasta el gasto del mes anterior y leyenda — conviene

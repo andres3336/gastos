@@ -19,9 +19,8 @@ Google Sheets (CSVs publicados)
 │  (Chrome)                 │
 │  · sw.js (shell +         │
 │    stale-while-revalidate)│
-│  · js/views/* (7 pestañas │
-│    + Ajustes; Calendario  │
-│    dentro de Otros)       │
+│  · js/views/* (Mes, Categorías │
+│    directas y Ajustes)     │
 │  · lib/calc.js (puro)     │
 └───────────────────────────┘
 ```
@@ -35,13 +34,12 @@ Google Sheets (CSVs publicados)
 | `lib/calc.js` | Toda la lógica de cálculo: limpieza, normalización de fechas, barra de gasto, sobres, detección de fugas, colchones, pronóstico de recibos (`billMonthlyForecast`), ciclo de ahorros (`savingsCycleTotal`, `savingsCycleSeries`), totales por grupo Pali, eventos. Puro; la capa portable a Kotlin. |
 | `server/index.js` | Servidor HTTP de Bun: estáticos, `/api/data`, `/api/refresh`, `/api/health`, caché en disco+memoria, listado de IPs LAN. |
 | `public/` | Shell PWA: `index.html`, `manifest.webmanifest`, `sw.js`, `css/`, `js/`, `icons/`. |
-| `public/js/app.js` | Entrada: pestañas, routing por hash, carga/guardado de ajustes, registro del SW, estado/banners y toggle de datos de prueba. |
-| `public/js/ui.js` | Componentes compartidos: navegación de mes (estado compartido solo para Super, Comida, Viajes y Extras; Mes, Otros y Sobres usan siempre `currentMonthKey()`), `cardHead` sticky, `budgetHero`, gauges y helpers de quincena. |
-| `public/js/icons.js` | Iconos SVG inline compartidos (categorías y grupos de producto, con color estable por grupo). |
+| `public/js/app.js` | Entrada: routing por hash, carga/guardado de ajustes, registro del SW, estado/banners y toggle de datos de prueba. |
+| `public/js/ui.js` | Componentes compartidos: `cardHead` sticky, stacked bar, `emptyState` y helpers de quincena. |
+| `public/js/icons.js` | Iconos SVG inline compartidos (categorías, personas y grupos de producto, con color estable por grupo). |
 | `public/js/fake-data.js` | Generador en memoria de transacciones falsas para el mes actual (consumibles y ESPH/CNFL/AYA), preservando IPTV/Kolbi/Telecable y Ahorros. |
-| `public/js/views/*.js` | Un módulo por vista: `today2.js` (Mes: Presupuesto), `otros.js` (Otros: Semanal, Gastos por categoría y Calendario), `calendar.js` (exporta `mountCalendar(root, raw, month)`; no es pestaña), `superview.js`, `comida.js`, `viajes.js`, `extras.js`, `sobres.js` (cards compactas Recibos/Ahorros movidas de Mes + detalle de Recibos y Ahorros) y `settings.js`. Las vistas importan `lib/` directamente (servido en `/lib/...`). |
-| `public/sw.js` | Service worker `gastos-v190`: precachea el shell, incluidos `views/otros.js` y `views/calendar.js` (importado por Otros) y `views/sobres.js` (ya sin `categories.js`, `recibos.js` ni `ahorros.js`). |
-| `public/js/vendor/chart.umd.js` | Chart.js v4 vendoreado (MIT). Se carga lazy desde `charts.js`. |
+| `public/js/views/*.js` | Un módulo por vista: `mes.js` (Mes: Presupuesto, Sobres, Categorías y Transacciones), `categorias.js` (vistas directas por categoría con Balance y Semanal) y `settings.js`. Las vistas importan `lib/` directamente (servido en `/lib/...`). |
+| `public/sw.js` | Service worker `gastos-v229`: precachea el shell actual (`mes.js`, `categorias.js`, `settings.js`), sin vistas ni vendors muertos. |
 | `scripts/make-icons.js` | Regenera los íconos PNG (rasterizador propio + node:zlib). |
 | `tests/*.test.js` | Suite de `bun test` para csv/calc/fake-data. |
 
@@ -55,11 +53,9 @@ Google Sheets (CSVs publicados)
    de error.
 4. El cliente renderiza las vistas desde el JSON; todo el análisis corre en
    el cliente con `lib/calc.js`.
-5. Service worker (`gastos-v190`): `/api/data` = stale-while-revalidate;
+5. Service worker (`gastos-v229`): `/api/data` = stale-while-revalidate;
    `/api/refresh` = network-first (su respuesta exitosa también se guarda bajo
-   `/api/data`); el resto = cache-first desde el shell precacheado, que incluye
-   `views/otros.js`, `views/calendar.js` (importado por `views/otros.js`) y
-   `views/sobres.js`, y ya no `categories.js`, `recibos.js` ni `ahorros.js`.
+   `/api/data`); el resto = cache-first desde el shell precacheado actual.
 
 ## Capas de caché
 
@@ -67,7 +63,7 @@ Google Sheets (CSVs publicados)
 |------|-----|--------|
 | Memoria del servidor + `.cache/sheets.json` | JSON parseado | TTL 15 min; fallback ante fallos |
 | Caché del service worker | Shell de la app + último `/api/data` | Precache al instalar; se actualiza en cada fetch exitoso |
-| localStorage | Ajustes (fuentes CSV, montos de sobres, exclusiones de fugas, tema) | Por dispositivo, inmediato |
+| localStorage | Ajustes (fuentes CSV, montos de sobres, tema) | Por dispositivo, inmediato |
 
 ## Semántica de fechas
 
@@ -83,7 +79,6 @@ Solo los helpers "ahora" usan el reloj del dispositivo. Ver `docs/logic.md`
   JSON.
 - Cliente: banner con el mensaje; las vistas siguen mostrando los datos que
   haya.
-- Los gráficos son opcionales: si Chart.js falla, los números permanecen.
 
 ## Seguridad
 
