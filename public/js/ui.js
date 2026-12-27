@@ -1,5 +1,42 @@
 /** Small shared UI helpers for the views. */
 
+/**
+ * Compact 100% stacked horizontal bar (or simple horizontal bars when any
+ * slice is under 8% so tiny percentages do not get crammed).
+ * `slices`: [{ label, total, color, tip? }], `base`: denominator.
+ */
+export function stackedBarHtml(slices, base, { ariaLabel = '', emptyLabel = 'Sin datos.', forceStack = false } = {}) {
+  const visible = (slices || []).filter((s) => s && s.total > 0);
+  const totalBase = Number(base) || 0;
+  if (!totalBase || !visible.length) return `<p class="note">${esc(emptyLabel)}</p>`;
+  const pctOf = (value) => (value / totalBase) * 100;
+  const pctLabel = (pct) => (pct > 0 && pct < 1 ? '<1%' : `${Math.round(pct)}%`);
+  const valueLabel = (s) => s.valueLabel || fmtK(s.total);
+  const tipFor = (s) => s.tip || `${s.label} · ${pctLabel(pctOf(s.total))}`;
+  const tiny = !forceStack && visible.some((s) => pctOf(s.total) < 8);
+  if (tiny) {
+    const ordered = [...visible].sort((a, b) => b.total - a.total);
+    return `<ul class="stack-hbars"${ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ''}>
+      ${ordered.map((s) => {
+        const pct = pctOf(s.total);
+        const tip = tipFor(s);
+        return `<li class="stack-hbar-row" data-tip="${esc(tip)}" title="${esc(tip)}">
+          <span class="stack-hbar-label"><span class="stack-dot" style="background:${s.color}"></span>${esc(s.label)}</span>
+          <span class="stack-hbar-track"><span style="width:${Math.max(1, Math.min(100, pct)).toFixed(1)}%;background:${s.color}"></span></span>
+          <span class="stack-hbar-pct">${valueLabel(s)}</span>
+        </li>`;
+      }).join('')}
+    </ul>`;
+  }
+  return `<div class="stack-bar" role="img" aria-label="${esc(ariaLabel)}">
+    ${visible.map((s) => {
+      const pct = pctOf(s.total);
+      const tip = tipFor(s);
+      return `<span class="stack-seg" style="width:${pct.toFixed(2)}%;background:${s.color}" data-tip="${esc(tip)}" title="${esc(tip)}">${pct >= 8 ? `<span class="stack-seg-label">${valueLabel(s)}</span>` : ''}</span>`;
+    }).join('')}
+  </div>`;
+}
+
 import { fmtK, fmtCRC, fmtRestanteK, esc } from './format.js';
 import {
   spendStatus,
