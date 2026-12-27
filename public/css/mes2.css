@@ -226,46 +226,106 @@
   text-align: right;
 }
 
-/* Categorías: same 23% category column + 4 equal data columns. */
-.mes2-categories-table thead th:first-child {
-  width: 23%;
+/* Categorías: one group per category with mini-cards per detail. */
+.mes2-categories-card {
+  gap: 10px;
 }
 
-.mes2-categories-table thead th:not(:first-child) {
-  width: 19.25%;
+.cat-mini-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.mes2-categories-table tbody th.mes2-cat-group {
-  vertical-align: top;
-  white-space: nowrap;
-  border-bottom: 1px solid var(--border);
+.cat-mini-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
-.mes2-cat-group-meta {
-  display: block;
-  margin-top: 2px;
+.cat-mini-group:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.cat-mini-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cat-mini-meta {
   color: var(--muted);
-  font-size: 9px;
-  font-weight: 400;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cat-mini-group.is-over .cat-mini-meta {
+  color: var(--red);
+}
+
+.cat-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 6px;
+}
+
+.cat-mini-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.cat-mini-card.is-rest {
+  background: var(--card-2);
+}
+
+.cat-mini-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cat-mini-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-mini-values {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
   font-variant-numeric: tabular-nums;
 }
 
-.mes2-cat-detail {
+.cat-mini-amount {
   color: var(--text);
-  font-size: 11px;
-  white-space: nowrap;
-  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.mes2-cat-detail .stack-dot {
-  display: inline-block;
-  margin-right: 5px;
-  vertical-align: 0;
-}
-
-.mes2-categories-table tbody tr.is-rest-row td {
-  background: var(--card-2);
+.cat-mini-pct {
   color: var(--muted);
+  font-size: 10px;
+}
+
+.cat-mini-spark .mes2-budget-spark {
+  height: 16px;
 }
 
 /* Mes Transacciones: search + one compact single line per row (no wrapping). */
