@@ -5,6 +5,7 @@ import { parseCSV } from '../../lib/csv.js';
 import { cleanRaw, cleanPali, parseCalculosSheet } from '../../lib/calc.js';
 
 const SOURCE_KEYS = ['raw', 'calculos', 'pali'];
+const STATIC_HOST = location.protocol === 'file:' || location.hostname.endsWith('github.io');
 
 /** Drop raw rows before the configured data floor (June 2026). */
 function applyRawFloor(data) {
@@ -42,17 +43,19 @@ async function fetchStaticData(sources) {
 }
 
 export async function fetchData(sources = {}) {
+  if (STATIC_HOST) return fetchStaticData(sources);
   try {
     const res = await fetch('/api/data');
     if (res.ok) return applyRawFloor(await res.json());
   } catch {
-    /* Static hosting (GitHub Pages) has no /api/data: use CSV fallback. */
+    /* Static hosting fallback below. */
   }
   return fetchStaticData(sources);
 }
 
 /** Force re-fetch. Uses the local server when available, else direct CSVs. */
 export async function refreshData(sources = {}) {
+  if (STATIC_HOST) return fetchStaticData(sources);
   const params = new URLSearchParams();
   for (const key of SOURCE_KEYS) {
     if (sources[key]) params.set(key, sources[key]);
