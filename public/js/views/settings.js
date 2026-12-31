@@ -36,7 +36,7 @@ export function render(root, state, ctx) {
   // Montos de los sobres (escala en miles de colones).
   html.push(`<section class="card">${cardHead('Montos de los sobres (miles CRC)')}
     <form id="envelope-form">
-      <div class="field"><label for="f-recibos">Recibos</label><input id="f-recibos" type="number" inputmode="numeric" min="0" step="1" value="${inThousands(env.recibos)}"></div>
+      <div class="field"><label for="f-recibos">Sobres</label><input id="f-recibos" type="number" inputmode="numeric" min="0" step="1" value="${inThousands(env.recibos)}"></div>
       <div class="field"><label for="f-super">Super</label><input id="f-super" type="number" inputmode="numeric" min="0" step="1" value="${inThousands(env.super)}"></div>
       <div class="field"><label for="f-extras">Extras</label><input id="f-extras" type="number" inputmode="numeric" min="0" step="1" value="${inThousands(env.extras)}"></div>
       <div class="field"><label for="f-comida">Comida</label><input id="f-comida" type="number" inputmode="numeric" min="0" step="1" value="${inThousands(env.comida)}"></div>

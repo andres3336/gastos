@@ -7,10 +7,9 @@ import {
 } from '../lib/config.js';
 
 describe('category taxonomy', () => {
-  test('the canonical order has all six categories, including Ahorros', () => {
+  test('the canonical order has all five categories, including Sobres', () => {
     expect(CATEGORY_ORDER).toEqual([
-      'Recibos',
-      'Ahorros',
+      'Sobres',
       'Super',
       'Comida',
       'Viajes',
@@ -28,8 +27,7 @@ describe('category taxonomy', () => {
 
   test('only Super, Comida, Viajes and Extras are consumable', () => {
     expect(CONSUMABLE_CATEGORIES).toEqual(['Super', 'Comida', 'Viajes', 'Extras']);
-    expect(CONSUMABLE_CATEGORIES).not.toContain('Recibos');
-    expect(CONSUMABLE_CATEGORIES).not.toContain('Ahorros');
+    expect(CONSUMABLE_CATEGORIES).not.toContain('Sobres');
   });
 });
 

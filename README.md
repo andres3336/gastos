@@ -10,9 +10,9 @@ tal cual (solo se normalizan mayúsculas de descripciones para lectura).
   dependencias.
 - Datos: `raw` (bitácora de gastos), `calculos` (presupuestos/Tope) y `pali`
   (detalle ítem por ítem del super).
-- Categorías: `Recibos`, `Ahorros`, `Super`, `Comida`, `Viajes` y `Extras`.
-  `Ahorros` es derivada: sale de las filas `Recibos` cuyo comercio es
-  `BCR`, `Ahorros` o `Sobres` (más el alias legado `Ahorro`).
+- Categorías: `Sobres`, `Super`, `Comida`, `Viajes` y `Extras`. `Sobres`
+  agrupa recibos fijos y ahorros; las etiquetas legadas `Recibos` y `Ahorros`
+  se normalizan a `Sobres` al limpiar los datos.
 - Sin conexión: el service worker cachea el shell y la última copia de datos.
 
 ## Inicio rápido (PC)

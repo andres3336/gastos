@@ -5,6 +5,7 @@
 
 /** Category icons (Calendario table, group rows, etc.). */
 export const CATEGORY_ICONS = {
+  Sobres: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
   Recibos: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
   Bills: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
   Ahorros: '<svg viewBox="0 0 24 24"><path d="M5 13a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2a3 3 0 0 1-3 3h-1l-1 2h-3l-1-2h-2l-1 2H6l-1-2H4a3 3 0 0 1-3-3v-1a3 3 0 0 1 3-3h1z"/><circle cx="16.5" cy="12" r="1"/><path d="M8 7 7 4M10 12h3"/></svg>',

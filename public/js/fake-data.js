@@ -6,7 +6,7 @@
  * (IPTV, Kolbi, Telecable) and every Ahorros row are preserved verbatim.
  */
 
-import { CONSUMABLE_CATEGORIES, FIXED_BILLS } from '../../lib/config.js';
+import { CONSUMABLE_CATEGORIES, FIXED_BILLS, SAVINGS_COMERCIOS as SAVINGS_COMERCIOS_LIST } from '../../lib/config.js';
 import {
   billAverage,
   billExpected,
@@ -16,7 +16,16 @@ import {
 
 const FIXED_BILL_COMERCIOS = new Set(['iptv', 'kolbi', 'telecable']);
 const VARIABLE_BILL_COMERCIOS = ['ESPH', 'CNFL', 'AYA'];
-const REPLACE_CATEGORIES = new Set([...CONSUMABLE_CATEGORIES, 'Recibos']);
+const SOBRES_CATEGORIES = new Set(['Sobres', 'Recibos', 'Ahorros']);
+const SAVINGS_COMERCIOS = new Set(SAVINGS_COMERCIOS_LIST.map((c) => c.toLowerCase()));
+const REPLACE_CATEGORIES = new Set([...CONSUMABLE_CATEGORIES, ...SOBRES_CATEGORIES]);
+
+const isSobresRow = (row) => Boolean(row && SOBRES_CATEGORIES.has(row.categoria));
+const isSavingsRow = (row) => Boolean(row && (
+  row.categoria === 'Ahorros'
+  || (isSobresRow(row) && SAVINGS_COMERCIOS.has(String(row.comercio || '').trim().toLowerCase()))
+));
+const isServiceSobresRow = (row) => isSobresRow(row) && !isSavingsRow(row);
 
 const DEFAULT_TOPES = {
   Super: 230000,
@@ -99,11 +108,11 @@ function randomFecha(month, maxDay, rng) {
   return `${month}-${pad2(day)}T${pad2(hh)}:${pad2(mi)}`;
 }
 
-/** Keep anything outside the current month plus Ahorros and fixed bills. */
+/** Keep anything outside the current month plus savings and fixed bills. */
 function preserveRow(row, monthPrefix) {
   if (!row || !row.fecha || !row.fecha.startsWith(monthPrefix)) return true;
-  if (row.categoria === 'Ahorros') return true;
-  if (row.categoria === 'Recibos' && FIXED_BILL_COMERCIOS.has(String(row.comercio || '').trim().toLowerCase())) return true;
+  if (isSavingsRow(row)) return true;
+  if (isServiceSobresRow(row) && FIXED_BILL_COMERCIOS.has(String(row.comercio || '').trim().toLowerCase())) return true;
   return !REPLACE_CATEGORIES.has(row.categoria);
 }
 
@@ -111,7 +120,7 @@ function latestPersona(rows, comercio) {
   let latest = null;
   const target = comercio.toLowerCase();
   for (const r of rows) {
-    if (!r || r.categoria !== 'Recibos' || !r.persona) continue;
+    if (!r || !isServiceSobresRow(r) || !r.persona) continue;
     if (String(r.comercio || '').toLowerCase() !== target) continue;
     if (!latest || String(r.fecha) > String(latest.fecha)) latest = r;
   }
@@ -177,7 +186,7 @@ function fakeVariableBills(data, month, maxDay, rng, realRaw) {
     const persona = latestPersona(realRaw, comercio) || pick(rng, ['Casa', 'Marvin', 'Andres']);
     const fecha = `${month}-${pad2(day)}T10:00`;
     rows.push({
-      categoria: 'Recibos',
+      categoria: 'Sobres',
       fecha,
       fechaRaw: toFechaRaw(fecha),
       persona,

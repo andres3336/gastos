@@ -25,15 +25,15 @@ function row(categoria, fecha, comercio, monto, extra = {}) {
 }
 
 const fixedRows = [
-  row('Recibos', `${MONTH}-05T10:00`, 'Kolbi', 10560, { persona: 'Andres' }),
-  row('Recibos', `${MONTH}-06T10:00`, 'Telecable', 27677),
-  row('Recibos', `${MONTH}-07T10:00`, 'IPTV', 12000),
+  row('Sobres', `${MONTH}-05T10:00`, 'Kolbi', 10560, { persona: 'Andres' }),
+  row('Sobres', `${MONTH}-06T10:00`, 'Telecable', 27677),
+  row('Sobres', `${MONTH}-07T10:00`, 'IPTV', 12000),
 ];
-const realSavings = row('Ahorros', `${MONTH}-01T10:00`, 'Ahorros', 25000, {
+const realSavings = row('Sobres', `${MONTH}-01T10:00`, 'Sobres', 25000, {
   persona: 'Andres',
   descripcion: 'Carro',
 });
-const realEspn = row('Recibos', `${MONTH}-14T10:00`, 'ESPH', 24000, {
+const realEspn = row('Sobres', `${MONTH}-14T10:00`, 'ESPH', 24000, {
   persona: 'Marvin',
   descripcion: 'REAL-ESPH',
 });
@@ -45,9 +45,9 @@ const prevSuper = row('Super', '2026-11-10T12:00', 'Pali', 50000);
 const priorBills = [];
 for (let i = 0; i < 3; i++) {
   const monthKey = ['2026-09', '2026-10', '2026-11'][i];
-  priorBills.push(row('Recibos', `${monthKey}-14T10:00`, 'ESPH', 20000 + i * 1000, { persona: 'Marvin' }));
-  priorBills.push(row('Recibos', `${monthKey}-11T10:00`, 'CNFL', 22000 + i * 500));
-  priorBills.push(row('Recibos', `${monthKey}-20T10:00`, 'AYA', 30000 + i * 1000));
+  priorBills.push(row('Sobres', `${monthKey}-14T10:00`, 'ESPH', 20000 + i * 1000, { persona: 'Marvin' }));
+  priorBills.push(row('Sobres', `${monthKey}-11T10:00`, 'CNFL', 22000 + i * 500));
+  priorBills.push(row('Sobres', `${monthKey}-20T10:00`, 'AYA', 30000 + i * 1000));
 }
 
 const data = {
@@ -82,7 +82,7 @@ describe('buildFakeData', () => {
     for (const preserved of [...fixedRows, realSavings]) {
       expect(current.includes(preserved)).toBe(true);
     }
-    expect(current.filter((r) => r.categoria === 'Ahorros')).toHaveLength(1);
+    expect(current.filter((r) => r.comercio === 'Sobres')).toHaveLength(1);
 
     expect(current.some((r) => r.descripcion === 'REAL-SUPER')).toBe(false);
     expect(current.some((r) => r.descripcion === 'REAL-ESPH')).toBe(false);
@@ -105,16 +105,18 @@ describe('buildFakeData', () => {
     expect(current.every((r) => Number(r.fecha.slice(8, 10)) <= DAY)).toBe(true);
 
     const variable = current.filter((r) => (
-      r.categoria === 'Recibos' && ['ESPH', 'CNFL', 'AYA'].includes(r.comercio)
+      r.categoria === 'Sobres' && ['ESPH', 'CNFL', 'AYA'].includes(r.comercio)
     ));
     for (const comercio of ['ESPH', 'CNFL', 'AYA']) {
       expect(variable.filter((r) => r.comercio === comercio).length).toBeLessThanOrEqual(1);
     }
 
     const otherBills = current.filter((r) => (
-      r.categoria === 'Recibos' && !['ESPH', 'CNFL', 'AYA'].includes(r.comercio)
+      r.categoria === 'Sobres'
+      && ['Kolbi', 'Telecable', 'IPTV'].includes(r.comercio)
     ));
     expect(otherBills).toHaveLength(fixedRows.length);
+    expect(current.filter((r) => r.comercio === 'Sobres').length).toBeGreaterThan(0);
   });
 
   test('is deterministic for the same rng seed and day', () => {

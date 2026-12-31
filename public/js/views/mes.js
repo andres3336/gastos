@@ -39,6 +39,7 @@ import {
   humanizeText,
   groupByQuincena,
   personaBucket,
+  transactionsMonthRows,
 } from '../../lib/calc.js';
 import { CATEGORIES, FIXED_BILLS, FIXED_SAVINGS, PERSONA_LABELS } from '../../lib/config.js';
 import { categoryIconSvg, personColor, groupColor } from '../icons.js';
@@ -123,20 +124,25 @@ function txNorm(value) {
 }
 
 function monthTxRows(raw, month) {
-  return (raw || [])
-    .filter((r) => r && r.fecha && r.fecha.startsWith(`${month}-`))
-    .sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+  return transactionsMonthRows(raw, month);
 }
 
 function txRowHtml(r) {
   const when = fmtTxDate(r.fecha);
   const color = CATEGORIES[r.categoria]?.color || 'var(--muted)';
+  const isSuper = r.categoria === 'Super';
   const main = r.categoria === 'Viajes'
     ? (txRouteLabel(r.descripcion) || humanizeText(r.comercio) || '—')
     : (humanizeText(r.comercio) || humanizeText(r.descripcion) || '—');
-  const sub = r.categoria === 'Viajes'
-    ? [txPersonLabel(r.persona), humanizeText(r.comercio)].filter(Boolean).join(' · ')
-    : [txPersonLabel(r.persona), humanizeText(r.descripcion)].filter(Boolean).join(' · ');
+  let sub;
+  if (r.categoria === 'Viajes') {
+    sub = [txPersonLabel(r.persona), humanizeText(r.comercio)].filter(Boolean).join(' · ');
+  } else if (isSuper && r.itemCount) {
+    const countLabel = r.itemCount === 1 ? '1 artículo' : `${r.itemCount} artículos`;
+    sub = [txPersonLabel(r.persona), countLabel].filter(Boolean).join(' · ');
+  } else {
+    sub = [txPersonLabel(r.persona), humanizeText(r.descripcion)].filter(Boolean).join(' · ');
+  }
   const fullDetail = sub ? `${main} · ${sub}` : main;
   return `<tr>
     <td class="ct-icon"><span class="cat-icon" style="color:${color}">${categoryIconSvg(r.categoria)}</span></td>
@@ -156,7 +162,7 @@ function transactionsBodyHtml(rows, month) {
   const groups = sortQuincenas(groupByQuincena(rows), currentQuincena());
   return groups.map((group) => {
     const total = group.rows.reduce((sum, r) => (
-      r.categoria === 'Recibos' || r.categoria === 'Ahorros'
+      r.categoria === 'Sobres' || r.categoria === 'Recibos' || r.categoria === 'Ahorros'
         ? sum
         : sum + (r.monto || 0)
     ), 0);
@@ -264,6 +270,7 @@ function bindTransactionFilters(root, raw, month) {
       CATEGORIES[r.categoria]?.label,
       r.comercio,
       r.descripcion,
+      r.productos,
       r.persona,
       PERSONA_LABELS[r.persona],
     ].filter(Boolean).join(' '));
@@ -676,7 +683,7 @@ function sobresCardHtml(raw, calculos, month) {
     const spark = sparklineHtml(item.trend, item.label, toneClass, {
       seriesLabel: item.savings ? 'consumo diario 1–31' : 'gastos de los últimos 6 meses',
     });
-    const icon = categoryIconHtml(item.savings ? 'Ahorros' : 'Recibos');
+    const icon = categoryIconHtml('Sobres');
     const warn = over
       ? `<span class="mes2-budget-warn" title="Sobre excedido">${WARNING_ICON}</span>`
       : '';

@@ -48,7 +48,7 @@ describe('expectedBillRows', () => {
     const out = expectedBillRows(rows, [telecable, cnfl, iptv], '2026-08');
     expect(out).toHaveLength(1);
     expect(out[0]).toEqual({
-      categoria: 'Recibos',
+      categoria: 'Sobres',
       comercio: 'Telecable',
       persona: '',
       descripcion: '',
